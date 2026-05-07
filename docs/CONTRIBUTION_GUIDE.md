@@ -22,17 +22,7 @@ Here's the typical workflow you'll follow for every contribution:
 
 ---
 
-## Step 1: Fork the Repository
-**Purpose:** Create a personal copy of the repository in your GitHub account.
-
-**Action:**
-1. Go to the repository page on GitHub
-2. Click the **Fork** button in the top-right corner
-3. GitHub will create a copy of the repository under your account
-
-*Note: If you already have write access to the repository, you can skip this step and clone directly.*
-
-## Step 2: Clone the Repository
+## Step 1: Clone the Repository
 **Purpose:** Download a local copy of the repository to your computer.
 
 **Command:**
@@ -45,7 +35,7 @@ git clone <repository-url>
 git clone https://github.com/your-username/repository-name.git
 ```
 
-## Step 3: Navigate to the Repository Folder
+## Step 2: Navigate to the Repository Folder
 **Purpose:** Move into the repository folder so you can run Git commands.
 
 **Command:**
@@ -53,7 +43,7 @@ git clone https://github.com/your-username/repository-name.git
 cd <repository-folder-name>
 ```
 
-## Step 4: Set Remote URL (if needed)
+## Step 3: Set Remote URL (if needed)
 **Purpose:** Link your local repository with your remote GitHub repository.
 
 **Command:**
