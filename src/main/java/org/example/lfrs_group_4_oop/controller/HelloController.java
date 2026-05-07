@@ -1,4 +1,4 @@
-package org.example.lfrs_group_4_oop;
+package org.example.lfrs_group_4_oop.controller;
 
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
