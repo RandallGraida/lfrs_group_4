@@ -40,6 +40,9 @@ Thumbs.db
 # Logs
 *.log
 
+# Database
+*.db
+
 # AI Rules & Configuration
 cursor-codex-rules/
 GEMINI.md
