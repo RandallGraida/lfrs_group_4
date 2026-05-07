@@ -16,7 +16,8 @@ The project follows a **Layered Architecture** to ensure separation of concerns 
 - `org.example.lfrs_group_4_oop.entity`: Contains Plain Old Java Objects (POJOs) representing database tables (e.g., `User.java`, `Item.java`).
 - `org.example.lfrs_group_4_oop.dao`: Data Access Object layer. Contains the SQL implementation for CRUD operations.
 - `org.example.lfrs_group_4_oop.repository`: Contains interfaces defining the contracts for DAOs to promote loose coupling.
-- `org.example.lfrs_group_4_oop.model`: Contains business logic and application state.
+- `org.example.lfrs_group_4_oop.validator`: Contains stateless logic for validating input data before it reaches the models or database.
+- `org.example.lfrs_group_4_oop.model`: Contains business logic, state management, and workflow coordination.
 - `org.example.lfrs_group_4_oop.controller`: Handles UI events and delegates requests to the backend layers.
 
 ## Database Management
@@ -31,18 +32,22 @@ The database is stored in a local file: `src/main/java/org/example/lfrs_group_4_
 
 ### 1. Adding a New Table
 1.  Update the SQL initialization script in `DatabaseManager.initializeDatabase()`.
-2.  Create a corresponding class in the `entity` package.
+2.  Create a corresponding class in the `entity` package extending `BaseEntity`.
+3.  Define a `Repository` interface and implement it in a `Dao` class.
 
-### 2. Implementing Data Access (DAO Pattern)
-1.  **Interface:** Define the operations in the `interfaces` package (e.g., `UserDao.java`).
-2.  **Implementation:** Create the concrete implementation in the `dao` package using JDBC (e.g., `SqliteUserDao.java`).
+### 2. Validation & Business Logic
+1.  **Validation:** Place input validation rules (e.g., regex, null checks) in the `validator` package.
+2.  **Models:** Implement stateful business logic (e.g., status transitions) in the `model` package, delegating to validators as needed.
 
 ### 3. Best Practices
-- **Resource Management:** Always use try-with-resources for `Connection`, `Statement`, and `ResultSet` objects to avoid memory leaks.
-- **Type Safety:** Ensure proper mapping between SQL types and Java types in the `entity` layer.
-- **Modular Rules:** New packages must be exported in `module-info.java` to be accessible by other modules or JavaFX.
+- **Resource Management:** Always use try-with-resources for JDBC objects.
+- **Fail Fast:** Use `Validator` classes to catch invalid data at the entry point.
+- **Contract-Based:** Always program against `Repository` interfaces rather than concrete `Dao` classes in your models and controllers.
 
-## Testing
-- Backend tests are located in `src/test/java/`.
-- Run tests using `./mvnw test`.
-- Always verify database connectivity and schema integrity when making changes to the persistence layer.
+## Testing Strategy
+The project uses a multi-tiered testing approach:
+1.  **Unit Tests:** Located in `src/test/java/.../entity`, `model`, and `validator`. These test logic in isolation.
+2.  **Data Tests:** Located in `src/test/java/.../dao` and `repository`. These use a live SQLite connection to verify SQL logic.
+3.  **Integration Tests:** Located in `src/test/java/.../integration`. Uses **TestFX** to verify UI-to-Backend interaction.
+
+Run all tests: `./mvnw test`
