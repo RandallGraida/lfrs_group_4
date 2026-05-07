@@ -55,8 +55,6 @@ This project follows a standard Maven and JPMS structure:
 
 - **`/src/main/java`**: Contains the source code, including `module-info.java`, JDBC DAO patterns, and JavaFX controllers.
 - **`/src/main/resources`**: Stores FXML layouts, CSS styles, and local assets for the LFRS interface.
-- **`/cursor-codex-rules`**: AI-assisted development guidelines and workflows.
-- **`GEMINI.md`**: Project-specific local instructions (excluded from git).
 
 ## Getting Started
 
