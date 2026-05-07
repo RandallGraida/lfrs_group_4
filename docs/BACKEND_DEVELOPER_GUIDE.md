@@ -15,7 +15,7 @@ The project follows a **Layered Architecture** to ensure separation of concerns 
 - `org.example.lfrs_group_4_oop.database`: Contains `DatabaseManager.java` for connection pooling and schema initialization.
 - `org.example.lfrs_group_4_oop.entity`: Contains Plain Old Java Objects (POJOs) representing database tables (e.g., `User.java`, `Item.java`).
 - `org.example.lfrs_group_4_oop.dao`: Data Access Object layer. Contains the SQL implementation for CRUD operations.
-- `org.example.lfrs_group_4_oop.interfaces`: Contains interfaces defining the contracts for DAOs to promote loose coupling.
+- `org.example.lfrs_group_4_oop.repository`: Contains interfaces defining the contracts for DAOs to promote loose coupling.
 - `org.example.lfrs_group_4_oop.model`: Contains business logic and application state.
 - `org.example.lfrs_group_4_oop.controller`: Handles UI events and delegates requests to the backend layers.
 
