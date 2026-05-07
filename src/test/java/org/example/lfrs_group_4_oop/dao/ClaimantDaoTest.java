@@ -1,0 +1,47 @@
+package org.example.lfrs_group_4_oop.dao;
+
+import org.example.lfrs_group_4_oop.database.DatabaseManager;
+import org.example.lfrs_group_4_oop.entity.Claimant;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import java.sql.Connection;
+import java.sql.Statement;
+import static org.junit.jupiter.api.Assertions.*;
+
+public class ClaimantDaoTest {
+
+    private final ClaimantDao claimantDao = new ClaimantDao();
+
+    @BeforeAll
+    public static void initDb() {
+        DatabaseManager.initializeDatabase();
+    }
+
+    @BeforeEach
+    public void cleanUp() throws Exception {
+        try (Connection conn = DatabaseManager.getConnection();
+             Statement stmt = conn.createStatement()) {
+            stmt.execute("DELETE FROM claimants");
+        }
+    }
+
+    @Test
+    public void testSaveAndFindById() {
+        Claimant claimant = new Claimant(null, "Alice", "ID123");
+        claimantDao.save(claimant);
+        assertNotNull(claimant.getId());
+
+        Claimant found = claimantDao.findById(claimant.getId());
+        assertNotNull(found);
+        assertEquals("Alice", found.getName());
+    }
+
+    @Test
+    public void testFindByIdNumber() {
+        claimantDao.save(new Claimant(null, "Bob", "ID999"));
+        Claimant found = claimantDao.findByIdNumber("ID999");
+        assertNotNull(found);
+        assertEquals("Bob", found.getName());
+    }
+}

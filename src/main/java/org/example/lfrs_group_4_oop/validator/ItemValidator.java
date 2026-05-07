@@ -1,0 +1,25 @@
+package org.example.lfrs_group_4_oop.validator;
+
+import org.example.lfrs_group_4_oop.exception.ValidationException;
+import java.time.LocalDateTime;
+
+/**
+ * Validates Item input data.
+ */
+public class ItemValidator {
+
+    public static void validateDescription(String description) {
+        if (description == null || description.trim().isEmpty()) {
+            throw new ValidationException("Item description cannot be empty.");
+        }
+    }
+
+    public static void validateReportDate(LocalDateTime date) {
+        if (date == null) {
+            throw new ValidationException("Report date is required.");
+        }
+        if (date.isAfter(LocalDateTime.now())) {
+            throw new ValidationException("Report date cannot be in the future.");
+        }
+    }
+}

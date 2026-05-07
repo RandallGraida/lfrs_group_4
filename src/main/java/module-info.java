@@ -15,7 +15,9 @@ module org.example.lfrs_group_4_oop {
     exports org.example.lfrs_group_4_oop.controller;
     exports org.example.lfrs_group_4_oop.dao;
     exports org.example.lfrs_group_4_oop.entity;
-    exports org.example.lfrs_group_4_oop.interfaces;
+    exports org.example.lfrs_group_4_oop.repository;
     exports org.example.lfrs_group_4_oop.model;
     exports org.example.lfrs_group_4_oop.database;
+    exports org.example.lfrs_group_4_oop.exception;
+    exports org.example.lfrs_group_4_oop.validator;
 }
