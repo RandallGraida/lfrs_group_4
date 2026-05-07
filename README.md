@@ -12,14 +12,7 @@ Built with the Java Platform Module System (JPMS), this project serves as a cent
 
 ## Key Features
 
-### Personalized Dashboard
-A centralized hub for every user providing:
-- Welcome message with user profile summary.
-- Overview of recently reported lost and found items.
-- Status tracking for active claims and personal reports.
-- Quick-access buttons for reporting new items.
-
-### Advanced Search Engine
+### Search Engine
 Comprehensive tools to locate lost property:
 - Filter items by category (Electronics, Documents, Wallets, etc.).
 - Search by keywords, date ranges, and location of loss.
