@@ -1,12 +1,23 @@
 package org.example.lfrs_group_4_oop.model;
 
+import org.example.lfrs_group_4_oop.entity.User;
 import org.example.lfrs_group_4_oop.exception.ValidationException;
+import org.example.lfrs_group_4_oop.repository.UserRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 public class UserModelTest {
 
-    private final UserModel userModel = new UserModel();
+    private UserRepository userRepository;
+    private UserModel userModel;
+
+    @BeforeEach
+    public void setUp() {
+        userRepository = mock(UserRepository.class);
+        userModel = new UserModel(userRepository);
+    }
 
     @Test
     public void testValidateEmail() {
@@ -25,5 +36,29 @@ public class UserModelTest {
         assertDoesNotThrow(() -> userModel.validateRole(UserModel.ROLE_USER));
         assertThrows(ValidationException.class, () -> userModel.validateRole("Guest"));
         assertThrows(ValidationException.class, () -> userModel.validateRole(null));
+    }
+
+    @Test
+    public void testRegisterUserDuplicateEmail() {
+        User user = new User();
+        user.setEmail("duplicate@example.com");
+        user.setRole(UserModel.ROLE_USER);
+
+        when(userRepository.findByEmail("duplicate@example.com")).thenReturn(new User());
+
+        assertThrows(ValidationException.class, () -> userModel.registerUser(user));
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    public void testRegisterUserSuccess() {
+        User user = new User();
+        user.setEmail("new@example.com");
+        user.setRole(UserModel.ROLE_USER);
+
+        when(userRepository.findByEmail("new@example.com")).thenReturn(null);
+
+        assertDoesNotThrow(() -> userModel.registerUser(user));
+        verify(userRepository).save(user);
     }
 }

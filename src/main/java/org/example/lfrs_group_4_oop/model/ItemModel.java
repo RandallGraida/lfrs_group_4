@@ -2,6 +2,9 @@ package org.example.lfrs_group_4_oop.model;
 
 import org.example.lfrs_group_4_oop.entity.Item;
 import org.example.lfrs_group_4_oop.exception.InvalidWorkflowException;
+import org.example.lfrs_group_4_oop.exception.ValidationException;
+import org.example.lfrs_group_4_oop.repository.CategoryRepository;
+import org.example.lfrs_group_4_oop.repository.ItemRepository;
 import org.example.lfrs_group_4_oop.validator.ItemValidator;
 import java.time.LocalDateTime;
 
@@ -13,6 +16,14 @@ public class ItemModel extends BaseModel {
     public static final String STATUS_FOUND = "Found";
     public static final String STATUS_LOST = "Lost";
     public static final String STATUS_CLAIMED = "Claimed";
+
+    private final ItemRepository itemRepository;
+    private final CategoryRepository categoryRepository;
+
+    public ItemModel(ItemRepository itemRepository, CategoryRepository categoryRepository) {
+        this.itemRepository = itemRepository;
+        this.categoryRepository = categoryRepository;
+    }
 
     /**
      * Validates an item description.
@@ -49,5 +60,21 @@ public class ItemModel extends BaseModel {
         }
 
         item.setStatus(newStatus);
+        itemRepository.updateStatus(item.getId(), newStatus);
+    }
+
+    /**
+     * Registers a new item after applying business rules.
+     * Rule: Ensure it has a valid category.
+     */
+    public void registerItem(Item item) {
+        validateDescription(item.getDescription());
+        validateReportDate(item.getDateReported());
+
+        if (item.getCategoryId() == null || categoryRepository.findById(item.getCategoryId()) == null) {
+            throw new ValidationException("Item must have a valid category.");
+        }
+
+        itemRepository.save(item);
     }
 }
