@@ -20,4 +20,6 @@ module org.example.lfrs_group_4_oop {
     exports org.example.lfrs_group_4_oop.database;
     exports org.example.lfrs_group_4_oop.exception;
     exports org.example.lfrs_group_4_oop.validator;
+    exports org.example.lfrs_group_4_oop.dto;
+    exports org.example.lfrs_group_4_oop.service;
 }
