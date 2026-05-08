@@ -10,14 +10,9 @@ import java.time.LocalDateTime;
 
 /**
  * Service-layer model for managing the lifecycle and business rules of Items.
- * 
- * <p>This class encapsulates the logic for registering new lost/found items, 
- * managing status transitions, and ensuring that item data adheres to 
- * system-wide constraints.</p>
  */
 public class ItemModel extends BaseModel {
 
-    /** Standard item statuses */
     public static final String STATUS_FOUND = "Found";
     public static final String STATUS_LOST = "Lost";
     public static final String STATUS_CLAIMED = "Claimed";
@@ -26,8 +21,6 @@ public class ItemModel extends BaseModel {
     private final CategoryRepository categoryRepository;
 
     /**
-     * Constructs a new ItemModel with necessary repository dependencies.
-     * 
      * @param itemRepository The repository for item data.
      * @param categoryRepository The repository for category verification.
      */
@@ -59,8 +52,6 @@ public class ItemModel extends BaseModel {
     /**
      * Determines if an item's current state allows it to be marked as "Claimed".
      * 
-     * <p>Logical Rule: Only items with a status of 'Found' can be claimed.</p>
-     * 
      * @param currentStatus The current status of the item.
      * @return {@code true} if transition is allowed; {@code false} otherwise.
      */
@@ -71,8 +62,8 @@ public class ItemModel extends BaseModel {
     /**
      * Updates an item's status while enforcing workflow rules.
      * 
-     * <p>Constraint: Transitions to 'Claimed' are strictly blocked unless the item
-     * is currently 'Found'.</p>
+     * Transitions to 'Claimed' are strictly blocked unless the item
+     * is currently 'Found'.
      * 
      * @param item The item entity to update.
      * @param newStatus The target status.
@@ -96,13 +87,10 @@ public class ItemModel extends BaseModel {
     /**
      * Registers a new lost or found item in the system.
      * 
-     * <p>Business Rules:
-     * <ul>
-     *   <li>Description must not be empty.</li>
-     *   <li>Report date must not be in the future.</li>
-     *   <li><b>Referential Integrity:</b> The item must be linked to an existing category.</li>
-     * </ul>
-     * </p>
+     * Business Rules:
+     *  Description must not be empty.
+     *  Report date must not be in the future.
+     *  Referential Integrity:</b> The item must be linked to an existing category.
      * 
      * @param item The item entity to save.
      * @throws ValidationException if validation or category verification fails.

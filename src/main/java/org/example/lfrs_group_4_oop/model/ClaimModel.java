@@ -11,11 +11,9 @@ import org.example.lfrs_group_4_oop.repository.ItemRepository;
 import org.example.lfrs_group_4_oop.validator.ClaimValidator;
 
 /**
- * Service-layer model for managing the complex business workflow of item Claims.
- * 
- * <p>This model handles the coordination between claimants, items, and claim records.
- * It ensures that claims are processed as atomic-like business operations, maintaining
- * consistency across multiple database entities.</p>
+ * This model handles the coordination between claimants, items, and claim records.
+ * It ensures that claims are processed as business operations, maintaining
+ * consistency across multiple database entities.
  */
 public class ClaimModel extends BaseModel {
 
@@ -54,14 +52,11 @@ public class ClaimModel extends BaseModel {
     /**
      * Orchestrates the multi-step process of claiming a found item.
      * 
-     * <p>Business Workflow:
-     * <ol>
-     *   <li><b>Validation:</b> Verify that the item is available and claimant data is valid.</li>
-     *   <li><b>Claimant Registration:</b> Persist the claimant's information to the database.</li>
-     *   <li><b>Item Update:</b> Transition the item's status from 'Found' to 'Claimed'.</li>
-     *   <li><b>Claim Logging:</b> Create a formal claim record linking the item and claimant.</li>
-     * </ol>
-     * </p>
+     * Business Workflow:
+     *   Validation: Verify that the item is available and claimant data is valid.
+     *   Claimant Registration: Persist the claimant's information to the database.
+     *   Item Update: Transition the item's status from 'Found' to 'Claimed'.
+     *   Claim Logging: Create a formal claim record linking the item and claimant.
      * 
      * @param item The item being claimed.
      * @param claimant The entity representing the claimant.
@@ -70,20 +65,19 @@ public class ClaimModel extends BaseModel {
      * @throws InvalidWorkflowException if the item is not in a claimable state.
      */
     public void processClaim(Item item, Claimant claimant, Claim claim) {
-        // Step 1: Pre-process validation
+
         validateClaim(item, claimant);
 
-        // Step 2: Persist the Claimant
-        // The repository save() implementation is expected to populate the claimant.id
         claimantRepository.save(claimant);
 
-        // Step 3: Transition Item status to "Claimed"
         item.setStatus(ItemModel.STATUS_CLAIMED);
         itemRepository.updateStatus(item.getId(), ItemModel.STATUS_CLAIMED);
 
-        // Step 4: Link and persist the final Claim record
         claim.setItemId(item.getId());
         claim.setClaimantId(claimant.getId());
+        if (claim.getClaimDate() == null) {
+            claim.setClaimDate(java.time.LocalDateTime.now());
+        }
         claimRepository.save(claim);
     }
 }

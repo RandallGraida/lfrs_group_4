@@ -6,23 +6,17 @@ import org.example.lfrs_group_4_oop.repository.UserRepository;
 import org.example.lfrs_group_4_oop.validator.UserValidator;
 
 /**
- * Service-layer model for managing User-related business logic and security rules.
- * 
- * <p>This model handles user registration, role validation, and ensures data integrity
- * by coordinating between the UI controllers, validation logic, and the persistence layer.</p>
+ * This model handles user registration, role validation, and ensures data integrity
  */
 public class UserModel extends BaseModel {
 
-    /** Standard application roles */
     public static final String ROLE_ADMIN = "Administrator";
     public static final String ROLE_USER = "Standard User";
 
     private final UserRepository userRepository;
 
     /**
-     * Constructs a new UserModel with the required repository dependency.
-     * 
-     * @param userRepository The repository used for user data persistence and queries.
+     * @param userRepository used for user data queries.
      */
     public UserModel(UserRepository userRepository) {
         this.userRepository = userRepository;
@@ -49,21 +43,43 @@ public class UserModel extends BaseModel {
     }
 
     /**
+     * Authenticates a user by their email address.
+     * 
+     * @param email The email to check.
+     * @return The authenticated User object.
+     * @throws ValidationException if the user is not found.
+     */
+    public User authenticate(String email) {
+        User user = userRepository.findByEmail(email);
+        if (user == null) {
+            throw new ValidationException("Authentication failed: User not found.");
+        }
+        return user;
+    }
+
+    /**
+     * Checks if a user has administrative privileges.
+     * 
+     * @param user The user to check.
+     * @return true if the user is an admin.
+     */
+    public boolean isAdmin(User user) {
+        return user != null && ROLE_ADMIN.equalsIgnoreCase(user.getRole());
+    }
+
+    /**
      * Registers a new user in the system after enforcing business rules.
      * 
-     * <p>Business Rules:
-     * <ul>
-     *   <li>Email must follow a valid format.</li>
-     *   <li>Role must be a recognized system role.</li>
-     *   <li><b>Uniqueness:</b> The email address must not already exist in the database.</li>
-     * </ul>
-     * </p>
+     * Business Rules:
+     *  Email must follow a valid format.
+     *  Role must be a recognized system role.
+     *  The email address must not already exist in the database.
      * 
      * @param user The user entity to register.
      * @throws ValidationException if any business rule or validation check fails.
      */
     public void registerUser(User user) {
-        // Enforce input validation first
+
         validateEmail(user.getEmail());
         validateRole(user.getRole());
 
@@ -72,7 +88,6 @@ public class UserModel extends BaseModel {
             throw new ValidationException("A user with this email already exists.");
         }
 
-        // Persist to database
         userRepository.save(user);
     }
 }
