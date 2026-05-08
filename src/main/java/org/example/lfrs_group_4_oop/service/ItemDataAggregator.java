@@ -11,18 +11,13 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * Service for aggregating raw entity data into UI-ready DTOs.
- * 
- * <p>This aggregator handles the mapping between items and their categories,
- * ensuring that the UI layer receives descriptive names instead of raw IDs.</p>
+ * Ensuring that the UI layer receives descriptive names instead of raw IDs.
  */
 public class ItemDataAggregator {
 
     private final CategoryRepository categoryRepository;
 
     /**
-     * Constructs a new aggregator with the required repositories.
-     * 
      * @param categoryRepository Repository to fetch category details.
      */
     public ItemDataAggregator(CategoryRepository categoryRepository) {
@@ -30,8 +25,6 @@ public class ItemDataAggregator {
     }
 
     /**
-     * Aggregates a single Item entity into an ItemDisplayDto.
-     * 
      * @param item The item entity to convert.
      * @return A UI-ready DTO.
      */
@@ -57,11 +50,6 @@ public class ItemDataAggregator {
     }
 
     /**
-     * Aggregates a list of Item entities into a list of ItemDisplayDtos.
-     * 
-     * <p>Optimizes mapping by pre-fetching categories to avoid N+1 query issues
-     * in the repository layer.</p>
-     * 
      * @param items The list of item entities.
      * @return A list of UI-ready DTOs.
      */

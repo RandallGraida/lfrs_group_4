@@ -108,13 +108,13 @@ public class ItemDao extends BaseDao implements ItemRepository {
     }
 
     @Override
-    public List<Item> searchByDescription(String description) {
+    public List<Item> searchByDescription(String keyword) {
         List<Item> items = new ArrayList<>();
         String sql = "SELECT * FROM items WHERE description LIKE ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             
-            pstmt.setString(1, "%" + description + "%");
+            pstmt.setString(1, "%" + keyword + "%");
             try (ResultSet rs = pstmt.executeQuery()) {
                 while (rs.next()) {
                     items.add(mapResultSetToItem(rs));

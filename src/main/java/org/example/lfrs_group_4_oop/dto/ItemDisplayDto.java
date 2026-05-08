@@ -7,8 +7,8 @@ import java.util.Locale;
 /**
  * Data Transfer Object (DTO) for displaying Item information in the UI.
  * 
- * <p>This class aggregates raw item data with category names and provides
- * pre-formatted strings for human-readable display, especially for dates.</p>
+ * This class aggregates raw item data with category names and provides
+ * pre-formatted strings for human-readable display, especially for dates.
  */
 public class ItemDisplayDto {
     private final Integer id;
