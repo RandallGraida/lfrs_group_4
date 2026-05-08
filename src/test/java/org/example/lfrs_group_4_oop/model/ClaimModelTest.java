@@ -13,6 +13,13 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+/**
+ * Unit tests for {@link ClaimModel} focusing on complex business workflows.
+ * 
+ * <p>These tests verify that multi-step operations like "processClaim" 
+ * correctly coordinate across multiple repositories and maintain logical 
+ * consistency.</p>
+ */
 public class ClaimModelTest {
 
     private ClaimRepository claimRepository;
@@ -42,12 +49,17 @@ public class ClaimModelTest {
         validClaimant = new Claimant(1, "John Doe", "ID123");
     }
 
+    /**
+     * Verifies that the model correctly blocks claims for unavailable items.
+     */
     @Test
     public void testValidateClaim() {
         assertDoesNotThrow(() -> claimModel.validateClaim(foundItem, validClaimant));
         
+        // Assert: Cannot claim a "Lost" item
         assertThrows(InvalidWorkflowException.class, () -> claimModel.validateClaim(lostItem, validClaimant));
         
+        // Assert: Cannot claim with invalid claimant data
         Claimant invalidClaimant = new Claimant(); // Missing name
         assertThrows(ValidationException.class, () -> claimModel.validateClaim(foundItem, invalidClaimant));
         
@@ -55,25 +67,38 @@ public class ClaimModelTest {
         assertThrows(ValidationException.class, () -> claimModel.validateClaim(foundItem, null));
     }
 
+    /**
+     * Verifies the successful coordination of the multi-step processClaim workflow.
+     */
     @Test
     public void testProcessClaim() {
         Claim claim = new Claim();
         assertDoesNotThrow(() -> claimModel.processClaim(foundItem, validClaimant, claim));
         
+        // Verify Item state change
         assertEquals(ItemModel.STATUS_CLAIMED, foundItem.getStatus());
+        
+        // Verify Repository coordination
         verify(claimantRepository).save(validClaimant);
         verify(itemRepository).updateStatus(1, ItemModel.STATUS_CLAIMED);
         verify(claimRepository).save(claim);
         
+        // Verify correct linking IDs
         assertEquals(1, claim.getItemId());
         assertEquals(1, claim.getClaimantId());
     }
 
+    /**
+     * Verifies that the entire processClaim workflow is blocked if pre-conditions fail.
+     */
     @Test
     public void testProcessClaimInvalidItem() {
         Claim claim = new Claim();
+        
+        // Attempt to claim a "Lost" item
         assertThrows(InvalidWorkflowException.class, () -> claimModel.processClaim(lostItem, validClaimant, claim));
         
+        // Verify that no database updates were attempted
         assertEquals(ItemModel.STATUS_LOST, lostItem.getStatus());
         verify(claimantRepository, never()).save(any());
         verify(itemRepository, never()).updateStatus(anyInt(), anyString());

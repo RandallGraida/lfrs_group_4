@@ -8,6 +8,13 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+/**
+ * Unit tests for {@link UserModel} focusing on registration and security rules.
+ * 
+ * <p>These tests ensure that user data is validated correctly and that 
+ * unique constraints (like email) are enforced at the business level 
+ * using mocked repositories.</p>
+ */
 public class UserModelTest {
 
     private UserRepository userRepository;
@@ -19,6 +26,9 @@ public class UserModelTest {
         userModel = new UserModel(userRepository);
     }
 
+    /**
+     * Verifies that email formatting rules are correctly delegated and enforced.
+     */
     @Test
     public void testValidateEmail() {
         assertDoesNotThrow(() -> userModel.validateEmail("test@example.com"));
@@ -30,6 +40,9 @@ public class UserModelTest {
         assertThrows(ValidationException.class, () -> userModel.validateEmail(""));
     }
 
+    /**
+     * Verifies that role-based constraints are correctly enforced.
+     */
     @Test
     public void testValidateRole() {
         assertDoesNotThrow(() -> userModel.validateRole(UserModel.ROLE_ADMIN));
@@ -38,24 +51,32 @@ public class UserModelTest {
         assertThrows(ValidationException.class, () -> userModel.validateRole(null));
     }
 
+    /**
+     * Verifies that the model blocks registration if the email is already in use.
+     */
     @Test
     public void testRegisterUserDuplicateEmail() {
         User user = new User();
         user.setEmail("duplicate@example.com");
         user.setRole(UserModel.ROLE_USER);
 
+        // Simulate existing user in database
         when(userRepository.findByEmail("duplicate@example.com")).thenReturn(new User());
 
         assertThrows(ValidationException.class, () -> userModel.registerUser(user));
         verify(userRepository, never()).save(any());
     }
 
+    /**
+     * Verifies successful user registration when all criteria are met.
+     */
     @Test
     public void testRegisterUserSuccess() {
         User user = new User();
         user.setEmail("new@example.com");
         user.setRole(UserModel.ROLE_USER);
 
+        // Simulate unique email
         when(userRepository.findByEmail("new@example.com")).thenReturn(null);
 
         assertDoesNotThrow(() -> userModel.registerUser(user));
