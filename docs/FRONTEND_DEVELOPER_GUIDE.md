@@ -15,34 +15,32 @@ All frontend assets are located in the `src/main/resources` directory.
 `src/main/resources/org/example/lfrs_group_4_oop/`
 
 ### Recommended Folder Structure
-For better organization, please follow this structure within the core path:
-- `/fxml`: Store all `.fxml` layout files here.
+For better organization, FXML files are grouped by domain within the `/fxml` folder:
+- `/fxml/auth`: `Login.fxml`, `Signup.fxml`
+- `/fxml/item`: Item reporting and management.
+- `/fxml/category`: Administrative category management.
 - `/css`: Store all `.css` stylesheets here.
 - `/images`: Store icons, logos, and UI-specific images here.
 
 ## Development Workflows
 
-### 1. Creating a New View
-1.  **Create FXML:** Create a new `.fxml` file in the resources folder.
-2.  **Define Controller:** In the FXML root element, specify the controller class from the `controller` package:
+### 1. Navigation & View Transitions
+- **SceneManager:** Do not load FXML files manually in controllers. Use the `SceneManager` utility for all transitions.
+- **Dependency Injection:** The `SceneManager` is responsible for calling `setDependencies()` on controllers during view loading.
+
+### 2. Creating a New View
+1.  **Create FXML:** Create a new `.fxml` file in the appropriate domain folder.
+2.  **Define Controller:** Specify the controller class in the FXML root:
     `fx:controller="org.example.lfrs_group_4_oop.controller.YourController"`
-3.  **Link Controller:** Ensure all UI elements with `fx:id` and action handlers (`onAction="#methodName"`) have matching `@FXML` annotations in the Java controller class.
+3.  **Update SceneManager:** Add a static method to `SceneManager.java` to load and display the new view.
 
-### 2. Styling the UI
-- **Global Styles:** Create a `main.css` file to define consistent colors, fonts, and spacing.
-- **Loading CSS:** Attach stylesheets in the FXML file or programmatically in the controller/application class:
-  ```java
-  scene.getStylesheets().add(getClass().getResource("css/style.css").toExternalForm());
-  ```
-- **Component Specific Styles:** Use inline styles only for minor adjustments; prefer external CSS classes.
-
-### 3. Using Interactive Elements
-- **ControlsFX:** Utilize advanced controls like `Notifications`, `PopOver`, and `SearchableComboBox` for a richer user experience.
-- **BootstrapFX:** Apply Bootstrap-like styling to standard JavaFX controls using the provided CSS classes (e.g., `btn`, `btn-primary`).
+### 3. Styling the UI
+- **BootstrapFX:** Apply professional styling using classes like `btn`, `btn-primary`, or `lbl-info`.
+- **Global CSS:** Use `styles/main.css` for consistent project-wide layouts.
 
 ## Best Practices
-- **Separation of Concerns:** Keep layout (FXML), styling (CSS), and logic (Java Controller) strictly separate.
+- **UI Decoupling:** Keep controllers focused on UI state. Delegate all data logic to Models/Repositories.
+- **View Safety:** Check for `null` in controller `initialize()` methods before populating components (e.g., ComboBoxes).
 - **Naming Conventions:**
-    - FXML files: `snake_case.fxml` (e.g., `login_view.fxml`).
-    - CSS classes: `kebab-case` (e.g., `submit-button`).
-- **Responsive Design:** Use layout containers like `GridPane`, `VBox`, and `HBox` with appropriate alignment and spacing to ensure the UI looks good on different window sizes.
+    - FXML files: PascalCase (e.g., `Login.fxml`).
+    - IDs: camelCase (e.g., `#emailField`).
