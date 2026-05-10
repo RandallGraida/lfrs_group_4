@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox alignment="CENTER" spacing="10.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="org.example.lfrs_group_4_oop.controller.SignupController">
+    <Label text="Create Account" />
+    <TextField fx:id="nameField" promptText="Full Name" />
+    <TextField fx:id="emailField" promptText="Email" />
+    <PasswordField fx:id="passwordField" promptText="Password" />
+    <Button text="Register" onAction="#onSignupButtonClick" />
+    <Button text="Back to Login" onAction="#onBackToLoginClick" />
+    <Label fx:id="statusLabel" />
+</VBox>
