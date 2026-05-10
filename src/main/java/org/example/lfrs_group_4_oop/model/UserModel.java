@@ -81,7 +81,13 @@ public class UserModel extends BaseModel {
     public void registerUser(User user) {
 
         validateEmail(user.getEmail());
-        validateRole(user.getRole());
+        
+        // Default role to Standard User if not specified (e.g., during public signup)
+        if (user.getRole() == null || user.getRole().trim().isEmpty()) {
+            user.setRole(ROLE_USER);
+        } else {
+            validateRole(user.getRole());
+        }
 
         // Enforce uniqueness constraint at the business level
         if (userRepository.findByEmail(user.getEmail()) != null) {
