@@ -1,0 +1,106 @@
+package org.example.lfrs_group_4_oop.controller;
+
+import javafx.application.Platform;
+import javafx.scene.control.Label;
+import javafx.scene.control.PasswordField;
+import javafx.scene.control.TextField;
+import org.example.lfrs_group_4_oop.entity.User;
+import org.example.lfrs_group_4_oop.model.UserModel;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.lang.reflect.Field;
+import java.util.concurrent.CountDownLatch;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+public class SignupControllerTest {
+
+    private SignupController signupController;
+
+    @Mock
+    private UserModel userModel;
+
+    private TextField nameField;
+    private TextField emailField;
+    private PasswordField passwordField;
+    private Label statusLabel;
+
+    @BeforeAll
+    static void initJavaFX() throws InterruptedException {
+        CountDownLatch latch = new CountDownLatch(1);
+        try {
+            Platform.startup(latch::countDown);
+        } catch (IllegalStateException e) {
+            // Toolkit already initialized
+            latch.countDown();
+        }
+        latch.await();
+    }
+
+    @BeforeEach
+    void setUp() throws Exception {
+        signupController = new SignupController();
+        signupController.setDependencies(userModel);
+
+        nameField = new TextField();
+        emailField = new TextField();
+        passwordField = new PasswordField();
+        statusLabel = new Label();
+
+        // Use reflection to set private FXML fields
+        setPrivateField(signupController, "nameField", nameField);
+        setPrivateField(signupController, "emailField", emailField);
+        setPrivateField(signupController, "passwordField", passwordField);
+        setPrivateField(signupController, "statusLabel", statusLabel);
+    }
+
+    private void setPrivateField(Object object, String fieldName, Object value) throws Exception {
+        Field field = object.getClass().getDeclaredField(fieldName);
+        field.setAccessible(true);
+        field.set(object, value);
+    }
+
+    @Test
+    void testOnSignupButtonClick_Success() {
+        // Arrange
+        nameField.setText("John Doe");
+        emailField.setText("john@example.com");
+        passwordField.setText("securePassword123");
+
+        // Act
+        signupController.onSignupButtonClick();
+
+        // Assert
+        ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
+        verify(userModel).registerUser(userCaptor.capture());
+        
+        User registeredUser = userCaptor.getValue();
+        assertEquals("John Doe", registeredUser.getName());
+        assertEquals("john@example.com", registeredUser.getEmail());
+        assertEquals("securePassword123", registeredUser.getPassword());
+        assertEquals("Account created! Please log in.", statusLabel.getText());
+    }
+
+    @Test
+    void testOnSignupButtonClick_Failure() {
+        // Arrange
+        nameField.setText("John Doe");
+        emailField.setText("invalid-email");
+        
+        doThrow(new RuntimeException("Invalid email format")).when(userModel).registerUser(any(User.class));
+
+        // Act
+        signupController.onSignupButtonClick();
+
+        // Assert
+        assertEquals("Signup error: Invalid email format", statusLabel.getText());
+    }
+}

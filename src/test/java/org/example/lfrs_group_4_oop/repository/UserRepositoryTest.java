@@ -29,7 +29,7 @@ public class UserRepositoryTest {
 
     @Test
     public void testRepositoryContract() {
-        User user = new User(null, "Repo User", "repo@example.com", "Standard User");
+        User user = new User(null, "Repo User", "repo@example.com", "password123", "Standard User");
         userRepository.save(user);
         assertNotNull(user.getId());
 
