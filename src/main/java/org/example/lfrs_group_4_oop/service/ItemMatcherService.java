@@ -32,11 +32,11 @@ public class ItemMatcherService {
 
         List<Item> allFoundItems = itemRepository.findAll().stream()
                 .filter(item -> ItemModel.STATUS_FOUND.equalsIgnoreCase(item.getStatus()))
-                .collect(Collectors.toList());
+                .toList();
 
         return allFoundItems.stream()
                 .filter(foundItem -> isPotentialMatch(lostItem, foundItem))
-                .collect(Collectors.toList());
+                .toList();
     }
 
     /**
@@ -44,10 +44,8 @@ public class ItemMatcherService {
      */
     private boolean isPotentialMatch(Item lost, Item found) {
         // Must be same category if specified
-        if (lost.getCategoryId() != null && found.getCategoryId() != null) {
-            if (!lost.getCategoryId().equals(found.getCategoryId())) {
-                return false;
-            }
+        if (lost.getCategoryId() != null && found.getCategoryId() != null && !lost.getCategoryId().equals(found.getCategoryId())) {
+            return false;
         }
 
         // Check if description shares any words (case-insensitive)

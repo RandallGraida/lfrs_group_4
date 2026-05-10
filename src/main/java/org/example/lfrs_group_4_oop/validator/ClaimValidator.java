@@ -10,6 +10,10 @@ import org.example.lfrs_group_4_oop.exception.ValidationException;
  */
 public class ClaimValidator {
 
+    private ClaimValidator() {
+        // Utility class
+    }
+
     public static void validateClaimant(Claimant claimant) {
         if (claimant == null) {
             throw new ValidationException("Claimant information is required.");

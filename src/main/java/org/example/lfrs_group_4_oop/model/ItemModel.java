@@ -73,10 +73,8 @@ public class ItemModel extends BaseModel {
         if (item == null || newStatus == null) return;
 
         // Enforce the Found -> Claimed transition rule
-        if (STATUS_CLAIMED.equalsIgnoreCase(newStatus)) {
-            if (!canTransitionToClaimed(item.getStatus())) {
-                throw new InvalidWorkflowException("Cannot mark item as Claimed unless its status is Found.");
-            }
+        if (STATUS_CLAIMED.equalsIgnoreCase(newStatus) && !canTransitionToClaimed(item.getStatus())) {
+            throw new InvalidWorkflowException("Cannot mark item as Claimed unless its status is Found.");
         }
 
         // Apply change locally and persist to database
