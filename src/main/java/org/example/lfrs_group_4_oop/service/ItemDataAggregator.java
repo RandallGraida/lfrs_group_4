@@ -72,6 +72,6 @@ public class ItemDataAggregator {
                             item.getDateReported()
                     );
                 })
-                .collect(Collectors.toList());
+                .toList();
     }
 }

@@ -6,7 +6,6 @@ import org.example.lfrs_group_4_oop.entity.Claim;
 import org.example.lfrs_group_4_oop.entity.Claimant;
 import org.example.lfrs_group_4_oop.entity.Item;
 import org.example.lfrs_group_4_oop.model.ClaimModel;
-import org.example.lfrs_group_4_oop.repository.ClaimRepository;
 import org.example.lfrs_group_4_oop.repository.ClaimantRepository;
 import org.example.lfrs_group_4_oop.repository.ItemRepository;
 
@@ -28,22 +27,18 @@ public class ClaimController {
     private Label statusLabel;
 
     private ClaimModel claimModel;
-    private ClaimRepository claimRepository;
     private ClaimantRepository claimantRepository;
     private ItemRepository itemRepository;
 
     /**
      * @param claimModel The domain model responsible for claim-related business logic.
-     * @param claimRepository The data repository for claim records.
      * @param claimantRepository The data repository for claimant information.
      * @param itemRepository The data repository for item information.
      */
     public void setDependencies(ClaimModel claimModel, 
-                                ClaimRepository claimRepository,
                                 ClaimantRepository claimantRepository,
                                 ItemRepository itemRepository) {
         this.claimModel = claimModel;
-        this.claimRepository = claimRepository;
         this.claimantRepository = claimantRepository;
         this.itemRepository = itemRepository;
     }

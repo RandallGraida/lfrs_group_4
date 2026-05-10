@@ -1,6 +1,7 @@
 package org.example.lfrs_group_4_oop.dao;
 
 import org.example.lfrs_group_4_oop.entity.Claim;
+import org.example.lfrs_group_4_oop.exception.DatabaseException;
 import org.example.lfrs_group_4_oop.repository.ClaimRepository;
 import java.sql.*;
 import java.time.LocalDateTime;
@@ -32,7 +33,7 @@ public class ClaimDao extends BaseDao implements ClaimRepository {
                 }
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Error saving claim: " + e.getMessage(), e);
+            throw new DatabaseException("Error saving claim: " + e.getMessage(), e);
         }
     }
 
@@ -48,10 +49,11 @@ public class ClaimDao extends BaseDao implements ClaimRepository {
             pstmt.setInt(4, claim.getId());
             pstmt.executeUpdate();
         } catch (SQLException e) {
-            throw new RuntimeException("Error updating claim: " + e.getMessage(), e);
+            throw new DatabaseException("Error updating claim: " + e.getMessage(), e);
         }
     }
 
+    // This code is for testing purposes only as it will not be implemented in the production.
     @Override
     public void delete(Integer id) {
         String sql = "DELETE FROM claims WHERE id = ?";
@@ -60,13 +62,13 @@ public class ClaimDao extends BaseDao implements ClaimRepository {
             pstmt.setInt(1, id);
             pstmt.executeUpdate();
         } catch (SQLException e) {
-            throw new RuntimeException("Error deleting claim: " + e.getMessage(), e);
+            throw new DatabaseException("Error deleting claim: " + e.getMessage(), e);
         }
     }
 
     @Override
     public Claim findById(Integer id) {
-        String sql = "SELECT * FROM claims WHERE id = ?";
+        String sql = "SELECT id, item_id, claimant_id, claim_date FROM claims WHERE id = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             
@@ -77,7 +79,7 @@ public class ClaimDao extends BaseDao implements ClaimRepository {
                 }
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Error finding claim by id: " + e.getMessage(), e);
+            throw new DatabaseException("Error finding claim by id: " + e.getMessage(), e);
         }
         return null;
     }
@@ -85,7 +87,7 @@ public class ClaimDao extends BaseDao implements ClaimRepository {
     @Override
     public List<Claim> findAll() {
         List<Claim> claims = new ArrayList<>();
-        String sql = "SELECT * FROM claims";
+        String sql = "SELECT id, item_id, claimant_id, claim_date FROM claims";
         try (Connection conn = getConnection();
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
@@ -94,7 +96,7 @@ public class ClaimDao extends BaseDao implements ClaimRepository {
                 claims.add(mapResultSetToClaim(rs));
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Error listing all claims: " + e.getMessage(), e);
+            throw new DatabaseException("Error listing all claims: " + e.getMessage(), e);
         }
         return claims;
     }
@@ -102,7 +104,7 @@ public class ClaimDao extends BaseDao implements ClaimRepository {
     @Override
     public List<Claim> findByItemId(Integer itemId) {
         List<Claim> claims = new ArrayList<>();
-        String sql = "SELECT * FROM claims WHERE item_id = ?";
+        String sql = "SELECT id, item_id, claimant_id, claim_date FROM claims WHERE item_id = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             
@@ -113,7 +115,7 @@ public class ClaimDao extends BaseDao implements ClaimRepository {
                 }
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Error finding claims by item id: " + e.getMessage(), e);
+            throw new DatabaseException("Error finding claims by item id: " + e.getMessage(), e);
         }
         return claims;
     }
@@ -121,7 +123,7 @@ public class ClaimDao extends BaseDao implements ClaimRepository {
     @Override
     public List<Claim> findByClaimantId(Integer claimantId) {
         List<Claim> claims = new ArrayList<>();
-        String sql = "SELECT * FROM claims WHERE claimant_id = ?";
+        String sql = "SELECT id, item_id, claimant_id, claim_date FROM claims WHERE claimant_id = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             
@@ -132,7 +134,7 @@ public class ClaimDao extends BaseDao implements ClaimRepository {
                 }
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Error finding claims by claimant id: " + e.getMessage(), e);
+            throw new DatabaseException("Error finding claims by claimant id: " + e.getMessage(), e);
         }
         return claims;
     }

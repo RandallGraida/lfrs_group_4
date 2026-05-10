@@ -8,6 +8,10 @@ import java.time.LocalDateTime;
  */
 public class ItemValidator {
 
+    private ItemValidator() {
+        // Utility class
+    }
+
     public static void validateDescription(String description) {
         if (description == null || description.trim().isEmpty()) {
             throw new ValidationException("Item description cannot be empty.");

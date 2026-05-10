@@ -54,7 +54,7 @@ public class SystemEndToEndSimulation {
     public void runFullSystemSimulation() {
         System.out.println("[Step 1] User Signup & Authentication");
         String testEmail = "e2e_user_" + System.currentTimeMillis() + "@test.com";
-        User newUser = new User(null, "E2E Test User", testEmail, UserModel.ROLE_USER);
+        User newUser = new User(null, "E2E Test User", testEmail, "testPass123", UserModel.ROLE_USER);
         userModel.registerUser(newUser);
         
         User authenticatedUser = userModel.authenticate(testEmail);

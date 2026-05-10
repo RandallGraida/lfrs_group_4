@@ -1,6 +1,7 @@
 package org.example.lfrs_group_4_oop.dao;
 
 import org.example.lfrs_group_4_oop.entity.Item;
+import org.example.lfrs_group_4_oop.exception.DatabaseException;
 import org.example.lfrs_group_4_oop.repository.ItemRepository;
 import java.sql.*;
 import java.time.LocalDateTime;
@@ -36,7 +37,7 @@ public class ItemDao extends BaseDao implements ItemRepository {
                 }
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Error saving item: " + e.getMessage(), e);
+            throw new DatabaseException("Error saving item: " + e.getMessage(), e);
         }
     }
 
@@ -56,10 +57,11 @@ public class ItemDao extends BaseDao implements ItemRepository {
             pstmt.setInt(8, item.getId());
             pstmt.executeUpdate();
         } catch (SQLException e) {
-            throw new RuntimeException("Error updating item: " + e.getMessage(), e);
+            throw new DatabaseException("Error updating item: " + e.getMessage(), e);
         }
     }
 
+    // This code is for testing purposes only as it will not be implemented in the production.
     @Override
     public void delete(Integer id) {
         String sql = "DELETE FROM items WHERE id = ?";
@@ -68,13 +70,13 @@ public class ItemDao extends BaseDao implements ItemRepository {
             pstmt.setInt(1, id);
             pstmt.executeUpdate();
         } catch (SQLException e) {
-            throw new RuntimeException("Error deleting item: " + e.getMessage(), e);
+            throw new DatabaseException("Error deleting item: " + e.getMessage(), e);
         }
     }
 
     @Override
     public Item findById(Integer id) {
-        String sql = "SELECT * FROM items WHERE id = ?";
+        String sql = "SELECT id, description, image_path, date_reported, status, location, category_id, reporter_id FROM items WHERE id = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             
@@ -85,7 +87,7 @@ public class ItemDao extends BaseDao implements ItemRepository {
                 }
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Error finding item by id: " + e.getMessage(), e);
+            throw new DatabaseException("Error finding item by id: " + e.getMessage(), e);
         }
         return null;
     }
@@ -93,7 +95,7 @@ public class ItemDao extends BaseDao implements ItemRepository {
     @Override
     public List<Item> findAll() {
         List<Item> items = new ArrayList<>();
-        String sql = "SELECT * FROM items";
+        String sql = "SELECT id, description, image_path, date_reported, status, location, category_id, reporter_id FROM items";
         try (Connection conn = getConnection();
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
@@ -102,7 +104,7 @@ public class ItemDao extends BaseDao implements ItemRepository {
                 items.add(mapResultSetToItem(rs));
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Error listing all items: " + e.getMessage(), e);
+            throw new DatabaseException("Error listing all items: " + e.getMessage(), e);
         }
         return items;
     }
@@ -110,7 +112,7 @@ public class ItemDao extends BaseDao implements ItemRepository {
     @Override
     public List<Item> searchByDescription(String keyword) {
         List<Item> items = new ArrayList<>();
-        String sql = "SELECT * FROM items WHERE description LIKE ?";
+        String sql = "SELECT id, description, image_path, date_reported, status, location, category_id, reporter_id FROM items WHERE description LIKE ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             
@@ -121,7 +123,7 @@ public class ItemDao extends BaseDao implements ItemRepository {
                 }
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Error searching items by description: " + e.getMessage(), e);
+            throw new DatabaseException("Error searching items by description: " + e.getMessage(), e);
         }
         return items;
     }
@@ -129,7 +131,7 @@ public class ItemDao extends BaseDao implements ItemRepository {
     @Override
     public List<Item> findByStatus(String status) {
         List<Item> items = new ArrayList<>();
-        String sql = "SELECT * FROM items WHERE status = ?";
+        String sql = "SELECT id, description, image_path, date_reported, status, location, category_id, reporter_id FROM items WHERE status = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             
@@ -140,7 +142,7 @@ public class ItemDao extends BaseDao implements ItemRepository {
                 }
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Error finding items by status: " + e.getMessage(), e);
+            throw new DatabaseException("Error finding items by status: " + e.getMessage(), e);
         }
         return items;
     }
@@ -154,7 +156,7 @@ public class ItemDao extends BaseDao implements ItemRepository {
             pstmt.setInt(2, id);
             pstmt.executeUpdate();
         } catch (SQLException e) {
-            throw new RuntimeException("Error updating item status: " + e.getMessage(), e);
+            throw new DatabaseException("Error updating item status: " + e.getMessage(), e);
         }
     }
 

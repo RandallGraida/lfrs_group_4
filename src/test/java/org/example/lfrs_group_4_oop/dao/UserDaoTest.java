@@ -29,7 +29,7 @@ public class UserDaoTest {
 
     @Test
     public void testSaveAndFindById() {
-        User user = new User(null, "Test User", "test@example.com", "Standard User");
+        User user = new User(null, "Test User", "test@example.com", "password123", "Standard User");
         userDao.save(user);
         assertNotNull(user.getId());
 
@@ -40,7 +40,7 @@ public class UserDaoTest {
 
     @Test
     public void testUpdate() {
-        User user = new User(null, "Old Name", "old@example.com", "Standard User");
+        User user = new User(null, "Old Name", "old@example.com", "password123", "Standard User");
         userDao.save(user);
 
         user.setName("New Name");
@@ -52,7 +52,7 @@ public class UserDaoTest {
 
     @Test
     public void testDelete() {
-        User user = new User(null, "Delete Me", "delete@example.com", "Standard User");
+        User user = new User(null, "Delete Me", "delete@example.com", "password123", "Standard User");
         userDao.save(user);
 
         userDao.delete(user.getId());
@@ -61,7 +61,7 @@ public class UserDaoTest {
 
     @Test
     public void testFindByEmail() {
-        User user = new User(null, "Email User", "email@example.com", "Standard User");
+        User user = new User(null, "Email User", "email@example.com", "password123", "Standard User");
         userDao.save(user);
 
         User found = userDao.findByEmail("email@example.com");
@@ -71,8 +71,8 @@ public class UserDaoTest {
 
     @Test
     public void testFindAll() {
-        userDao.save(new User(null, "User 1", "u1@example.com", "Standard User"));
-        userDao.save(new User(null, "User 2", "u2@example.com", "Standard User"));
+        userDao.save(new User(null, "User 1", "u1@example.com", "password123", "Standard User"));
+        userDao.save(new User(null, "User 2", "u2@example.com", "password123", "Standard User"));
 
         List<User> users = userDao.findAll();
         assertEquals(2, users.size());

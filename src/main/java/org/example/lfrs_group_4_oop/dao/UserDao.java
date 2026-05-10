@@ -1,6 +1,7 @@
 package org.example.lfrs_group_4_oop.dao;
 
 import org.example.lfrs_group_4_oop.entity.User;
+import org.example.lfrs_group_4_oop.exception.DatabaseException;
 import org.example.lfrs_group_4_oop.repository.UserRepository;
 import java.sql.*;
 import java.util.ArrayList;
@@ -13,13 +14,14 @@ public class UserDao extends BaseDao implements UserRepository {
 
     @Override
     public void save(User user) {
-        String sql = "INSERT INTO users (name, email, role) VALUES (?, ?, ?)";
+        String sql = "INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             
             pstmt.setString(1, user.getName());
             pstmt.setString(2, user.getEmail());
-            pstmt.setString(3, user.getRole());
+            pstmt.setString(3, user.getPassword());
+            pstmt.setString(4, user.getRole());
             pstmt.executeUpdate();
 
             try (ResultSet generatedKeys = pstmt.getGeneratedKeys()) {
@@ -28,26 +30,28 @@ public class UserDao extends BaseDao implements UserRepository {
                 }
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Error saving user: " + e.getMessage(), e);
+            throw new DatabaseException("Error saving user: " + e.getMessage(), e);
         }
     }
 
     @Override
     public void update(User user) {
-        String sql = "UPDATE users SET name = ?, email = ?, role = ? WHERE id = ?";
+        String sql = "UPDATE users SET name = ?, email = ?, password = ?, role = ? WHERE id = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             
             pstmt.setString(1, user.getName());
             pstmt.setString(2, user.getEmail());
-            pstmt.setString(3, user.getRole());
-            pstmt.setInt(4, user.getId());
+            pstmt.setString(3, user.getPassword());
+            pstmt.setString(4, user.getRole());
+            pstmt.setInt(5, user.getId());
             pstmt.executeUpdate();
         } catch (SQLException e) {
-            throw new RuntimeException("Error updating user: " + e.getMessage(), e);
+            throw new DatabaseException("Error updating user: " + e.getMessage(), e);
         }
     }
 
+    // This code is for testing purposes only as it will not be implemented in the production.
     @Override
     public void delete(Integer id) {
         String sql = "DELETE FROM users WHERE id = ?";
@@ -56,13 +60,13 @@ public class UserDao extends BaseDao implements UserRepository {
             pstmt.setInt(1, id);
             pstmt.executeUpdate();
         } catch (SQLException e) {
-            throw new RuntimeException("Error deleting user: " + e.getMessage(), e);
+            throw new DatabaseException("Error deleting user: " + e.getMessage(), e);
         }
     }
 
     @Override
     public User findById(Integer id) {
-        String sql = "SELECT * FROM users WHERE id = ?";
+        String sql = "SELECT id, name, email, password, role FROM users WHERE id = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             
@@ -73,7 +77,7 @@ public class UserDao extends BaseDao implements UserRepository {
                 }
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Error finding user by id: " + e.getMessage(), e);
+            throw new DatabaseException("Error finding user by id: " + e.getMessage(), e);
         }
         return null;
     }
@@ -81,7 +85,7 @@ public class UserDao extends BaseDao implements UserRepository {
     @Override
     public List<User> findAll() {
         List<User> users = new ArrayList<>();
-        String sql = "SELECT * FROM users";
+        String sql = "SELECT id, name, email, password, role FROM users";
         try (Connection conn = getConnection();
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
@@ -90,14 +94,14 @@ public class UserDao extends BaseDao implements UserRepository {
                 users.add(mapResultSetToUser(rs));
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Error listing all users: " + e.getMessage(), e);
+            throw new DatabaseException("Error listing all users: " + e.getMessage(), e);
         }
         return users;
     }
 
     @Override
     public User findByEmail(String email) {
-        String sql = "SELECT * FROM users WHERE email = ?";
+        String sql = "SELECT id, name, email, password, role FROM users WHERE email = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             
@@ -108,7 +112,7 @@ public class UserDao extends BaseDao implements UserRepository {
                 }
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Error finding user by email: " + e.getMessage(), e);
+            throw new DatabaseException("Error finding user by email: " + e.getMessage(), e);
         }
         return null;
     }
@@ -118,6 +122,7 @@ public class UserDao extends BaseDao implements UserRepository {
         user.setId(rs.getInt("id"));
         user.setName(rs.getString("name"));
         user.setEmail(rs.getString("email"));
+        user.setPassword(rs.getString("password"));
         user.setRole(rs.getString("role"));
         return user;
     }
