@@ -43,13 +43,22 @@ public class UserDaoTest {
     @Test
     public void testUpdate() {
         User user = new User(null, "Old Name", "old@example.com", "password123", "Standard User");
+        user.setStudentNo("2023-001");
+        user.setProgram("BSCS");
+        user.setSection("CS3A");
         userDao.save(user);
 
         user.setName("New Name");
+        user.setStudentNo("2024-999");
+        user.setProgram("BSIT");
+        user.setSection("IT1B");
         userDao.update(user);
 
         User updated = userDao.findById(user.getId());
         assertEquals("New Name", updated.getName());
+        assertEquals("2024-999", updated.getStudentNo());
+        assertEquals("BSIT", updated.getProgram());
+        assertEquals("IT1B", updated.getSection());
     }
 
     @Test

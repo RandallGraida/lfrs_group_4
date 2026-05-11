@@ -1,64 +1,102 @@
 package org.example.lfrs_group_4_oop.controller;
 
 import javafx.application.Platform;
-import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
+import org.example.lfrs_group_4_oop.entity.User;
+import org.example.lfrs_group_4_oop.exception.ValidationException;
 import org.example.lfrs_group_4_oop.model.UserModel;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.MockitoAnnotations;
 
 import java.lang.reflect.Field;
-import java.util.concurrent.CountDownLatch;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
 
-@ExtendWith(MockitoExtension.class)
 public class UserControllerTest {
 
+    @Mock
+    private UserModel userModel;
+
+    @InjectMocks
     private UserController userController;
 
-    private ComboBox<String> roleComboBox;
+    private User testUser;
+    private TextField nameField;
+    private TextField studentNoField;
+    private TextField programField;
+    private TextField sectionField;
+    private TextField emailField;
     private Label statusLabel;
 
     @BeforeAll
-    static void initJavaFX() throws InterruptedException {
-        CountDownLatch latch = new CountDownLatch(1);
+    public static void initJavaFX() {
         try {
-            Platform.startup(latch::countDown);
+            Platform.startup(() -> {});
         } catch (IllegalStateException e) {
-            // Toolkit already initialized
-            latch.countDown();
+            // Already started
         }
-        latch.await();
     }
 
     @BeforeEach
-    void setUp() throws Exception {
-        userController = new UserController();
-
-        roleComboBox = new ComboBox<>();
+    public void setUp() throws Exception {
+        MockitoAnnotations.openMocks(this);
+        testUser = new User(1, "Test User", "test@example.com", "pass", "Standard User");
+        
+        // Initialize JavaFX components
+        nameField = new TextField();
+        studentNoField = new TextField();
+        programField = new TextField();
+        sectionField = new TextField();
+        emailField = new TextField();
         statusLabel = new Label();
 
-        setPrivateField(userController, "roleComboBox", roleComboBox);
-        setPrivateField(userController, "statusLabel", statusLabel);
+        // Inject fields via reflection since they are @FXML private
+        injectField("nameField", nameField);
+        injectField("studentNoField", studentNoField);
+        injectField("programField", programField);
+        injectField("sectionField", sectionField);
+        injectField("emailField", emailField);
+        injectField("statusLabel", statusLabel);
+
+        userController.setDependencies(userModel, testUser);
     }
 
-    private void setPrivateField(Object object, String fieldName, Object value) throws Exception {
-        Field field = object.getClass().getDeclaredField(fieldName);
+    private void injectField(String fieldName, Object value) throws Exception {
+        Field field = UserController.class.getDeclaredField(fieldName);
         field.setAccessible(true);
-        field.set(object, value);
+        field.set(userController, value);
     }
 
     @Test
-    void testInitialize() {
-        // Act
-        userController.initialize();
+    public void testOnSaveClickSuccess() {
+        nameField.setText("New Name");
+        studentNoField.setText("2024-001");
+        programField.setText("BSIT");
+        sectionField.setText("IT4A");
+        emailField.setText("new@example.com");
 
-        // Assert
-        assertTrue(roleComboBox.getItems().contains(UserModel.ROLE_ADMIN));
-        assertTrue(roleComboBox.getItems().contains(UserModel.ROLE_USER));
+        userController.onSaveClick();
+
+        verify(userModel).updateProfile(testUser);
+        assertEquals("New Name", testUser.getName());
+        assertEquals("2024-001", testUser.getStudentNo());
+        assertEquals("Profile updated successfully! (Database only)", statusLabel.getText());
+    }
+
+    @Test
+    public void testOnSaveClickValidationError() {
+        nameField.setText(""); // Should cause error
+        doThrow(new ValidationException("Name cannot be empty.")).when(userModel).updateProfile(any());
+
+        userController.onSaveClick();
+
+        assertEquals("Name cannot be empty.", statusLabel.getText());
     }
 }

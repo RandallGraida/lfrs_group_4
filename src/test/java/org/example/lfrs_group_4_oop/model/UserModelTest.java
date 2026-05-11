@@ -82,4 +82,47 @@ public class UserModelTest {
         assertDoesNotThrow(() -> userModel.registerUser(user));
         verify(userRepository).save(user);
     }
+
+    /**
+     * Verifies that updateProfile enforces validation rules for name, email, student number, and program.
+     */
+    @Test
+    public void testUpdateProfileValidation() {
+        User user = new User();
+        
+        // Empty Name
+        user.setName("");
+        assertThrows(ValidationException.class, () -> userModel.updateProfile(user));
+
+        // Invalid Email
+        user.setName("Valid Name");
+        user.setEmail("invalid");
+        assertThrows(ValidationException.class, () -> userModel.updateProfile(user));
+
+        // Empty Student Number
+        user.setEmail("valid@example.com");
+        user.setStudentNo("");
+        assertThrows(ValidationException.class, () -> userModel.updateProfile(user));
+
+        // Empty Program
+        user.setStudentNo("2023-12345");
+        user.setProgram("");
+        assertThrows(ValidationException.class, () -> userModel.updateProfile(user));
+    }
+
+    /**
+     * Verifies successful profile update when all data is valid.
+     */
+    @Test
+    public void testUpdateProfileSuccess() {
+        User user = new User();
+        user.setName("John Doe");
+        user.setEmail("john@example.com");
+        user.setStudentNo("2023-00001");
+        user.setProgram("BSCS");
+        user.setSection("CS3A");
+
+        assertDoesNotThrow(() -> userModel.updateProfile(user));
+        verify(userRepository).update(user);
+    }
 }
