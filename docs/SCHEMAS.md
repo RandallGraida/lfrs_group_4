@@ -10,7 +10,11 @@ Table users {
   id integer [primary key, increment]
   name varchar
   email varchar [unique]
-  role varchar // "Standard User", "Administrator", "System Lead"
+  password varchar
+  role varchar // "Standard User", "Administrator"
+  student_no varchar
+  program varchar
+  section varchar
 }
 
 Table categories {
@@ -50,19 +54,23 @@ Ref: claims.claimant_id > claimants.id // Many claims can be made by one claiman
 ```
 
 ## SQLite Implementation Scripts
-The following SQL commands can be used to initialize the SQLite database.
+The following SQL commands are used to initialize the SQLite database. Note the use of `INSERT OR REPLACE` in seeding scripts to maintain referential integrity.
 
 ```sql
 CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
     email TEXT UNIQUE NOT NULL,
-    role TEXT DEFAULT 'Standard User'
+    password TEXT NOT NULL,
+    role TEXT DEFAULT 'Standard User',
+    student_no TEXT,
+    program TEXT,
+    section TEXT
 );
 
 CREATE TABLE IF NOT EXISTS categories (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    category_name TEXT NOT NULL
+    category_name TEXT UNIQUE NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS items (

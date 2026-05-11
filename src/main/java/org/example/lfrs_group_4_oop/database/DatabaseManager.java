@@ -44,7 +44,10 @@ public class DatabaseManager {
                 "name TEXT NOT NULL," +
                 "email TEXT UNIQUE NOT NULL," +
                 "password TEXT NOT NULL," +
-                "role TEXT DEFAULT 'Standard User'" +
+                "role TEXT DEFAULT 'Standard User'," +
+                "student_no TEXT," +
+                "program TEXT," +
+                "section TEXT" +
             ");",
 
             "CREATE TABLE IF NOT EXISTS categories (" +
@@ -89,9 +92,15 @@ public class DatabaseManager {
             }
             
             // Seed specific Admin user
-            String seedAdmin = "INSERT OR IGNORE INTO users (name, email, password, role) " +
-                               "VALUES ('Randall Graida', 'randall.graida@gmail.com', 'randall123', 'Administrator');";
+            String seedAdmin = "INSERT OR REPLACE INTO users (id, name, email, password, role, student_no, program, section) " +
+                               "VALUES (1, 'Randall Graida', 'randall.graida@gmail.com', 'randall123', 'Administrator', 'ADMIN-001', 'ADMIN', '001');";
             stmt.addBatch(seedAdmin);
+
+            // Seed additional standard users
+            String seedUser1 = "INSERT OR REPLACE INTO users (id, name, email, password, role, student_no, program, section) VALUES (2, 'John Doe', 'john.doe@example.com', 'john123', 'Standard User', '2023-00001', 'BSIT', '3A');";
+            String seedUser2 = "INSERT OR REPLACE INTO users (id, name, email, password, role, student_no, program, section) VALUES (3, 'Jane Smith', 'jane.smith@example.com', 'jane123', 'Standard User', '2023-00002', 'BSCS', '2B');";
+            stmt.addBatch(seedUser1);
+            stmt.addBatch(seedUser2);
 
             // Seed initial categories
             String[] seedCategories = {
@@ -103,6 +112,36 @@ public class DatabaseManager {
             for (String categoryQuery : seedCategories) {
                 stmt.addBatch(categoryQuery);
             }
+
+            // Seed items
+            String[] seedItems = {
+                "INSERT OR IGNORE INTO items (id, description, status, location, category_id, reporter_id) VALUES (1, 'iPhone 13, black case', 'Lost', 'Library', 1, 2);",
+                "INSERT OR IGNORE INTO items (id, description, status, location, category_id, reporter_id) VALUES (2, 'Silver MacBook Pro', 'Found', 'Cafeteria', 1, 3);",
+                "INSERT OR IGNORE INTO items (id, description, status, location, category_id, reporter_id) VALUES (3, 'Blue leather wallet', 'Lost', 'Gym', 3, 3);",
+                "INSERT OR IGNORE INTO items (id, description, status, location, category_id, reporter_id) VALUES (4, 'Keys with a red Lego keychain', 'Found', 'Parking Lot', 4, 1);",
+                "INSERT OR IGNORE INTO items (id, description, status, location, category_id, reporter_id) VALUES (5, 'International Passport', 'Claimed', 'Student Center', 2, 1);",
+                "INSERT OR IGNORE INTO items (id, description, status, location, category_id, reporter_id) VALUES (6, 'Water Bottle', 'Lost', 'Room 302', 4, 2);",
+                "INSERT OR IGNORE INTO items (id, description, status, location, category_id, reporter_id) VALUES (7, 'Scientific Calculator', 'Found', 'Science Lab', 1, 1);",
+                "INSERT OR IGNORE INTO items (id, description, status, location, category_id, reporter_id) VALUES (8, 'Student ID Card', 'Claimed', 'Admin Office', 2, 3);",
+                "INSERT OR IGNORE INTO items (id, description, status, location, category_id, reporter_id) VALUES (9, 'Umbrella', 'Lost', 'Main Gate', 4, 2);",
+                "INSERT OR IGNORE INTO items (id, description, status, location, category_id, reporter_id) VALUES (10, 'Earbuds', 'Found', 'Library', 1, 3);"
+            };
+            for (String itemQuery : seedItems) {
+                stmt.addBatch(itemQuery);
+            }
+
+            // Seed claimant
+            String seedClaimant = "INSERT OR IGNORE INTO claimants (name, id_number) " +
+                                  "SELECT 'Alice Brown', 'ID123456' " +
+                                  "WHERE NOT EXISTS (SELECT 1 FROM claimants WHERE id_number = 'ID123456');";
+            stmt.addBatch(seedClaimant);
+
+            // Seed claim
+            String seedClaim = "INSERT OR IGNORE INTO claims (item_id, claimant_id) " +
+                               "SELECT i.id, c.id FROM items i, claimants c " +
+                               "WHERE i.description = 'International Passport' AND c.id_number = 'ID123456' " +
+                               "AND NOT EXISTS (SELECT 1 FROM claims cl WHERE cl.item_id = i.id AND cl.claimant_id = c.id);";
+            stmt.addBatch(seedClaim);
 
             stmt.executeBatch();
             LOGGER.info("Database initialized and seeded successfully.");

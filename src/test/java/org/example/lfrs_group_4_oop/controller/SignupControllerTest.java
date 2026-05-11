@@ -31,6 +31,9 @@ public class SignupControllerTest {
     private TextField nameField;
     private TextField emailField;
     private PasswordField passwordField;
+    private TextField studentNoField;
+    private TextField programField;
+    private TextField sectionField;
     private Label statusLabel;
 
     @BeforeAll
@@ -53,12 +56,18 @@ public class SignupControllerTest {
         nameField = new TextField();
         emailField = new TextField();
         passwordField = new PasswordField();
+        studentNoField = new TextField();
+        programField = new TextField();
+        sectionField = new TextField();
         statusLabel = new Label();
 
         // Use reflection to set private FXML fields
         setPrivateField(signupController, "nameField", nameField);
         setPrivateField(signupController, "emailField", emailField);
         setPrivateField(signupController, "passwordField", passwordField);
+        setPrivateField(signupController, "studentNoField", studentNoField);
+        setPrivateField(signupController, "programField", programField);
+        setPrivateField(signupController, "sectionField", sectionField);
         setPrivateField(signupController, "statusLabel", statusLabel);
     }
 

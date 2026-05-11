@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.Font?>
+
+<VBox prefHeight="600.0" prefWidth="800.0" spacing="20.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.example.lfrs_group_4_oop.controller.ReportController">
+    <padding>
+        <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
+    </padding>
+
+    <HBox spacing="15.0" style="-fx-background-color: #eee; -fx-padding: 10;">
+        <Button onAction="#onDashboardClick" text="Dashboard" />
+        <Button onAction="#onReportClick" text="Report" />
+    </HBox>
+
+    <Label text="Report Lost or Found Item">
+        <font>
+            <Font name="System Bold" size="24.0" />
+        </font>
+    </Label>
+
+    <Separator />
+
+    <GridPane hgap="15.0" vgap="15.0">
+        <columnConstraints>
+            <ColumnConstraints hgrow="NEVER" minWidth="100.0" />
+            <ColumnConstraints hgrow="SOMETIMES" minWidth="200.0" />
+        </columnConstraints>
+
+        <Label text="Status:" GridPane.rowIndex="0" />
+        <ComboBox fx:id="statusComboBox" prefWidth="200.0" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+
+        <Label text="Description:" GridPane.rowIndex="1" />
+        <TextField fx:id="descriptionField" promptText="What did you lose or find?" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+
+        <Label text="Category:" GridPane.rowIndex="2" />
+        <ComboBox fx:id="categoryComboBox" prefWidth="200.0" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+
+        <Label text="Location:" GridPane.rowIndex="3" />
+        <TextField fx:id="locationField" promptText="Where did it happen?" GridPane.columnIndex="1" GridPane.rowIndex="3" />
+
+        <Label text="Photo:" GridPane.rowIndex="4" />
+        <HBox spacing="10.0" alignment="CENTER_LEFT" GridPane.columnIndex="1" GridPane.rowIndex="4">
+            <Button onAction="#onSelectImageClick" text="Upload Photo" />
+            <Label fx:id="imagePathLabel" text="No file selected" textFill="#666666" />
+        </HBox>
+      <rowConstraints>
+         <RowConstraints />
+         <RowConstraints />
+         <RowConstraints />
+         <RowConstraints />
+         <RowConstraints />
+      </rowConstraints>
+    </GridPane>
+
+    <HBox spacing="15.0">
+        <Button onAction="#onSubmitClick" prefWidth="100.0" style="-fx-background-color: #4CAF50; -fx-text-fill: white;" text="Submit">
+            <font>
+                <Font name="System Bold" size="13.0" />
+            </font></Button>
+        <Button onAction="#onDashboardClick" prefWidth="100.0" text="Cancel" />
+    </HBox>
+
+    <Label fx:id="statusLabel" wrapText="true" />
+
+</VBox>

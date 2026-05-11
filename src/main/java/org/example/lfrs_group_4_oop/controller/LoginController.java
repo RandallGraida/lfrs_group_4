@@ -64,7 +64,7 @@ public class LoginController {
             if (user != null) {
                 if (user.getPassword().equals(password)) {
                     statusLabel.setText("Login successful! Welcome, " + user.getName());
-                    // TODO: Implementation of navigation to the main application view.
+                    SceneManager.showDashboard(user);
                 } else {
                     statusLabel.setText("Invalid password.");
                 }

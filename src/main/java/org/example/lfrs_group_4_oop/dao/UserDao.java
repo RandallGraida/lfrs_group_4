@@ -2,6 +2,7 @@ package org.example.lfrs_group_4_oop.dao;
 
 import org.example.lfrs_group_4_oop.entity.User;
 import org.example.lfrs_group_4_oop.exception.DatabaseException;
+import org.example.lfrs_group_4_oop.exception.ValidationException;
 import org.example.lfrs_group_4_oop.repository.UserRepository;
 import java.sql.*;
 import java.util.ArrayList;
@@ -14,7 +15,7 @@ public class UserDao extends BaseDao implements UserRepository {
 
     @Override
     public void save(User user) {
-        String sql = "INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)";
+        String sql = "INSERT INTO users (name, email, password, role, student_no, program, section) VALUES (?, ?, ?, ?, ?, ?, ?)";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             
@@ -22,6 +23,9 @@ public class UserDao extends BaseDao implements UserRepository {
             pstmt.setString(2, user.getEmail());
             pstmt.setString(3, user.getPassword());
             pstmt.setString(4, user.getRole());
+            pstmt.setString(5, user.getStudentNo());
+            pstmt.setString(6, user.getProgram());
+            pstmt.setString(7, user.getSection());
             pstmt.executeUpdate();
 
             try (ResultSet generatedKeys = pstmt.getGeneratedKeys()) {
@@ -36,7 +40,7 @@ public class UserDao extends BaseDao implements UserRepository {
 
     @Override
     public void update(User user) {
-        String sql = "UPDATE users SET name = ?, email = ?, password = ?, role = ? WHERE id = ?";
+        String sql = "UPDATE users SET name = ?, email = ?, password = ?, role = ?, student_no = ?, program = ?, section = ? WHERE id = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             
@@ -44,7 +48,10 @@ public class UserDao extends BaseDao implements UserRepository {
             pstmt.setString(2, user.getEmail());
             pstmt.setString(3, user.getPassword());
             pstmt.setString(4, user.getRole());
-            pstmt.setInt(5, user.getId());
+            pstmt.setString(5, user.getStudentNo());
+            pstmt.setString(6, user.getProgram());
+            pstmt.setString(7, user.getSection());
+            pstmt.setInt(8, user.getId());
             pstmt.executeUpdate();
         } catch (SQLException e) {
             throw new DatabaseException("Error updating user: " + e.getMessage(), e);
@@ -66,7 +73,7 @@ public class UserDao extends BaseDao implements UserRepository {
 
     @Override
     public User findById(Integer id) {
-        String sql = "SELECT id, name, email, password, role FROM users WHERE id = ?";
+        String sql = "SELECT id, name, email, password, role, student_no, program, section FROM users WHERE id = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             
@@ -85,7 +92,7 @@ public class UserDao extends BaseDao implements UserRepository {
     @Override
     public List<User> findAll() {
         List<User> users = new ArrayList<>();
-        String sql = "SELECT id, name, email, password, role FROM users";
+        String sql = "SELECT id, name, email, password, role, student_no, program, section FROM users";
         try (Connection conn = getConnection();
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
@@ -101,7 +108,7 @@ public class UserDao extends BaseDao implements UserRepository {
 
     @Override
     public User findByEmail(String email) {
-        String sql = "SELECT id, name, email, password, role FROM users WHERE email = ?";
+        String sql = "SELECT id, name, email, password, role, student_no, program, section FROM users WHERE email = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             
@@ -124,6 +131,9 @@ public class UserDao extends BaseDao implements UserRepository {
         user.setEmail(rs.getString("email"));
         user.setPassword(rs.getString("password"));
         user.setRole(rs.getString("role"));
+        user.setStudentNo(rs.getString("student_no"));
+        user.setProgram(rs.getString("program"));
+        user.setSection(rs.getString("section"));
         return user;
     }
 }

@@ -22,7 +22,9 @@ public class ClaimantDaoTest {
     public void cleanUp() throws Exception {
         try (Connection conn = DatabaseManager.getConnection();
              Statement stmt = conn.createStatement()) {
+            stmt.execute("PRAGMA foreign_keys = OFF;");
             stmt.execute("DELETE FROM claimants");
+            stmt.execute("PRAGMA foreign_keys = ON;");
         }
     }
 

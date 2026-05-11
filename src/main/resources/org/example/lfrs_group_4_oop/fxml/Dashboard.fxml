@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.control.cell.PropertyValueFactory?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.Font?>
+
+<VBox prefHeight="600.0" prefWidth="800.0" spacing="20.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.example.lfrs_group_4_oop.controller.DashboardController">
+    <padding>
+        <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
+    </padding>
+
+    <HBox spacing="15.0" style="-fx-background-color: #eee; -fx-padding: 10;">
+        <Button onAction="#onDashboardClick" text="Dashboard" />
+        <Button onAction="#onReportClick" text="Report" />
+    </HBox>
+
+    <HBox alignment="CENTER_LEFT" spacing="10.0">
+        <Label fx:id="welcomeLabel" text="Welcome, User">
+            <font>
+                <Font name="System Bold" size="24.0" />
+            </font>
+        </Label>
+        <Region HBox.hgrow="ALWAYS" />
+        <Button onAction="#onLogoutClick" text="Logout" />
+    </HBox>
+
+    <Separator />
+
+    <!-- Admin Overview Section -->
+    <VBox fx:id="adminOverview" spacing="15.0" VBox.vgrow="ALWAYS">
+        <Label text="System Overview (Admin)">
+            <font>
+                <Font size="18.0" />
+            </font>
+        </Label>
+        <GridPane hgap="20.0" vgap="15.0">
+            <columnConstraints>
+                <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" prefWidth="100.0" />
+                <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" prefWidth="100.0" />
+                <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" prefWidth="100.0" />
+            </columnConstraints>
+            
+            <VBox style="-fx-background-color: #f4f4f4; -fx-padding: 15; -fx-border-color: #ddd;" GridPane.columnIndex="0" GridPane.rowIndex="0">
+                <Label text="Total Reports" />
+                <Label fx:id="totalReportsLabel" text="0">
+                    <font>
+                        <Font name="System Bold" size="24.0" />
+                    </font>
+                </Label>
+            </VBox>
+
+            <VBox style="-fx-background-color: #fff3f3; -fx-padding: 15; -fx-border-color: #ffcccc;" GridPane.columnIndex="1" GridPane.rowIndex="0">
+                <Label text="Lost Items" />
+                <Label fx:id="lostItemsLabel" text="0">
+                    <font>
+                        <Font name="System Bold" size="24.0" />
+                    </font>
+                </Label>
+            </VBox>
+
+            <VBox style="-fx-background-color: #f3fff3; -fx-padding: 15; -fx-border-color: #ccffcc;" GridPane.columnIndex="2" GridPane.rowIndex="0">
+                <Label text="Found Items" />
+                <Label fx:id="foundItemsLabel" text="0">
+                    <font>
+                        <Font name="System Bold" size="24.0" />
+                    </font>
+                </Label>
+            </VBox>
+
+            <VBox style="-fx-background-color: #e6f3ff; -fx-padding: 15; -fx-border-color: #b3d9ff;" GridPane.columnIndex="0" GridPane.rowIndex="1">
+                <Label text="Claimed Items" />
+                <Label fx:id="claimedLabel" text="0">
+                    <font>
+                        <Font name="System Bold" size="24.0" />
+                    </font>
+                </Label>
+            </VBox>
+
+            <VBox style="-fx-background-color: #fff9e6; -fx-padding: 15; -fx-border-color: #ffe0b3;" GridPane.columnIndex="1" GridPane.rowIndex="1">
+                <Label text="Unclaimed Items" />
+                <Label fx:id="unclaimedLabel" text="0">
+                    <font>
+                        <Font name="System Bold" size="24.0" />
+                    </font>
+                </Label>
+            </VBox>
+         <rowConstraints>
+            <RowConstraints />
+            <RowConstraints />
+         </rowConstraints>
+        </GridPane>
+
+        <Label text="Recent Items">
+            <font>
+                <Font name="System Bold" size="14.0" />
+            </font>
+        </Label>
+        
+        <TableView fx:id="itemTable" VBox.vgrow="ALWAYS">
+            <columns>
+                <TableColumn fx:id="descriptionColumn" prefWidth="250.0" text="Description">
+                    <cellValueFactory><PropertyValueFactory property="description" /></cellValueFactory>
+                </TableColumn>
+                <TableColumn fx:id="categoryColumn" prefWidth="150.0" text="Category">
+                    <cellValueFactory><PropertyValueFactory property="categoryName" /></cellValueFactory>
+                </TableColumn>
+                <TableColumn fx:id="dateColumn" prefWidth="150.0" text="Date Submitted">
+                    <cellValueFactory><PropertyValueFactory property="displayDate" /></cellValueFactory>
+                </TableColumn>
+                <TableColumn fx:id="locationColumn" prefWidth="150.0" text="Location">
+                    <cellValueFactory><PropertyValueFactory property="location" /></cellValueFactory>
+                </TableColumn>
+                <TableColumn fx:id="statusColumn" prefWidth="100.0" text="Status">
+                    <cellValueFactory><PropertyValueFactory property="status" /></cellValueFactory>
+                </TableColumn>
+            </columns>
+        </TableView>
+
+        <Button onAction="#refreshMetrics" text="Refresh Data" />
+    </VBox>
+
+    <!-- Standard User Section -->
+    <VBox fx:id="standardView" spacing="10.0">
+        <Label text="Quick Actions">
+            <font>
+                <Font size="18.0" />
+            </font>
+        </Label>
+        <Label text="Reporting lost and found items is easier than ever." />
+        <HBox spacing="15.0">
+            <Button onAction="#onReportLostClick" prefHeight="100.0" prefWidth="150.0" text="Report Lost Item" wrapText="true" />
+            <Button onAction="#onReportFoundClick" prefHeight="100.0" prefWidth="150.0" text="Report Found Item" wrapText="true" />
+            <Button onAction="#onViewItemsClick" prefHeight="100.0" prefWidth="150.0" text="View All Items" wrapText="true" />
+        </HBox>
+    </VBox>
+
+</VBox>
