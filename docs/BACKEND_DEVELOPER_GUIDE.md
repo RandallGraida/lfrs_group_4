@@ -13,20 +13,21 @@ This guide provides an overview of the backend architecture, technologies, and d
 The project follows a **Layered Architecture** to ensure separation of concerns and maintainability.
 
 ### Package Structure
-- `org.example.lfrs_group_4_oop.database`: Contains `DatabaseManager.java`. Uses **Batch Processing** for efficient initialization and seeding.
-- `org.example.lfrs_group_4_oop.entity`: POJOs representing database tables.
+- `org.example.lfrs_group_4_oop.database`: Contains `DatabaseManager.java`. Uses **Batch Processing** and `INSERT OR REPLACE` with explicit IDs for reliable seeding and referential integrity.
+- `org.example.lfrs_group_4_oop.entity`: POJOs representing database tables. Includes expanded `User` entity with `studentNo`, `program`, and `section`.
 - `org.example.lfrs_group_4_oop.dao`: SQL implementation for CRUD operations. **Strict Rule:** Use explicit column names in SELECT queries (No `SELECT *`).
 - `org.example.lfrs_group_4_oop.repository`: Interfaces defining DAO contracts.
 - `org.example.lfrs_group_4_oop.validator`: Stateless input validation. Utility classes must have private constructors.
-- `org.example.lfrs_group_4_oop.model`: Business logic and workflow coordination (e.g., `UserModel.registerUser`).
+- `org.example.lfrs_group_4_oop.model`: Business logic and workflow coordination (e.g., `UserModel.registerUser`, `ItemModel.registerItem`).
 - `org.example.lfrs_group_4_oop.service`: High-level services (e.g., `ItemMatcherService`). Uses modern Java Streams (`.toList()`).
 - `org.example.lfrs_group_4_oop.controller`: Bridge logic between UI and models.
-- `org.example.lfrs_group_4_oop.dto`: Data Transfer Objects optimized for the UI.
+- `org.example.lfrs_group_4_oop.dto`: Data Transfer Objects optimized for the UI (e.g., `ItemDisplayDto`).
 - `org.example.lfrs_group_4_oop.exception`: Custom exceptions. Use `DatabaseException` to wrap low-level JDBC failures.
 
 ## Key Functional Capabilities
 - **Authentication:** Managed by `SignupController` (registration) and `LoginController` (credential verification).
 - **User Roles:** New users default to "Standard User". Manual administrative creation is disabled.
+- **Reporting:** `ItemModel.registerItem` handles the business logic for submitting lost/found reports, including category validation.
 - **Matching Engine:** `ItemMatcherService` identifies potential matches using keyword analysis and category filtering.
 - **Search Engine:** Keyword-based searching via `ItemRepository`.
 
@@ -34,9 +35,13 @@ The project follows a **Layered Architecture** to ensure separation of concerns 
 ### SQLite Integration
 Local persistence file: `src/main/java/org/example/lfrs_group_4_oop/database/lfrs.db`.
 
+### Session Management
+- **SceneManager:** Maintains a static `currentUser` session object. Use `SceneManager.getCurrentUser()` to access the logged-in user across different controllers.
+
 ### Best Practices
 - **Try-With-Resources:** Mandatory for all JDBC objects (Connection, Statement, ResultSet).
 - **Explicit Columns:** Never use `SELECT *` in production code.
+- **Referential Integrity:** During seeding or testing, always ensure parent entities (Users/Categories) have fixed IDs or are verified before inserting child entities (Items).
 - **Error Handling:** Always wrap `SQLException` in the custom `DatabaseException`.
 
 ## Testing Strategy
