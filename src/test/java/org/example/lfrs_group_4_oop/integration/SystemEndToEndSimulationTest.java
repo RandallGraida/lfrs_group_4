@@ -119,6 +119,19 @@ public class SystemEndToEndSimulationTest {
         assertEquals(ItemModel.STATUS_CLAIMED, updatedItem.getStatus());
         System.out.println("  - Final Item Status: " + updatedItem.getStatus() + " (Verified)");
 
+        System.out.println("[Step 7] Searching and Filtering Verification");
+        List<Item> searchResults = itemRepository.searchByDescription("iPhone");
+        assertTrue(searchResults.size() >= 1, "Should find at least one iPhone");
+        
+        // Simulate ItemController's client-side filtering
+        List<Item> filtered = searchResults.stream()
+                .filter(item -> item.getCategoryId().equals(electronics.getId()))
+                .filter(item -> item.getStatus().equalsIgnoreCase(ItemModel.STATUS_CLAIMED))
+                .collect(java.util.stream.Collectors.toList());
+        
+        assertFalse(filtered.isEmpty(), "Filtered results should not be empty");
+        System.out.println("  - Search and advanced filtering verified.");
+
         System.out.println("\n=== Simulation Completed Successfully ===\n");
     }
 }

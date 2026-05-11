@@ -29,9 +29,9 @@
 
     <Separator />
 
-    <!-- Admin Overview Section -->
-    <VBox fx:id="adminOverview" spacing="15.0" VBox.vgrow="ALWAYS">
-        <Label text="System Overview (Admin)">
+    <!-- Unified Dashboard Sections -->
+    <VBox spacing="15.0" VBox.vgrow="ALWAYS">
+        <Label text="System Overview">
             <font>
                 <Font size="18.0" />
             </font>
@@ -93,11 +93,18 @@
          </rowConstraints>
         </GridPane>
 
-        <Label text="Recent Items">
-            <font>
-                <Font name="System Bold" size="14.0" />
-            </font>
-        </Label>
+        <HBox alignment="CENTER_LEFT" spacing="15.0">
+            <Label text="Item Records">
+                <font>
+                    <Font name="System Bold" size="14.0" />
+                </font>
+            </Label>
+            <Region HBox.hgrow="ALWAYS" />
+            <TextField fx:id="searchField" promptText="Search description..." prefWidth="200.0" />
+            <ComboBox fx:id="statusFilter" promptText="Status" prefWidth="100.0" />
+            <Button onAction="#onPerformSearchClick" text="Search" style="-fx-background-color: #2196F3; -fx-text-fill: white;" />
+            <Button onAction="#refreshMetrics" text="Reset" />
+        </HBox>
         
         <TableView fx:id="itemTable" VBox.vgrow="ALWAYS">
             <columns>
@@ -122,18 +129,18 @@
         <Button onAction="#refreshMetrics" text="Refresh Data" />
     </VBox>
 
-    <!-- Standard User Section -->
-    <VBox fx:id="standardView" spacing="10.0">
+    <Separator />
+
+    <!-- Quick Actions Section (Now secondary) -->
+    <VBox spacing="10.0">
         <Label text="Quick Actions">
             <font>
                 <Font size="18.0" />
             </font>
         </Label>
-        <Label text="Reporting lost and found items is easier than ever." />
         <HBox spacing="15.0">
-            <Button onAction="#onReportLostClick" prefHeight="100.0" prefWidth="150.0" text="Report Lost Item" wrapText="true" />
-            <Button onAction="#onReportFoundClick" prefHeight="100.0" prefWidth="150.0" text="Report Found Item" wrapText="true" />
-            <Button onAction="#onViewItemsClick" prefHeight="100.0" prefWidth="150.0" text="View All Items" wrapText="true" />
+            <Button onAction="#onReportLostClick" prefHeight="60.0" prefWidth="150.0" text="Report Lost Item" wrapText="true" />
+            <Button onAction="#onReportFoundClick" prefHeight="60.0" prefWidth="150.0" text="Report Found Item" wrapText="true" />
         </HBox>
     </VBox>
 

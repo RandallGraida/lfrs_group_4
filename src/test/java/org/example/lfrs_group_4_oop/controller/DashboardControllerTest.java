@@ -2,8 +2,7 @@ package org.example.lfrs_group_4_oop.controller;
 
 import javafx.application.Platform;
 import javafx.collections.ObservableList;
-import javafx.scene.control.Label;
-import javafx.scene.control.TableView;
+import javafx.scene.control.*;
 import javafx.scene.layout.VBox;
 import org.example.lfrs_group_4_oop.dto.ItemDisplayDto;
 import org.example.lfrs_group_4_oop.entity.Item;
@@ -42,14 +41,14 @@ public class DashboardControllerTest {
     private ItemDataAggregator itemDataAggregator;
 
     private Label welcomeLabel;
-    private VBox adminOverview;
-    private VBox standardView;
     private Label totalReportsLabel;
     private Label lostItemsLabel;
     private Label foundItemsLabel;
     private Label claimedLabel;
     private Label unclaimedLabel;
     private TableView<ItemDisplayDto> itemTable;
+    private TextField searchField;
+    private ComboBox<String> statusFilter;
 
     @BeforeAll
     static void initJavaFX() throws InterruptedException {
@@ -67,24 +66,24 @@ public class DashboardControllerTest {
         dashboardController = new DashboardController();
         
         welcomeLabel = new Label();
-        adminOverview = new VBox();
-        standardView = new VBox();
         totalReportsLabel = new Label();
         lostItemsLabel = new Label();
         foundItemsLabel = new Label();
         claimedLabel = new Label();
         unclaimedLabel = new Label();
         itemTable = new TableView<>();
+        searchField = new TextField();
+        statusFilter = new ComboBox<>();
 
         setPrivateField(dashboardController, "welcomeLabel", welcomeLabel);
-        setPrivateField(dashboardController, "adminOverview", adminOverview);
-        setPrivateField(dashboardController, "standardView", standardView);
         setPrivateField(dashboardController, "totalReportsLabel", totalReportsLabel);
         setPrivateField(dashboardController, "lostItemsLabel", lostItemsLabel);
         setPrivateField(dashboardController, "foundItemsLabel", foundItemsLabel);
         setPrivateField(dashboardController, "claimedLabel", claimedLabel);
         setPrivateField(dashboardController, "unclaimedLabel", unclaimedLabel);
         setPrivateField(dashboardController, "itemTable", itemTable);
+        setPrivateField(dashboardController, "searchField", searchField);
+        setPrivateField(dashboardController, "statusFilter", statusFilter);
     }
 
     private void setPrivateField(Object object, String fieldName, Object value) throws Exception {
@@ -108,8 +107,6 @@ public class DashboardControllerTest {
         dashboardController.setDependencies(reportService, itemRepository, itemDataAggregator, adminUser);
 
         // Assert
-        assertTrue(adminOverview.isVisible());
-        assertFalse(standardView.isVisible());
         assertEquals("10", totalReportsLabel.getText());
         verify(itemRepository).findAll();
         verify(itemDataAggregator).aggregateList(anyList());
@@ -122,14 +119,49 @@ public class DashboardControllerTest {
         standardUser.setName("User");
         standardUser.setRole("Standard User");
 
+        when(reportService.getTotalReports()).thenReturn(5L);
+        when(itemRepository.findAll()).thenReturn(Collections.emptyList());
+        when(itemDataAggregator.aggregateList(anyList())).thenReturn(Collections.emptyList());
+
         // Act
         dashboardController.setDependencies(reportService, itemRepository, itemDataAggregator, standardUser);
 
         // Assert
-        assertFalse(adminOverview.isVisible());
-        assertTrue(standardView.isVisible());
-        verifyNoInteractions(reportService);
-        verifyNoInteractions(itemRepository);
+        assertEquals("5", totalReportsLabel.getText());
+        verify(reportService).getTotalReports();
+        verify(itemRepository).findAll();
+    }
+
+    @Test
+    void testOnPerformSearchClick() {
+        // Arrange
+        User user = new User();
+        user.setRole("Standard User");
+        
+        searchField.setText("Phone");
+        statusFilter.setValue("Lost");
+        
+        Item item = new Item();
+        item.setDescription("Phone");
+        item.setStatus("Lost");
+        List<Item> items = List.of(item);
+        
+        ItemDisplayDto dto = new ItemDisplayDto(1, "Phone", "Electronics", "Lost", "Library", LocalDateTime.now());
+        
+        when(itemRepository.searchByDescription("Phone")).thenReturn(items);
+        when(itemDataAggregator.aggregateList(anyList())).thenReturn(List.of(dto));
+
+        dashboardController.setDependencies(reportService, itemRepository, itemDataAggregator, user);
+
+        // Act
+        searchField.setText("Phone");
+        statusFilter.setValue("Lost");
+        dashboardController.onPerformSearchClick();
+
+        // Assert
+        assertEquals(1, itemTable.getItems().size());
+        assertEquals("Phone", itemTable.getItems().get(0).getDescription());
+        verify(itemRepository).searchByDescription("Phone");
     }
 
     @Test
