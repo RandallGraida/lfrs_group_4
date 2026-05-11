@@ -131,4 +131,9 @@ public class ReportController {
     public void onReportClick() {
         // Already on report page, do nothing or refresh
     }
+
+    @FXML
+    public void onProfileClick() {
+        SceneManager.showProfile();
+    }
 }

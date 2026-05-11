@@ -164,4 +164,9 @@ public class DashboardController {
     protected void onLogoutClick() {
         SceneManager.showLogin();
     }
+
+    @FXML
+    public void onProfileClick() {
+        SceneManager.showProfile();
+    }
 }

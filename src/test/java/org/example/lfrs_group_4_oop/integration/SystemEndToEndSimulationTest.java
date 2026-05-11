@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Simulated End-to-End Test for the Lost and Found Reporting System.
  * Exercises all backend layers from Persistence to Service logic.
  */
-public class SystemEndToEndSimulation {
+public class SystemEndToEndSimulationTest {
 
     private static UserRepository userRepository;
     private static ItemRepository itemRepository;
@@ -60,6 +60,17 @@ public class SystemEndToEndSimulation {
         User authenticatedUser = userModel.authenticate(testEmail);
         assertNotNull(authenticatedUser);
         System.out.println("  - User registered and authenticated: " + authenticatedUser.getName());
+
+        System.out.println("[Step 1.5] User Profile Update");
+        authenticatedUser.setStudentNo("STUDENT-E2E-001");
+        authenticatedUser.setProgram("BSCS");
+        authenticatedUser.setSection("CS4A");
+        userModel.updateProfile(authenticatedUser);
+
+        User profileUpdatedUser = userRepository.findById(authenticatedUser.getId());
+        assertEquals("STUDENT-E2E-001", profileUpdatedUser.getStudentNo());
+        assertEquals("BSCS", profileUpdatedUser.getProgram());
+        System.out.println("  - User profile updated and verified in database.");
 
         System.out.println("[Step 2] Category Configuration");
         String categoryName = "Electronics-E2E-" + System.currentTimeMillis();

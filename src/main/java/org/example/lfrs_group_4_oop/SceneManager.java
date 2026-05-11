@@ -9,6 +9,7 @@ import org.example.lfrs_group_4_oop.controller.DashboardController;
 import org.example.lfrs_group_4_oop.controller.LoginController;
 import org.example.lfrs_group_4_oop.controller.ReportController;
 import org.example.lfrs_group_4_oop.controller.SignupController;
+import org.example.lfrs_group_4_oop.controller.UserController;
 import org.example.lfrs_group_4_oop.dao.CategoryDao;
 import org.example.lfrs_group_4_oop.dao.ItemDao;
 import org.example.lfrs_group_4_oop.dao.UserDao;
@@ -97,6 +98,10 @@ public class SceneManager {
         }
     }
 
+    public static void showDashboard() {
+        showDashboard(currentUser);
+    }
+
     public static void showReport() {
         try {
             System.out.println("Debug: SceneManager.showReport() called.");
@@ -128,6 +133,22 @@ public class SceneManager {
             System.out.println("Debug: Report scene shown successfully.");
         } catch (Exception e) {
             handleError("Report Page Load Error", e);
+        }
+    }
+
+    public static void showProfile() {
+        try {
+            FXMLLoader loader = new FXMLLoader(SceneManager.class.getResource("/org/example/lfrs_group_4_oop/fxml/user/Profile.fxml"));
+            Parent root = loader.load();
+            
+            UserController controller = loader.getController();
+            controller.setDependencies(userModel, currentUser);
+            
+            primaryStage.setScene(new Scene(root, 800, 600));
+            primaryStage.setTitle("LFRS - User Profile");
+            primaryStage.show();
+        } catch (Exception e) {
+            handleError("Profile Page Load Error", e);
         }
     }
 
