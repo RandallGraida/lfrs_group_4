@@ -2,9 +2,7 @@ package org.example.lfrs_group_4_oop.controller;
 
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
-import javafx.scene.control.Label;
-import javafx.scene.control.TableColumn;
-import javafx.scene.control.TableView;
+import javafx.scene.control.*;
 import javafx.scene.layout.VBox;
 import org.example.lfrs_group_4_oop.SceneManager;
 import org.example.lfrs_group_4_oop.dto.ItemDisplayDto;
@@ -24,12 +22,6 @@ public class DashboardController {
 
     @FXML
     private Label welcomeLabel;
-
-    @FXML
-    private VBox adminOverview;
-
-    @FXML
-    private VBox standardView;
 
     @FXML
     private Label totalReportsLabel;
@@ -52,13 +44,26 @@ public class DashboardController {
     @FXML
     private TableColumn<ItemDisplayDto, String> locationColumn;
 
+    @FXML
+    private TextField searchField;
+
+    @FXML
+    private ComboBox<String> statusFilter;
+
     private ReportService reportService;
     private ItemRepository itemRepository;
     private ItemDataAggregator itemDataAggregator;
     private User currentUser;
 
+    @FXML
+    public void initialize() {
+        if (statusFilter != null) {
+            statusFilter.setItems(FXCollections.observableArrayList("Lost", "Found", "Claimed"));
+        }
+    }
+
     /**
-     * Injects dependencies and initializes the dashboard based on the user's role.
+     * Injects dependencies and initializes the dashboard.
      * 
      * @param reportService Service for fetching metrics.
      * @param itemRepository Repository for fetching raw items.
@@ -82,20 +87,11 @@ public class DashboardController {
 
         welcomeLabel.setText("Welcome, " + currentUser.getName() + " (" + currentUser.getRole() + ")");
 
-        boolean isAdmin = "Administrator".equalsIgnoreCase(currentUser.getRole());
-        adminOverview.setVisible(isAdmin);
-        adminOverview.setManaged(isAdmin);
-        
-        standardView.setVisible(!isAdmin);
-        standardView.setManaged(!isAdmin);
-
-        if (isAdmin) {
-            refreshMetrics();
-        }
+        refreshMetrics();
     }
 
     /**
-     * Updates the admin dashboard metrics and item table.
+     * Updates the dashboard metrics and item table.
      */
     @FXML
     public void refreshMetrics() {
@@ -106,6 +102,9 @@ public class DashboardController {
         foundItemsLabel.setText(String.valueOf(reportService.getFoundItemsCount()));
         claimedLabel.setText(String.valueOf(reportService.getClaimedItemsCount()));
         unclaimedLabel.setText(String.valueOf(reportService.getUnclaimedItemsCount()));
+
+        if (searchField != null) searchField.clear();
+        if (statusFilter != null) statusFilter.setValue(null);
 
         loadItemTable();
     }
@@ -122,6 +121,29 @@ public class DashboardController {
         } catch (Exception e) {
             System.err.println("Error loading item table: " + e.getMessage());
         }
+    }
+
+    @FXML
+    public void onPerformSearchClick() {
+        if (itemRepository == null || itemDataAggregator == null || itemTable == null) return;
+
+        String keyword = searchField.getText();
+        List<Item> items;
+
+        if (keyword == null || keyword.trim().isEmpty()) {
+            items = itemRepository.findAll();
+        } else {
+            items = itemRepository.searchByDescription(keyword);
+        }
+
+        String selectedStatus = statusFilter.getValue();
+
+        List<Item> filteredItems = items.stream()
+                .filter(item -> selectedStatus == null || item.getStatus().equalsIgnoreCase(selectedStatus))
+                .collect(java.util.stream.Collectors.toList());
+
+        List<ItemDisplayDto> dtos = itemDataAggregator.aggregateList(filteredItems);
+        itemTable.setItems(FXCollections.observableArrayList(dtos));
     }
 
     @FXML
@@ -145,7 +167,6 @@ public class DashboardController {
 
     @FXML
     public void onReportLostClick() {
-        // We can pass a flag to showReport if needed, but for now just navigate
         SceneManager.showReport();
     }
 
@@ -156,8 +177,7 @@ public class DashboardController {
 
     @FXML
     public void onViewItemsClick() {
-        // For now, view items is on the dashboard for admins
-        SceneManager.showDashboard(currentUser);
+        refreshMetrics();
     }
 
     @FXML

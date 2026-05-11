@@ -10,6 +10,7 @@ module org.example.lfrs_group_4_oop {
 
     opens org.example.lfrs_group_4_oop to javafx.fxml;
     opens org.example.lfrs_group_4_oop.controller to javafx.fxml;
+    opens org.example.lfrs_group_4_oop.dto to javafx.base;
     
     exports org.example.lfrs_group_4_oop;
     exports org.example.lfrs_group_4_oop.controller;
