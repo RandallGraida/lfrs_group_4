@@ -13,6 +13,7 @@
     <HBox spacing="15.0" style="-fx-background-color: #eee; -fx-padding: 10;">
         <Button onAction="#onDashboardClick" text="Dashboard" />
         <Button onAction="#onReportClick" text="Report" />
+        <Button onAction="#onProfileClick" text="Profile" />
     </HBox>
 
     <Label text="Report Lost or Found Item">
