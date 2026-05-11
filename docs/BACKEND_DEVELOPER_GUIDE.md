@@ -18,7 +18,7 @@ The project follows a **Layered Architecture** to ensure separation of concerns 
 - `org.example.lfrs_group_4_oop.dao`: SQL implementation for CRUD operations. **Strict Rule:** Use explicit column names in SELECT queries (No `SELECT *`).
 - `org.example.lfrs_group_4_oop.repository`: Interfaces defining DAO contracts.
 - `org.example.lfrs_group_4_oop.validator`: Stateless input validation. Utility classes must have private constructors.
-- `org.example.lfrs_group_4_oop.model`: Business logic and workflow coordination (e.g., `UserModel.registerUser`, `ItemModel.registerItem`).
+- `org.example.lfrs_group_4_oop.model`: Business logic and workflow coordination (e.g., `UserModel.registerUser`, `UserModel.updateProfile`, `ItemModel.registerItem`).
 - `org.example.lfrs_group_4_oop.service`: High-level services (e.g., `ItemMatcherService`). Uses modern Java Streams (`.toList()`).
 - `org.example.lfrs_group_4_oop.controller`: Bridge logic between UI and models.
 - `org.example.lfrs_group_4_oop.dto`: Data Transfer Objects optimized for the UI (e.g., `ItemDisplayDto`).
@@ -27,6 +27,7 @@ The project follows a **Layered Architecture** to ensure separation of concerns 
 ## Key Functional Capabilities
 - **Authentication:** Managed by `SignupController` (registration) and `LoginController` (credential verification).
 - **User Roles:** New users default to "Standard User". Manual administrative creation is disabled.
+- **Profile Management:** `UserModel.updateProfile` handles the validation and persistence of user/student details.
 - **Reporting:** `ItemModel.registerItem` handles the business logic for submitting lost/found reports, including category validation.
 - **Matching Engine:** `ItemMatcherService` identifies potential matches using keyword analysis and category filtering.
 - **Search Engine:** Keyword-based searching via `ItemRepository`.
@@ -41,12 +42,12 @@ Local persistence file: `src/main/java/org/example/lfrs_group_4_oop/database/lfr
 ### Best Practices
 - **Try-With-Resources:** Mandatory for all JDBC objects (Connection, Statement, ResultSet).
 - **Explicit Columns:** Never use `SELECT *` in production code.
-- **Referential Integrity:** During seeding or testing, always ensure parent entities (Users/Categories) have fixed IDs or are verified before inserting child entities (Items).
+- **Referential Integrity:** During seeding or testing, always ensure parent entities (Users/Categories) have fixed IDs or are verified before inserting child entities (Items). Use `PRAGMA foreign_keys = OFF` during data cleanup in tests.
 - **Error Handling:** Always wrap `SQLException` in the custom `DatabaseException`.
 
 ## Testing Strategy
 1.  **Unit Tests:** isolated logic verification.
-2.  **Data Tests:** Verification using live SQLite. Ensure referential integrity by creating required parent entities (Categories/Items) in test setup.
-3.  **Simulation:** Full lifecycle testing in `SystemEndToEndSimulation.java`.
+2.  **Data Tests:** Verification using live SQLite. Ensure referential integrity by disabling foreign keys during setup/cleanup.
+3.  **Simulation:** Full lifecycle testing in `SystemEndToEndSimulationTest.java`.
 
 Run all tests: `./mvnw test`
