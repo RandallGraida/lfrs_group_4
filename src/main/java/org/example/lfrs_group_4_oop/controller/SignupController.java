@@ -26,6 +26,15 @@ public class SignupController {
     private PasswordField passwordField;
 
     @FXML
+    private TextField studentNoField;
+
+    @FXML
+    private TextField programField;
+
+    @FXML
+    private TextField sectionField;
+
+    @FXML
     private Label statusLabel;
 
     private UserModel userModel;
@@ -50,6 +59,9 @@ public class SignupController {
             user.setName(nameField.getText());
             user.setEmail(emailField.getText());
             user.setPassword(passwordField.getText());
+            user.setStudentNo(studentNoField.getText());
+            user.setProgram(programField.getText());
+            user.setSection(sectionField.getText());
             // Role is defaulted to ROLE_USER in UserModel if null
 
             userModel.registerUser(user);

@@ -4,6 +4,8 @@ import javafx.application.Platform;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
+import javafx.stage.Stage;
+import org.example.lfrs_group_4_oop.SceneManager;
 import org.example.lfrs_group_4_oop.entity.User;
 import org.example.lfrs_group_4_oop.repository.UserRepository;
 import org.junit.jupiter.api.BeforeAll;
@@ -31,6 +33,9 @@ public class LoginControllerTest {
     @Mock
     private UserRepository userRepository;
 
+    @Mock
+    private Stage mockStage;
+
     private TextField emailField;
     private PasswordField passwordField;
     private Label statusLabel;
@@ -48,6 +53,7 @@ public class LoginControllerTest {
 
     @BeforeEach
     void setUp() throws Exception {
+        SceneManager.setStage(mockStage);
         loginController = new LoginController();
         loginController.setDependencies(userRepository);
 

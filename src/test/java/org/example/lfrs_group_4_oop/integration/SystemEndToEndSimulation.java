@@ -62,10 +62,11 @@ public class SystemEndToEndSimulation {
         System.out.println("  - User registered and authenticated: " + authenticatedUser.getName());
 
         System.out.println("[Step 2] Category Configuration");
-        Category electronics = new Category(null, "Electronics");
+        String categoryName = "Electronics-E2E-" + System.currentTimeMillis();
+        Category electronics = new Category(null, categoryName);
         categoryRepository.save(electronics);
         assertNotNull(electronics.getId());
-        System.out.println("  - 'Electronics' category created with ID: " + electronics.getId());
+        System.out.println("  - '" + categoryName + "' category created with ID: " + electronics.getId());
 
         System.out.println("[Step 3] Reporting a Found Item");
         Item foundItem = new Item();
