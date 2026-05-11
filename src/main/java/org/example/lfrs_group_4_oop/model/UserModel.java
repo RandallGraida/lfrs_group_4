@@ -68,6 +68,29 @@ public class UserModel extends BaseModel {
     }
 
     /**
+     * Updates an existing user's profile information.
+     *
+     * @param user The user entity with updated information.
+     * @throws ValidationException if any validation check fails.
+     */
+    public void updateProfile(User user) {
+        if (user.getName() == null || user.getName().trim().isEmpty()) {
+            throw new ValidationException("Name cannot be empty.");
+        }
+        validateEmail(user.getEmail());
+        
+        if (user.getStudentNo() == null || user.getStudentNo().trim().isEmpty()) {
+            throw new ValidationException("Student number cannot be empty.");
+        }
+        
+        if (user.getProgram() == null || user.getProgram().trim().isEmpty()) {
+            throw new ValidationException("Program cannot be empty.");
+        }
+
+        userRepository.update(user);
+    }
+
+    /**
      * Registers a new user in the system after enforcing business rules.
      * 
      * Business Rules:
