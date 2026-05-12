@@ -166,16 +166,6 @@ public class DashboardController {
     }
 
     @FXML
-    public void onReportLostClick() {
-        SceneManager.showReport();
-    }
-
-    @FXML
-    public void onReportFoundClick() {
-        SceneManager.showReport();
-    }
-
-    @FXML
     public void onViewItemsClick() {
         refreshMetrics();
     }
