@@ -46,6 +46,17 @@ public class SceneManager {
         return currentUser;
     }
 
+    private static void switchScene(Parent root, String title) {
+        if (primaryStage.getScene() == null) {
+            primaryStage.setScene(new Scene(root));
+        } else {
+            primaryStage.getScene().setRoot(root);
+        }
+        primaryStage.setTitle(title);
+        primaryStage.setMaximized(true);
+        primaryStage.show();
+    }
+
     public static void showLogin() {
         currentUser = null;
         try {
@@ -55,9 +66,7 @@ public class SceneManager {
             LoginController controller = loader.getController();
             controller.setDependencies(userRepository);
             
-            primaryStage.setScene(new Scene(root, 400, 300));
-            primaryStage.setTitle("LFRS - Login");
-            primaryStage.show();
+            switchScene(root, "LFRS - Login");
         } catch (Exception e) {
             handleError("Login Load Error", e);
         }
@@ -71,9 +80,7 @@ public class SceneManager {
             SignupController controller = loader.getController();
             controller.setDependencies(userModel);
             
-            primaryStage.setScene(new Scene(root, 400, 500));
-            primaryStage.setTitle("LFRS - Create Account");
-            primaryStage.show();
+            switchScene(root, "LFRS - Create Account");
         } catch (Exception e) {
             handleError("Signup Load Error", e);
         }
@@ -90,9 +97,7 @@ public class SceneManager {
             DashboardController controller = loader.getController();
             controller.setDependencies(reportService, itemRepository, itemDataAggregator, currentUser);
             
-            primaryStage.setScene(new Scene(root, 800, 600));
-            primaryStage.setTitle("LFRS - Dashboard");
-            primaryStage.show();
+            switchScene(root, "LFRS - Dashboard");
         } catch (Exception e) {
             handleError("Dashboard Load Error", e);
         }
@@ -127,9 +132,7 @@ public class SceneManager {
             ItemModel itemModel = new ItemModel(itemRepository, categoryRepository);
             controller.setDependencies(itemModel, categoryRepository, currentUser);
             
-            primaryStage.setScene(new Scene(root, 800, 600));
-            primaryStage.setTitle("LFRS - Report Item");
-            primaryStage.show();
+            switchScene(root, "LFRS - Report Item");
             System.out.println("Debug: Report scene shown successfully.");
         } catch (Exception e) {
             handleError("Report Page Load Error", e);
@@ -144,9 +147,7 @@ public class SceneManager {
             UserController controller = loader.getController();
             controller.setDependencies(userModel, currentUser);
             
-            primaryStage.setScene(new Scene(root, 800, 600));
-            primaryStage.setTitle("LFRS - User Profile");
-            primaryStage.show();
+            switchScene(root, "LFRS - User Profile");
         } catch (Exception e) {
             handleError("Profile Page Load Error", e);
         }

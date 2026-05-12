@@ -125,23 +125,6 @@
                 </TableColumn>
             </columns>
         </TableView>
-
-        <Button onAction="#refreshMetrics" text="Refresh Data" />
-    </VBox>
-
-    <Separator />
-
-    <!-- Quick Actions Section (Now secondary) -->
-    <VBox spacing="10.0">
-        <Label text="Quick Actions">
-            <font>
-                <Font size="18.0" />
-            </font>
-        </Label>
-        <HBox spacing="15.0">
-            <Button onAction="#onReportLostClick" prefHeight="60.0" prefWidth="150.0" text="Report Lost Item" wrapText="true" />
-            <Button onAction="#onReportFoundClick" prefHeight="60.0" prefWidth="150.0" text="Report Found Item" wrapText="true" />
-        </HBox>
     </VBox>
 
 </VBox>
