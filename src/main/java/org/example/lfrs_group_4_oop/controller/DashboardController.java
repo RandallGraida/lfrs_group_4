@@ -42,7 +42,7 @@ public class DashboardController {
     private TableView<ItemDisplayDto> itemTable;
 
     @FXML
-    private TableColumn<ItemDisplayDto, String> locationColumn;
+    private TableColumn<ItemDisplayDto, String> titleColumn;
 
     @FXML
     private TextField searchField;
@@ -59,6 +59,19 @@ public class DashboardController {
     public void initialize() {
         if (statusFilter != null) {
             statusFilter.setItems(FXCollections.observableArrayList("Lost", "Found", "Claimed"));
+        }
+        
+        if (itemTable != null) {
+            itemTable.setRowFactory(tv -> {
+                TableRow<ItemDisplayDto> row = new TableRow<>();
+                row.setOnMouseClicked(event -> {
+                    if (event.getClickCount() == 2 && (!row.isEmpty())) {
+                        ItemDisplayDto rowData = row.getItem();
+                        SceneManager.showItemDetail(rowData);
+                    }
+                });
+                return row;
+            });
         }
     }
 

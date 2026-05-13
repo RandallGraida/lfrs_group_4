@@ -146,7 +146,7 @@ public class DashboardControllerTest {
         item.setStatus("Lost");
         List<Item> items = List.of(item);
         
-        ItemDisplayDto dto = new ItemDisplayDto(1, "Phone", "Electronics", "Lost", "Library", LocalDateTime.now());
+        ItemDisplayDto dto = new ItemDisplayDto(1, "Lost Phone", "Phone", null, "Electronics", "Lost", "Library", LocalDateTime.now());
         
         when(itemRepository.searchByDescription("Phone")).thenReturn(items);
         when(itemDataAggregator.aggregateList(anyList())).thenReturn(List.of(dto));
@@ -174,7 +174,7 @@ public class DashboardControllerTest {
         item.setDescription("Keys");
         List<Item> items = List.of(item);
 
-        ItemDisplayDto dto = new ItemDisplayDto(1, "Keys", "Electronics", "LOST", "Library", LocalDateTime.now());
+        ItemDisplayDto dto = new ItemDisplayDto(1, "Lost Keys", "Keys", null, "Electronics", "LOST", "Library", LocalDateTime.now());
         List<ItemDisplayDto> dtos = List.of(dto);
 
         when(itemRepository.findAll()).thenReturn(items);
@@ -189,3 +189,4 @@ public class DashboardControllerTest {
         assertEquals("Keys", tableItems.get(0).getDescription());
     }
 }
+

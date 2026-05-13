@@ -30,7 +30,7 @@ public class ItemDataAggregatorTest {
     @Test
     public void testDtoDateFormatting() {
         LocalDateTime date = LocalDateTime.of(2026, 5, 15, 10, 0);
-        ItemDisplayDto dto = new ItemDisplayDto(1, "Desc", "Cat", "FOUND", "Loc", date);
+        ItemDisplayDto dto = new ItemDisplayDto(1, "Title", "Desc", null, "Cat", "FOUND", "Loc", date);
         
         // Assert: Verify "May 15, 2026" formatting
         assertEquals("May 15, 2026", dto.getDisplayDate());

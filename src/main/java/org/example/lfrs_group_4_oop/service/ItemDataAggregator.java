@@ -41,7 +41,9 @@ public class ItemDataAggregator {
 
         return new ItemDisplayDto(
                 item.getId(),
+                item.getTitle(),
                 item.getDescription(),
+                item.getImagePath(),
                 categoryName,
                 item.getStatus(),
                 item.getLocation(),
@@ -65,7 +67,9 @@ public class ItemDataAggregator {
                     String categoryName = categoryMap.getOrDefault(item.getCategoryId(), "Uncategorized");
                     return new ItemDisplayDto(
                             item.getId(),
+                            item.getTitle(),
                             item.getDescription(),
+                            item.getImagePath(),
                             categoryName,
                             item.getStatus(),
                             item.getLocation(),
