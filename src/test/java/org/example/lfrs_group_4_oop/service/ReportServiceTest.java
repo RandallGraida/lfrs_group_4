@@ -56,6 +56,7 @@ public class ReportServiceTest {
 
     private void saveItem(String desc, String status) {
         Item item = new Item();
+        item.setTitle("Test Title");
         item.setDescription(desc);
         item.setStatus(status);
         item.setDateReported(LocalDateTime.now());

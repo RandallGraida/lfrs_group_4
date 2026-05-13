@@ -34,6 +34,7 @@ public class ItemRepositoryTest {
     @Test
     public void testRepositoryContract() {
         Item item = new Item();
+        item.setTitle("Test Title");
         item.setDescription("Wallet");
         item.setStatus("Found");
         item.setDateReported(LocalDateTime.now());

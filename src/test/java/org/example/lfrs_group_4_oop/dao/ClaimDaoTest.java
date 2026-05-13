@@ -49,6 +49,7 @@ public class ClaimDaoTest {
 
         // Create Item
         Item item = new Item();
+        item.setTitle("Test Title");
         item.setDescription("Test Item");
         item.setStatus("Found");
         item.setLocation("Test Location");

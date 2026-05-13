@@ -9,7 +9,7 @@ public class ItemTest {
     @Test
     public void testParameterizedConstructorAndGetters() {
         LocalDateTime now = LocalDateTime.now();
-        Item item = new Item("iPhone 13", "/path/to/img", now, "Lost", "Library", 1, 2);
+        Item item = new Item("Lost iPhone", "iPhone 13", "/path/to/img", now, "Lost", "Library", 1, 2);
         item.setId(1);
         
         assertEquals(1, item.getId());

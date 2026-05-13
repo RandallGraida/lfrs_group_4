@@ -81,6 +81,7 @@ public class SystemEndToEndSimulationTest {
 
         System.out.println("[Step 3] Reporting a Found Item");
         Item foundItem = new Item();
+        foundItem.setTitle("Found iPhone");
         foundItem.setDescription("Blue iPhone 13 Pro");
         foundItem.setLocation("Main Library");
         foundItem.setStatus(ItemModel.STATUS_FOUND);
@@ -94,6 +95,7 @@ public class SystemEndToEndSimulationTest {
 
         System.out.println("[Step 4] Reporting a Lost Item & Automated Matching");
         Item lostItem = new Item();
+        lostItem.setTitle("Lost iPhone");
         lostItem.setDescription("Lost Blue iPhone");
         lostItem.setStatus(ItemModel.STATUS_LOST);
         lostItem.setCategoryId(electronics.getId());

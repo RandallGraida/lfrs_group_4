@@ -57,6 +57,7 @@ public class DatabaseManager {
 
             "CREATE TABLE IF NOT EXISTS items (" +
                 "id INTEGER PRIMARY KEY AUTOINCREMENT," +
+                "title TEXT NOT NULL," +
                 "description TEXT NOT NULL," +
                 "image_path TEXT," +
                 "date_reported DATETIME DEFAULT CURRENT_TIMESTAMP," +
@@ -115,16 +116,16 @@ public class DatabaseManager {
 
             // Seed items
             String[] seedItems = {
-                "INSERT OR IGNORE INTO items (id, description, status, location, category_id, reporter_id) VALUES (1, 'iPhone 13, black case', 'Lost', 'Library', 1, 2);",
-                "INSERT OR IGNORE INTO items (id, description, status, location, category_id, reporter_id) VALUES (2, 'Silver MacBook Pro', 'Found', 'Cafeteria', 1, 3);",
-                "INSERT OR IGNORE INTO items (id, description, status, location, category_id, reporter_id) VALUES (3, 'Blue leather wallet', 'Lost', 'Gym', 3, 3);",
-                "INSERT OR IGNORE INTO items (id, description, status, location, category_id, reporter_id) VALUES (4, 'Keys with a red Lego keychain', 'Found', 'Parking Lot', 4, 1);",
-                "INSERT OR IGNORE INTO items (id, description, status, location, category_id, reporter_id) VALUES (5, 'International Passport', 'Claimed', 'Student Center', 2, 1);",
-                "INSERT OR IGNORE INTO items (id, description, status, location, category_id, reporter_id) VALUES (6, 'Water Bottle', 'Lost', 'Room 302', 4, 2);",
-                "INSERT OR IGNORE INTO items (id, description, status, location, category_id, reporter_id) VALUES (7, 'Scientific Calculator', 'Found', 'Science Lab', 1, 1);",
-                "INSERT OR IGNORE INTO items (id, description, status, location, category_id, reporter_id) VALUES (8, 'Student ID Card', 'Claimed', 'Admin Office', 2, 3);",
-                "INSERT OR IGNORE INTO items (id, description, status, location, category_id, reporter_id) VALUES (9, 'Umbrella', 'Lost', 'Main Gate', 4, 2);",
-                "INSERT OR IGNORE INTO items (id, description, status, location, category_id, reporter_id) VALUES (10, 'Earbuds', 'Found', 'Library', 1, 3);"
+                "INSERT OR IGNORE INTO items (id, title, description, status, location, category_id, reporter_id) VALUES (1, 'Lost iPhone 13', 'i remember this was lost on my seat at the airport at 3pm', 'Lost', 'Airport', 1, 2);",
+                "INSERT OR IGNORE INTO items (id, title, description, status, location, category_id, reporter_id) VALUES (2, 'Found MacBook Pro', 'Silver MacBook Pro found near the cafeteria entrance. Seems to have a custom sticker on the back.', 'Found', 'Cafeteria', 1, 3);",
+                "INSERT OR IGNORE INTO items (id, title, description, status, location, category_id, reporter_id) VALUES (3, 'Lost Blue Wallet', 'Blue leather wallet containing some cash and student ID. I lost it after my workout session.', 'Lost', 'Gym', 3, 3);",
+                "INSERT OR IGNORE INTO items (id, title, description, status, location, category_id, reporter_id) VALUES (4, 'Found Keys', 'A set of keys with a red Lego keychain. Found them on the ground in the parking lot.', 'Found', 'Parking Lot', 4, 1);",
+                "INSERT OR IGNORE INTO items (id, title, description, status, location, category_id, reporter_id) VALUES (5, 'Claimed Passport', 'International Passport. I left it at the student center while filling out forms.', 'Claimed', 'Student Center', 2, 1);",
+                "INSERT OR IGNORE INTO items (id, title, description, status, location, category_id, reporter_id) VALUES (6, 'Lost Water Bottle', 'Black insulated water bottle. Left it on the desk in Room 302.', 'Lost', 'Room 302', 4, 2);",
+                "INSERT OR IGNORE INTO items (id, title, description, status, location, category_id, reporter_id) VALUES (7, 'Found Calculator', 'Scientific Calculator found on a desk in the science lab.', 'Found', 'Science Lab', 1, 1);",
+                "INSERT OR IGNORE INTO items (id, title, description, status, location, category_id, reporter_id) VALUES (8, 'Claimed ID Card', 'Student ID Card. Dropped it near the Admin Office.', 'Claimed', 'Admin Office', 2, 3);",
+                "INSERT OR IGNORE INTO items (id, title, description, status, location, category_id, reporter_id) VALUES (9, 'Lost Umbrella', 'Black folding umbrella. Forgotten near the main gate when it stopped raining.', 'Lost', 'Main Gate', 4, 2);",
+                "INSERT OR IGNORE INTO items (id, title, description, status, location, category_id, reporter_id) VALUES (10, 'Found Earbuds', 'White wireless earbuds found on a table in the library reading room.', 'Found', 'Library', 1, 3);"
             };
             for (String itemQuery : seedItems) {
                 stmt.addBatch(itemQuery);
