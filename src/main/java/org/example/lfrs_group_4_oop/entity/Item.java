@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
  * Represents a lost or found item.
  */
 public class Item extends BaseEntity {
+    private String title;
     private String description;
     private String imagePath;
     private LocalDateTime dateReported;
@@ -17,7 +18,8 @@ public class Item extends BaseEntity {
     public Item() {
     }
 
-    public Item(String description, String imagePath, LocalDateTime dateReported, String status, String location, Integer categoryId, Integer reporterId) {
+    public Item(String title, String description, String imagePath, LocalDateTime dateReported, String status, String location, Integer categoryId, Integer reporterId) {
+        this.title = title;
         this.description = description;
         this.imagePath = imagePath;
         this.dateReported = dateReported;
@@ -25,6 +27,14 @@ public class Item extends BaseEntity {
         this.location = location;
         this.categoryId = categoryId;
         this.reporterId = reporterId;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
     }
 
     public String getDescription() {
@@ -87,6 +97,7 @@ public class Item extends BaseEntity {
     public String toString() {
         return "Item{" +
                 "id=" + id +
+                ", title='" + title + '\'' +
                 ", description='" + description + '\'' +
                 ", imagePath='" + imagePath + '\'' +
                 ", dateReported=" + dateReported +

@@ -107,6 +107,20 @@ public class SceneManager {
         showDashboard(currentUser);
     }
 
+    public static void showItemDetail(org.example.lfrs_group_4_oop.dto.ItemDisplayDto item) {
+        try {
+            FXMLLoader loader = new FXMLLoader(SceneManager.class.getResource("/org/example/lfrs_group_4_oop/fxml/item/ItemDetail.fxml"));
+            Parent root = loader.load();
+            
+            org.example.lfrs_group_4_oop.controller.ItemDetailController controller = loader.getController();
+            controller.setItem(item);
+            
+            switchScene(root, "LFRS - Item Details");
+        } catch (Exception e) {
+            handleError("Item Detail Load Error", e);
+        }
+    }
+
     public static void showReport() {
         try {
             System.out.println("Debug: SceneManager.showReport() called.");

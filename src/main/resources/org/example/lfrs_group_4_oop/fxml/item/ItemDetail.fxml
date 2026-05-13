@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.Font?>
+<?import javafx.scene.image.ImageView?>
+
+<VBox prefHeight="600.0" prefWidth="800.0" spacing="20.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.example.lfrs_group_4_oop.controller.ItemDetailController">
+    <padding>
+        <Insets bottom="30.0" left="30.0" right="30.0" top="30.0" />
+    </padding>
+
+    <HBox spacing="15.0" alignment="CENTER_LEFT">
+        <Button onAction="#onBackClick" text="&lt; Back to Dashboard" />
+        <Region HBox.hgrow="ALWAYS" />
+        <Label text="Item Details">
+            <font>
+                <Font name="System Bold" size="24.0" />
+            </font>
+        </Label>
+    </HBox>
+
+    <Separator />
+
+    <HBox alignment="CENTER" managed="false" visible="false" fx:id="imageContainer">
+        <ImageView fx:id="imageView" fitWidth="300.0" fitHeight="300.0" preserveRatio="true" />
+    </HBox>
+
+    <GridPane hgap="20.0" vgap="15.0">
+        <columnConstraints>
+            <ColumnConstraints hgrow="NEVER" minWidth="120.0" />
+            <ColumnConstraints hgrow="SOMETIMES" minWidth="200.0" />
+        </columnConstraints>
+
+        <Label text="Title:" GridPane.rowIndex="0">
+            <font><Font name="System Bold" size="14.0" /></font>
+        </Label>
+        <Label fx:id="titleLabel" text="N/A" GridPane.columnIndex="1" GridPane.rowIndex="0">
+            <font><Font size="14.0" /></font>
+        </Label>
+
+        <Label text="Description:" GridPane.rowIndex="1">
+            <font><Font name="System Bold" size="14.0" /></font>
+        </Label>
+        <Label fx:id="descriptionLabel" text="N/A" wrapText="true" GridPane.columnIndex="1" GridPane.rowIndex="1">
+            <font><Font size="14.0" /></font>
+        </Label>
+
+        <Label text="Category:" GridPane.rowIndex="2">
+            <font><Font name="System Bold" size="14.0" /></font>
+        </Label>
+        <Label fx:id="categoryLabel" text="N/A" GridPane.columnIndex="1" GridPane.rowIndex="2">
+            <font><Font size="14.0" /></font>
+        </Label>
+
+        <Label text="Status:" GridPane.rowIndex="3">
+            <font><Font name="System Bold" size="14.0" /></font>
+        </Label>
+        <Label fx:id="statusLabel" text="N/A" GridPane.columnIndex="1" GridPane.rowIndex="3">
+            <font><Font size="14.0" /></font>
+        </Label>
+
+        <Label text="Location:" GridPane.rowIndex="4">
+            <font><Font name="System Bold" size="14.0" /></font>
+        </Label>
+        <Label fx:id="locationLabel" text="N/A" GridPane.columnIndex="1" GridPane.rowIndex="4">
+            <font><Font size="14.0" /></font>
+        </Label>
+
+        <Label text="Date Reported:" GridPane.rowIndex="5">
+            <font><Font name="System Bold" size="14.0" /></font>
+        </Label>
+        <Label fx:id="dateLabel" text="N/A" GridPane.columnIndex="1" GridPane.rowIndex="5">
+            <font><Font size="14.0" /></font>
+        </Label>
+
+        <rowConstraints>
+            <RowConstraints />
+            <RowConstraints />
+            <RowConstraints />
+            <RowConstraints />
+            <RowConstraints />
+            <RowConstraints />
+        </rowConstraints>
+    </GridPane>
+
+</VBox>

@@ -23,6 +23,9 @@ public class ReportController {
     private ComboBox<String> statusComboBox;
 
     @FXML
+    private TextField titleField;
+
+    @FXML
     private TextField descriptionField;
 
     @FXML
@@ -91,6 +94,7 @@ public class ReportController {
     public void onSubmitClick() {
         try {
             Item item = new Item();
+            item.setTitle(titleField.getText());
             item.setDescription(descriptionField.getText());
             item.setStatus(statusComboBox.getValue());
             item.setLocation(locationField.getText());
@@ -111,6 +115,7 @@ public class ReportController {
             statusLabel.setStyle("-fx-text-fill: green;");
             
             // Clear form
+            titleField.clear();
             descriptionField.clear();
             locationField.clear();
             selectedImagePath = null;

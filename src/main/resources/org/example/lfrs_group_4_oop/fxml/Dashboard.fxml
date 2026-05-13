@@ -108,20 +108,14 @@
         
         <TableView fx:id="itemTable" VBox.vgrow="ALWAYS">
             <columns>
-                <TableColumn fx:id="descriptionColumn" prefWidth="250.0" text="Description">
-                    <cellValueFactory><PropertyValueFactory property="description" /></cellValueFactory>
+                <TableColumn fx:id="titleColumn" prefWidth="300.0" text="Title">
+                    <cellValueFactory><PropertyValueFactory property="title" /></cellValueFactory>
                 </TableColumn>
-                <TableColumn fx:id="categoryColumn" prefWidth="150.0" text="Category">
-                    <cellValueFactory><PropertyValueFactory property="categoryName" /></cellValueFactory>
-                </TableColumn>
-                <TableColumn fx:id="dateColumn" prefWidth="150.0" text="Date Submitted">
-                    <cellValueFactory><PropertyValueFactory property="displayDate" /></cellValueFactory>
-                </TableColumn>
-                <TableColumn fx:id="locationColumn" prefWidth="150.0" text="Location">
-                    <cellValueFactory><PropertyValueFactory property="location" /></cellValueFactory>
-                </TableColumn>
-                <TableColumn fx:id="statusColumn" prefWidth="100.0" text="Status">
+                <TableColumn fx:id="statusColumn" prefWidth="150.0" text="Status">
                     <cellValueFactory><PropertyValueFactory property="status" /></cellValueFactory>
+                </TableColumn>
+                <TableColumn fx:id="dateColumn" prefWidth="200.0" text="Date Submitted">
+                    <cellValueFactory><PropertyValueFactory property="displayDate" /></cellValueFactory>
                 </TableColumn>
             </columns>
         </TableView>

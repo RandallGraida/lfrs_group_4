@@ -18,17 +18,18 @@ public class ItemDao extends BaseDao implements ItemRepository {
 
     @Override
     public void save(Item item) {
-        String sql = "INSERT INTO items (description, image_path, date_reported, status, location, category_id, reporter_id) VALUES (?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO items (title, description, image_path, date_reported, status, location, category_id, reporter_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             
-            pstmt.setString(1, item.getDescription());
-            pstmt.setString(2, item.getImagePath());
-            pstmt.setString(3, item.getDateReported().format(formatter));
-            pstmt.setString(4, item.getStatus());
-            pstmt.setString(5, item.getLocation());
-            pstmt.setObject(6, item.getCategoryId());
-            pstmt.setObject(7, item.getReporterId());
+            pstmt.setString(1, item.getTitle());
+            pstmt.setString(2, item.getDescription());
+            pstmt.setString(3, item.getImagePath());
+            pstmt.setString(4, item.getDateReported().format(formatter));
+            pstmt.setString(5, item.getStatus());
+            pstmt.setString(6, item.getLocation());
+            pstmt.setObject(7, item.getCategoryId());
+            pstmt.setObject(8, item.getReporterId());
             pstmt.executeUpdate();
 
             try (ResultSet generatedKeys = pstmt.getGeneratedKeys()) {
@@ -43,18 +44,19 @@ public class ItemDao extends BaseDao implements ItemRepository {
 
     @Override
     public void update(Item item) {
-        String sql = "UPDATE items SET description = ?, image_path = ?, date_reported = ?, status = ?, location = ?, category_id = ?, reporter_id = ? WHERE id = ?";
+        String sql = "UPDATE items SET title = ?, description = ?, image_path = ?, date_reported = ?, status = ?, location = ?, category_id = ?, reporter_id = ? WHERE id = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             
-            pstmt.setString(1, item.getDescription());
-            pstmt.setString(2, item.getImagePath());
-            pstmt.setString(3, item.getDateReported().format(formatter));
-            pstmt.setString(4, item.getStatus());
-            pstmt.setString(5, item.getLocation());
-            pstmt.setObject(6, item.getCategoryId());
-            pstmt.setObject(7, item.getReporterId());
-            pstmt.setInt(8, item.getId());
+            pstmt.setString(1, item.getTitle());
+            pstmt.setString(2, item.getDescription());
+            pstmt.setString(3, item.getImagePath());
+            pstmt.setString(4, item.getDateReported().format(formatter));
+            pstmt.setString(5, item.getStatus());
+            pstmt.setString(6, item.getLocation());
+            pstmt.setObject(7, item.getCategoryId());
+            pstmt.setObject(8, item.getReporterId());
+            pstmt.setInt(9, item.getId());
             pstmt.executeUpdate();
         } catch (SQLException e) {
             throw new DatabaseException("Error updating item: " + e.getMessage(), e);
@@ -76,7 +78,7 @@ public class ItemDao extends BaseDao implements ItemRepository {
 
     @Override
     public Item findById(Integer id) {
-        String sql = "SELECT id, description, image_path, date_reported, status, location, category_id, reporter_id FROM items WHERE id = ?";
+        String sql = "SELECT id, title, description, image_path, date_reported, status, location, category_id, reporter_id FROM items WHERE id = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             
@@ -95,7 +97,7 @@ public class ItemDao extends BaseDao implements ItemRepository {
     @Override
     public List<Item> findAll() {
         List<Item> items = new ArrayList<>();
-        String sql = "SELECT id, description, image_path, date_reported, status, location, category_id, reporter_id FROM items";
+        String sql = "SELECT id, title, description, image_path, date_reported, status, location, category_id, reporter_id FROM items";
         try (Connection conn = getConnection();
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
@@ -112,7 +114,7 @@ public class ItemDao extends BaseDao implements ItemRepository {
     @Override
     public List<Item> searchByDescription(String keyword) {
         List<Item> items = new ArrayList<>();
-        String sql = "SELECT id, description, image_path, date_reported, status, location, category_id, reporter_id FROM items WHERE description LIKE ?";
+        String sql = "SELECT id, title, description, image_path, date_reported, status, location, category_id, reporter_id FROM items WHERE description LIKE ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             
@@ -131,7 +133,7 @@ public class ItemDao extends BaseDao implements ItemRepository {
     @Override
     public List<Item> findByStatus(String status) {
         List<Item> items = new ArrayList<>();
-        String sql = "SELECT id, description, image_path, date_reported, status, location, category_id, reporter_id FROM items WHERE status = ?";
+        String sql = "SELECT id, title, description, image_path, date_reported, status, location, category_id, reporter_id FROM items WHERE status = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             
@@ -163,6 +165,7 @@ public class ItemDao extends BaseDao implements ItemRepository {
     private Item mapResultSetToItem(ResultSet rs) throws SQLException {
         Item item = new Item();
         item.setId(rs.getInt("id"));
+        item.setTitle(rs.getString("title"));
         item.setDescription(rs.getString("description"));
         item.setImagePath(rs.getString("image_path"));
         String dateStr = rs.getString("date_reported");

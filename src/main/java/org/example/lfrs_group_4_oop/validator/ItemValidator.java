@@ -12,6 +12,12 @@ public class ItemValidator {
         // Utility class
     }
 
+    public static void validateTitle(String title) {
+        if (title == null || title.trim().isEmpty()) {
+            throw new ValidationException("Item title cannot be empty.");
+        }
+    }
+
     public static void validateDescription(String description) {
         if (description == null || description.trim().isEmpty()) {
             throw new ValidationException("Item description cannot be empty.");

@@ -12,7 +12,9 @@ import java.util.Locale;
  */
 public class ItemDisplayDto {
     private final Integer id;
+    private final String title;
     private final String description;
+    private final String imagePath;
     private final String categoryName;
     private final String status;
     private final String location;
@@ -25,16 +27,20 @@ public class ItemDisplayDto {
      * Constructs a new ItemDisplayDto.
      * 
      * @param id The item's unique identifier.
+     * @param title The item's title.
      * @param description The item's description.
+     * @param imagePath The file path to the item's uploaded image.
      * @param categoryName The human-readable name of the category.
      * @param status The current status (LOST, FOUND, CLAIMED).
      * @param location The location where the item was lost or found.
      * @param rawDate The raw LocalDateTime to be formatted.
      */
-    public ItemDisplayDto(Integer id, String description, String categoryName, 
+    public ItemDisplayDto(Integer id, String title, String description, String imagePath, String categoryName, 
                           String status, String location, LocalDateTime rawDate) {
         this.id = id;
+        this.title = title;
         this.description = description;
+        this.imagePath = imagePath;
         this.categoryName = categoryName;
         this.status = status;
         this.location = location;
@@ -45,8 +51,16 @@ public class ItemDisplayDto {
         return id;
     }
 
+    public String getTitle() {
+        return title;
+    }
+
     public String getDescription() {
         return description;
+    }
+
+    public String getImagePath() {
+        return imagePath;
     }
 
     public String getCategoryName() {
