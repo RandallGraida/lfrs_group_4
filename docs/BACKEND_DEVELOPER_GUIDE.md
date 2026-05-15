@@ -28,9 +28,10 @@ The project follows a **Layered Architecture** to ensure separation of concerns 
 - **Authentication:** Managed by `SignupController` (registration) and `LoginController` (credential verification).
 - **User Roles:** New users default to "Standard User". Manual administrative creation is disabled.
 - **Profile Management:** `UserModel.updateProfile` handles the validation and persistence of user/student details.
-- **Reporting:** `ItemModel.registerItem` handles the business logic for submitting lost/found reports, including category validation.
+- **Reporting:** `ItemModel.registerItem` handles the business logic for submitting lost/found reports, including category validation. All new submissions default to the 'Lost' status.
+- **Metrics & Overview:** `ReportService` provides application-wide and user-scoped (via `reporterId`) statistics on item states.
 - **Matching Engine:** `ItemMatcherService` identifies potential matches using keyword analysis and category filtering.
-- **Search Engine:** Keyword-based searching via `ItemRepository`.
+- **Search Engine:** Keyword-based searching and multi-parameter filtering (including `reporterId` for "My Reports") via `ItemRepository`.
 
 ## Database Management
 ### SQLite Integration

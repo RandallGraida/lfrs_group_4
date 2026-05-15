@@ -27,14 +27,15 @@ For better organization, FXML files are grouped by domain within the `/fxml` fol
 ## Development Workflows
 
 ### 1. Navigation & Global UI
-- **Navigation Bar:** Dashboard, Report, and Profile views include a common navigation bar for seamless app-wide access.
+- **Navigation Bar:** Dashboard, My Reports, Report, and Profile views include a common navigation bar for seamless app-wide access.
 - **SceneManager:** Do not load FXML files manually in controllers. Use the `SceneManager` utility for all transitions. It maintains a static `currentUser` session to preserve user context across screens.
 - **Dependency Injection:** The `SceneManager` is responsible for calling `setDependencies()` on controllers during view loading.
 
 ### 2. Form Handling & Data Display
 - **User Profile:** The `Profile.fxml` allows users to edit their student information. Data is persisted to the database via `UserController.onSaveClick()`.
 - **Photo Submission:** Use `javafx.stage.FileChooser` in controllers to allow users to select images. Store the absolute file path in the database.
-- **TableViews:** The Admin Dashboard uses a `TableView<ItemDisplayDto>` with `PropertyValueFactory` for automatic data binding of fields like `description`, `location`, and `displayDate`.
+- **TableViews & Dashboards:** The main Dashboard and "My Reports" view share a `TableView<ItemDisplayDto>` with `PropertyValueFactory` for automatic data binding. The Dashboard Controller dynamically scopes the data to the `currentUser` when in "My Reports" mode.
+- **Item Details:** The `ItemDetail.fxml` displays specific information. It dynamically renders contextual instructions ("How to claim" vs "If found") based on item status and conditionally renders status update controls for Administrators.
 - **ComboBox Customization:** Use `StringConverter` to ensure `ComboBox` elements display human-readable names (e.g., Category Name) instead of internal entity strings.
 
 ### 3. Styling the UI

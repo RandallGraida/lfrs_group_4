@@ -18,8 +18,8 @@ This is a modular JavaFX application developed using Java 24 and Maven. It follo
 - **Module Name:** `org.example.lfrs_group_4_oop`
 - **Base Package:** `org.example.lfrs_group_4_oop`
 - **Layered Architecture:**
-  - `.controller`: Bridge logic between UI and backend (Dependency Injection pattern). Includes `DashboardController`, `ReportController`, and `UserController` (Profile management).
-  - `.service`: High-level business logic (e.g., `ItemMatcherService`, `ItemDataAggregator`).
+  - `.controller`: Bridge logic between UI and backend (Dependency Injection pattern). Includes `DashboardController`, `ReportController`, `ItemDetailController`, and `UserController` (Profile management).
+  - `.service`: High-level business logic (e.g., `ItemMatcherService`, `ItemDataAggregator`, `ReportService`).
   - `.model`: Stateful business rules and workflow coordination (e.g., `ItemModel`, `UserModel` with `updateProfile`).
   - `.validator`: Stateless input validation rules.
   - `.repository`: Interface-based persistence contracts for loose coupling.
@@ -37,10 +37,11 @@ This is a modular JavaFX application developed using Java 24 and Maven. It follo
 ## Development Workflows
 - **Database:** Tables are auto-initialized and seeded on startup via `DatabaseManager`. Use `try-with-resources` for all JDBC calls. All DAOs must use explicit column names in SELECT queries.
 - **Session Management:** `SceneManager` maintains a static `currentUser` session object. Access via `SceneManager.getCurrentUser()`.
-- **Navigation:** Use `SceneManager` for all view transitions. It handles FXML loading, absolute resource path resolution, and Dependency Injection. Includes a global navigation bar at the top of main views (Dashboard, Report, Profile).
+- **Navigation:** Use `SceneManager` for all view transitions. It handles FXML loading, absolute resource path resolution, and Dependency Injection. Includes a global navigation bar at the top of main views (Dashboard, My Reports, Report, Profile).
 - **Profile Management:** Users can view and update their personal/student details via the dedicated Profile page. Updates persist to the database immediately.
-- **Reporting:** Use the dedicated Report page for submitting new items. Supports photo selection via `FileChooser` and dynamic category population.
-- **Dashboard:** Administrators have a comprehensive overview with a searchable/scrollable `TableView` including columns for Description, Category, Date, Location, and Status.
+- **Reporting:** Use the dedicated Report page for submitting new items. Submissions default to 'Lost'. Supports photo selection via `FileChooser` and dynamic category population.
+- **Dashboard & My Reports:** Administrators have a comprehensive overview via the Dashboard. Users view their own reports via "My Reports", which reuses the Dashboard controller logic by filtering against the `reporterId`.
+- **Item Details:** The detail view displays contextual instructions depending on whether the item is Lost or Found. Administrators have access to specific Status Management controls to update item states (e.g. to 'Claimed').
 - **Testing:** 
   - Unit/Data tests in `src/test/java`.
   - Automated E2E simulation in `src/test/java/.../integration/SystemEndToEndSimulationTest.java`.
