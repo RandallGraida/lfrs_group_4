@@ -8,7 +8,6 @@ import javafx.scene.paint.Color;
 import org.example.lfrs_group_4_oop.SceneManager;
 import org.example.lfrs_group_4_oop.entity.User;
 import org.example.lfrs_group_4_oop.exception.ValidationException;
-import org.example.lfrs_group_4_oop.model.UserModel;
 
 /**
  * Orchestrates user account management and profile updates.
@@ -77,7 +76,6 @@ public class UserController {
             
             // Per instruction: "do not implement the session management" update here.
             // We skip SceneManager.setCurrentUser(currentUser);
-            
             showStatus("Profile updated successfully! (Database only)", false);
         } catch (ValidationException e) {
             showStatus(e.getMessage(), true);
@@ -89,6 +87,11 @@ public class UserController {
     @FXML
     private void onDashboardClick() {
         SceneManager.showDashboard();
+    }
+
+    @FXML
+    private void onMyReportsClick() {
+        SceneManager.showMyReports();
     }
 
     @FXML

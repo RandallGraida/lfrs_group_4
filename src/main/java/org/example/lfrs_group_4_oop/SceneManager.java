@@ -95,7 +95,7 @@ public class SceneManager {
             Parent root = loader.load();
             
             DashboardController controller = loader.getController();
-            controller.setDependencies(reportService, itemRepository, itemDataAggregator, currentUser);
+            controller.setDependencies(reportService, itemRepository, categoryRepository, itemDataAggregator, currentUser);
             
             switchScene(root, "LFRS - Dashboard");
         } catch (Exception e) {
@@ -107,12 +107,29 @@ public class SceneManager {
         showDashboard(currentUser);
     }
 
+    public static void showMyReports() {
+        if (currentUser == null) return;
+        try {
+            FXMLLoader loader = new FXMLLoader(SceneManager.class.getResource("/org/example/lfrs_group_4_oop/fxml/Dashboard.fxml"));
+            Parent root = loader.load();
+            
+            DashboardController controller = loader.getController();
+            controller.setDependencies(reportService, itemRepository, categoryRepository, itemDataAggregator, currentUser);
+            controller.setMyReportsMode(true);
+            
+            switchScene(root, "LFRS - My Reports");
+        } catch (Exception e) {
+            handleError("My Reports Load Error", e);
+        }
+    }
+
     public static void showItemDetail(org.example.lfrs_group_4_oop.dto.ItemDisplayDto item) {
         try {
             FXMLLoader loader = new FXMLLoader(SceneManager.class.getResource("/org/example/lfrs_group_4_oop/fxml/item/ItemDetail.fxml"));
             Parent root = loader.load();
             
             org.example.lfrs_group_4_oop.controller.ItemDetailController controller = loader.getController();
+            controller.setDependencies(itemRepository, currentUser);
             controller.setItem(item);
             
             switchScene(root, "LFRS - Item Details");
