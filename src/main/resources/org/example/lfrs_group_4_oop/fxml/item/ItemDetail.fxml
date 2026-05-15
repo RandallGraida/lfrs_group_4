@@ -85,4 +85,17 @@
         </rowConstraints>
     </GridPane>
 
+    <HBox fx:id="adminStatusBox" spacing="10.0" alignment="CENTER_LEFT" managed="false" visible="false">
+        <Label text="Update Status:" />
+        <ComboBox fx:id="adminStatusComboBox" prefWidth="150.0" />
+        <Button onAction="#onUpdateStatusClick" text="Update" />
+    </HBox>
+
+    <VBox fx:id="instructionBox" spacing="5.0" style="-fx-background-color: #e8f4f8; -fx-padding: 10; -fx-border-color: #b3d4e0;" managed="false" visible="false">
+        <Label fx:id="instructionTitle" text="Instruction Title">
+            <font><Font name="System Bold" size="14.0" /></font>
+        </Label>
+        <Label fx:id="instructionBody" text="Instruction Body" wrapText="true" />
+    </VBox>
+
 </VBox>
