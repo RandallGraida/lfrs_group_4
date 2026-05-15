@@ -5,8 +5,10 @@ import javafx.collections.ObservableList;
 import javafx.scene.control.*;
 import javafx.scene.layout.VBox;
 import org.example.lfrs_group_4_oop.dto.ItemDisplayDto;
+import org.example.lfrs_group_4_oop.entity.Category;
 import org.example.lfrs_group_4_oop.entity.Item;
 import org.example.lfrs_group_4_oop.entity.User;
+import org.example.lfrs_group_4_oop.repository.CategoryRepository;
 import org.example.lfrs_group_4_oop.repository.ItemRepository;
 import org.example.lfrs_group_4_oop.service.ItemDataAggregator;
 import org.example.lfrs_group_4_oop.service.ReportService;
@@ -40,6 +42,9 @@ public class DashboardControllerTest {
     @Mock
     private ItemDataAggregator itemDataAggregator;
 
+    @Mock
+    private CategoryRepository categoryRepository;
+
     private Label welcomeLabel;
     private Label totalReportsLabel;
     private Label lostItemsLabel;
@@ -49,6 +54,10 @@ public class DashboardControllerTest {
     private TableView<ItemDisplayDto> itemTable;
     private TextField searchField;
     private ComboBox<String> statusFilter;
+    private VBox filterPanel;
+    private ComboBox<Category> categoryFilter;
+    private ComboBox<Integer> yearFilter;
+    private ComboBox<String> monthFilter;
 
     @BeforeAll
     static void initJavaFX() throws InterruptedException {
@@ -74,6 +83,10 @@ public class DashboardControllerTest {
         itemTable = new TableView<>();
         searchField = new TextField();
         statusFilter = new ComboBox<>();
+        filterPanel = new VBox();
+        categoryFilter = new ComboBox<>();
+        yearFilter = new ComboBox<>();
+        monthFilter = new ComboBox<>();
 
         setPrivateField(dashboardController, "welcomeLabel", welcomeLabel);
         setPrivateField(dashboardController, "totalReportsLabel", totalReportsLabel);
@@ -84,6 +97,10 @@ public class DashboardControllerTest {
         setPrivateField(dashboardController, "itemTable", itemTable);
         setPrivateField(dashboardController, "searchField", searchField);
         setPrivateField(dashboardController, "statusFilter", statusFilter);
+        setPrivateField(dashboardController, "filterPanel", filterPanel);
+        setPrivateField(dashboardController, "categoryFilter", categoryFilter);
+        setPrivateField(dashboardController, "yearFilter", yearFilter);
+        setPrivateField(dashboardController, "monthFilter", monthFilter);
     }
 
     private void setPrivateField(Object object, String fieldName, Object value) throws Exception {
@@ -99,12 +116,12 @@ public class DashboardControllerTest {
         adminUser.setName("Admin");
         adminUser.setRole("Administrator");
 
-        when(reportService.getTotalReports()).thenReturn(10L);
+        when(reportService.getTotalReports((Integer) null)).thenReturn(10L);
         when(itemRepository.findAll()).thenReturn(Collections.emptyList());
         when(itemDataAggregator.aggregateList(anyList())).thenReturn(Collections.emptyList());
 
         // Act
-        dashboardController.setDependencies(reportService, itemRepository, itemDataAggregator, adminUser);
+        dashboardController.setDependencies(reportService, itemRepository, categoryRepository, itemDataAggregator, adminUser);
 
         // Assert
         assertEquals("10", totalReportsLabel.getText());
@@ -119,16 +136,16 @@ public class DashboardControllerTest {
         standardUser.setName("User");
         standardUser.setRole("Standard User");
 
-        when(reportService.getTotalReports()).thenReturn(5L);
+        when(reportService.getTotalReports((Integer) null)).thenReturn(5L);
         when(itemRepository.findAll()).thenReturn(Collections.emptyList());
         when(itemDataAggregator.aggregateList(anyList())).thenReturn(Collections.emptyList());
 
         // Act
-        dashboardController.setDependencies(reportService, itemRepository, itemDataAggregator, standardUser);
+        dashboardController.setDependencies(reportService, itemRepository, categoryRepository, itemDataAggregator, standardUser);
 
         // Assert
         assertEquals("5", totalReportsLabel.getText());
-        verify(reportService).getTotalReports();
+        verify(reportService).getTotalReports((Integer) null);
         verify(itemRepository).findAll();
     }
 
@@ -148,10 +165,10 @@ public class DashboardControllerTest {
         
         ItemDisplayDto dto = new ItemDisplayDto(1, "Lost Phone", "Phone", null, "Electronics", "Lost", "Library", LocalDateTime.now());
         
-        when(itemRepository.searchByDescription("Phone")).thenReturn(items);
+        when(itemRepository.searchWithFilters("Phone", "Lost", null, null, null, null)).thenReturn(items);
         when(itemDataAggregator.aggregateList(anyList())).thenReturn(List.of(dto));
 
-        dashboardController.setDependencies(reportService, itemRepository, itemDataAggregator, user);
+        dashboardController.setDependencies(reportService, itemRepository, categoryRepository, itemDataAggregator, user);
 
         // Act
         searchField.setText("Phone");
@@ -161,7 +178,7 @@ public class DashboardControllerTest {
         // Assert
         assertEquals(1, itemTable.getItems().size());
         assertEquals("Phone", itemTable.getItems().get(0).getDescription());
-        verify(itemRepository).searchByDescription("Phone");
+        verify(itemRepository).searchWithFilters("Phone", "Lost", null, null, null, null);
     }
 
     @Test
@@ -181,7 +198,7 @@ public class DashboardControllerTest {
         when(itemDataAggregator.aggregateList(items)).thenReturn(dtos);
 
         // Act
-        dashboardController.setDependencies(reportService, itemRepository, itemDataAggregator, adminUser);
+        dashboardController.setDependencies(reportService, itemRepository, categoryRepository, itemDataAggregator, adminUser);
 
         // Assert
         ObservableList<ItemDisplayDto> tableItems = itemTable.getItems();

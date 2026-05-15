@@ -17,11 +17,18 @@ import java.io.File;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * Controller responsible for managing the Report Item view.
+ * <p>
+ * This class handles user interactions for submitting new lost item reports. 
+ * It manages form inputs, image selection via a file chooser, populates categories 
+ * dynamically from the database, and processes the final submission by persisting 
+ * the newly created {@link Item} entity through the {@link ItemModel}.
+ * </p>
+ */
 public class ReportController {
 
-    @FXML
-    private ComboBox<String> statusComboBox;
-
+    // UI Field Injections
     @FXML
     private TextField titleField;
 
@@ -40,11 +47,19 @@ public class ReportController {
     @FXML
     private Label statusLabel;
 
+    // Dependencies and State
     private ItemModel itemModel;
     private CategoryRepository categoryRepository;
     private User currentUser;
     private String selectedImagePath;
 
+    /**
+     * Injects essential dependencies and initializes the form state.
+     *
+     * @param itemModel          The business logic model for item registration and workflow.
+     * @param categoryRepository The repository to fetch available categories for the form.
+     * @param currentUser        The currently authenticated user submitting the report.
+     */
     public void setDependencies(ItemModel itemModel, CategoryRepository categoryRepository, User currentUser) {
         this.itemModel = itemModel;
         this.categoryRepository = categoryRepository;
@@ -53,10 +68,12 @@ public class ReportController {
         initializeForm();
     }
 
+    /**
+     * Prepares the category combo box.
+     * Configures the {@link javafx.util.StringConverter} to display the category name,
+     * fetches the list of available categories from the database, and pre-selects the first option.
+     */
     private void initializeForm() {
-        statusComboBox.setItems(FXCollections.observableArrayList(ItemModel.STATUS_LOST, ItemModel.STATUS_FOUND));
-        statusComboBox.setValue(ItemModel.STATUS_LOST);
-
         categoryComboBox.setConverter(new javafx.util.StringConverter<Category>() {
             @Override
             public String toString(Category category) {
@@ -76,6 +93,11 @@ public class ReportController {
         }
     }
 
+    /**
+     * Handles the "Upload Photo" button click event.
+     * Opens a {@link FileChooser} dialog restricted to image files (PNG, JPG, GIF).
+     * If a file is selected, its absolute path is stored in state and its name is displayed in the UI.
+     */
     @FXML
     public void onSelectImageClick() {
         FileChooser fileChooser = new FileChooser();
@@ -90,13 +112,20 @@ public class ReportController {
         }
     }
 
+    /**
+     * Handles the "Submit" button click event.
+     * Constructs a new {@link Item} entity from the form inputs, hardcodes the status to "Lost",
+     * attaches the currently logged-in user as the reporter, and registers the item via the model.
+     * On success, clears the form and displays a success message. On failure, catches the exception
+     * and displays an error message.
+     */
     @FXML
     public void onSubmitClick() {
         try {
             Item item = new Item();
             item.setTitle(titleField.getText());
             item.setDescription(descriptionField.getText());
-            item.setStatus(statusComboBox.getValue());
+            item.setStatus(ItemModel.STATUS_LOST);
             item.setLocation(locationField.getText());
             item.setImagePath(selectedImagePath);
             item.setDateReported(LocalDateTime.now());
@@ -114,7 +143,7 @@ public class ReportController {
             statusLabel.setText("Item reported successfully!");
             statusLabel.setStyle("-fx-text-fill: green;");
             
-            // Clear form
+            // Clear form to allow subsequent submissions
             titleField.clear();
             descriptionField.clear();
             locationField.clear();
@@ -127,16 +156,33 @@ public class ReportController {
         }
     }
 
+    /**
+     * Navigates the user to the main Dashboard view.
+     */
     @FXML
     public void onDashboardClick() {
         SceneManager.showDashboard(currentUser);
     }
 
+    /**
+     * Navigates the user to their specific "My Reports" view.
+     */
+    @FXML
+    public void onMyReportsClick() {
+        SceneManager.showMyReports();
+    }
+
+    /**
+     * Empty handler for the Report navigation button, as the user is already on the Report page.
+     */
     @FXML
     public void onReportClick() {
         // Already on report page, do nothing or refresh
     }
 
+    /**
+     * Navigates the user to the Profile management view.
+     */
     @FXML
     public void onProfileClick() {
         SceneManager.showProfile();

@@ -4,14 +4,18 @@ import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.layout.VBox;
+import javafx.util.StringConverter;
 import org.example.lfrs_group_4_oop.SceneManager;
 import org.example.lfrs_group_4_oop.dto.ItemDisplayDto;
+import org.example.lfrs_group_4_oop.entity.Category;
 import org.example.lfrs_group_4_oop.entity.Item;
 import org.example.lfrs_group_4_oop.entity.User;
+import org.example.lfrs_group_4_oop.repository.CategoryRepository;
 import org.example.lfrs_group_4_oop.repository.ItemRepository;
 import org.example.lfrs_group_4_oop.service.ItemDataAggregator;
 import org.example.lfrs_group_4_oop.service.ReportService;
 
+import java.time.Year;
 import java.util.List;
 
 /**
@@ -48,17 +52,42 @@ public class DashboardController {
     private TextField searchField;
 
     @FXML
+    private VBox filterPanel;
+
+    @FXML
     private ComboBox<String> statusFilter;
+
+    @FXML
+    private ComboBox<Category> categoryFilter;
+
+    @FXML
+    private ComboBox<Integer> yearFilter;
+
+    @FXML
+    private ComboBox<String> monthFilter;
 
     private ReportService reportService;
     private ItemRepository itemRepository;
+    private CategoryRepository categoryRepository;
     private ItemDataAggregator itemDataAggregator;
     private User currentUser;
+    private boolean isMyReportsView = false;
+
+    /*
+    * This code represents the user/admin own report in the lost and found.
+    * */
+    public void setMyReportsMode(boolean isMyReportsView) {
+        this.isMyReportsView = isMyReportsView;
+        if (isMyReportsView && currentUser != null) {
+            welcomeLabel.setText("My Reports - " + currentUser.getName() + " (" + currentUser.getRole() + ")");
+        }
+        refreshMetrics();
+    }
 
     @FXML
     public void initialize() {
         if (statusFilter != null) {
-            statusFilter.setItems(FXCollections.observableArrayList("Lost", "Found", "Claimed"));
+            statusFilter.setItems(FXCollections.observableArrayList("All", "Lost", "Found", "Claimed"));
         }
         
         if (itemTable != null) {
@@ -80,19 +109,62 @@ public class DashboardController {
      * 
      * @param reportService Service for fetching metrics.
      * @param itemRepository Repository for fetching raw items.
+     * @param categoryRepository Repository for categories.
      * @param itemDataAggregator Service for converting items to DTOs.
      * @param currentUser The currently logged-in user.
      */
     public void setDependencies(ReportService reportService, 
                                 ItemRepository itemRepository,
+                                CategoryRepository categoryRepository,
                                 ItemDataAggregator itemDataAggregator,
                                 User currentUser) {
         this.reportService = reportService;
         this.itemRepository = itemRepository;
+        this.categoryRepository = categoryRepository;
         this.itemDataAggregator = itemDataAggregator;
         this.currentUser = currentUser;
         
         setupView();
+        populateFilters();
+    }
+
+    private void populateFilters() {
+        if (categoryFilter != null && categoryRepository != null) {
+            List<Category> categories = categoryRepository.findAll();
+            // Add a dummy "All Categories" option
+            Category allCategory = new Category(null, "All Categories");
+            categories.add(0, allCategory);
+            categoryFilter.setItems(FXCollections.observableArrayList(categories));
+            
+            categoryFilter.setConverter(new StringConverter<Category>() {
+                @Override
+                public String toString(Category object) {
+                    return object == null ? null : object.getCategoryName();
+                }
+
+                @Override
+                public Category fromString(String string) {
+                    return null;
+                }
+            });
+            categoryFilter.getSelectionModel().selectFirst();
+        }
+
+        if (yearFilter != null) {
+            int currentYear = Year.now().getValue();
+            yearFilter.getItems().add(null); // Add "Any Year"
+            for (int i = currentYear; i >= 2000; i--) {
+                yearFilter.getItems().add(i);
+            }
+        }
+
+        if (monthFilter != null) {
+            monthFilter.getItems().add(null); // Add "Any Month"
+            for (java.time.Month month : java.time.Month.values()) {
+                String name = month.name();
+                monthFilter.getItems().add(name.substring(0, 1).toUpperCase() + name.substring(1).toLowerCase());
+            }
+        }
     }
 
     private void setupView() {
@@ -110,14 +182,19 @@ public class DashboardController {
     public void refreshMetrics() {
         if (reportService == null) return;
 
-        totalReportsLabel.setText(String.valueOf(reportService.getTotalReports()));
-        lostItemsLabel.setText(String.valueOf(reportService.getLostItemsCount()));
-        foundItemsLabel.setText(String.valueOf(reportService.getFoundItemsCount()));
-        claimedLabel.setText(String.valueOf(reportService.getClaimedItemsCount()));
-        unclaimedLabel.setText(String.valueOf(reportService.getUnclaimedItemsCount()));
+        Integer reporterId = isMyReportsView && currentUser != null ? currentUser.getId() : null;
+
+        totalReportsLabel.setText(String.valueOf(reportService.getTotalReports(reporterId)));
+        lostItemsLabel.setText(String.valueOf(reportService.getLostItemsCount(reporterId)));
+        foundItemsLabel.setText(String.valueOf(reportService.getFoundItemsCount(reporterId)));
+        claimedLabel.setText(String.valueOf(reportService.getClaimedItemsCount(reporterId)));
+        unclaimedLabel.setText(String.valueOf(reportService.getUnclaimedItemsCount(reporterId)));
 
         if (searchField != null) searchField.clear();
         if (statusFilter != null) statusFilter.setValue(null);
+        if (categoryFilter != null) categoryFilter.getSelectionModel().selectFirst();
+        if (yearFilter != null) yearFilter.setValue(null);
+        if (monthFilter != null) monthFilter.setValue(null);
 
         loadItemTable();
     }
@@ -129,10 +206,20 @@ public class DashboardController {
         if (itemRepository == null || itemDataAggregator == null || itemTable == null) return;
 
         try {
-            List<ItemDisplayDto> items = itemDataAggregator.aggregateList(itemRepository.findAll());
+            List<Item> initialItems = isMyReportsView ? itemRepository.searchWithFilters(null, null, null, null, null, currentUser.getId()) : itemRepository.findAll();
+            List<ItemDisplayDto> items = itemDataAggregator.aggregateList(initialItems);
             itemTable.setItems(FXCollections.observableArrayList(items));
         } catch (Exception e) {
             System.err.println("Error loading item table: " + e.getMessage());
+        }
+    }
+
+    @FXML
+    public void toggleFilterPanel() {
+        if (filterPanel != null) {
+            boolean isVisible = filterPanel.isVisible();
+            filterPanel.setVisible(!isVisible);
+            filterPanel.setManaged(!isVisible);
         }
     }
 
@@ -141,27 +228,37 @@ public class DashboardController {
         if (itemRepository == null || itemDataAggregator == null || itemTable == null) return;
 
         String keyword = searchField.getText();
-        List<Item> items;
-
-        if (keyword == null || keyword.trim().isEmpty()) {
-            items = itemRepository.findAll();
-        } else {
-            items = itemRepository.searchByDescription(keyword);
+        String selectedStatus = statusFilter != null ? statusFilter.getValue() : null;
+        
+        Integer categoryId = null;
+        if (categoryFilter != null && categoryFilter.getValue() != null && categoryFilter.getValue().getId() != null) {
+            categoryId = categoryFilter.getValue().getId();
         }
 
-        String selectedStatus = statusFilter.getValue();
+        Integer year = yearFilter != null ? yearFilter.getValue() : null;
+        Integer month = null;
+        if (monthFilter != null && monthFilter.getValue() != null) {
+            month = java.time.Month.valueOf(monthFilter.getValue().toUpperCase()).getValue();
+        }
 
-        List<Item> filteredItems = items.stream()
-                .filter(item -> selectedStatus == null || item.getStatus().equalsIgnoreCase(selectedStatus))
-                .collect(java.util.stream.Collectors.toList());
-
-        List<ItemDisplayDto> dtos = itemDataAggregator.aggregateList(filteredItems);
-        itemTable.setItems(FXCollections.observableArrayList(dtos));
+        try {
+            Integer reporterId = isMyReportsView ? currentUser.getId() : null;
+            List<Item> items = itemRepository.searchWithFilters(keyword, selectedStatus, categoryId, year, month, reporterId);
+            List<ItemDisplayDto> dtos = itemDataAggregator.aggregateList(items);
+            itemTable.setItems(FXCollections.observableArrayList(dtos));
+        } catch (Exception e) {
+            System.err.println("Error performing search: " + e.getMessage());
+        }
     }
 
     @FXML
     public void onDashboardClick() {
         SceneManager.showDashboard(currentUser);
+    }
+
+    @FXML
+    public void onMyReportsClick() {
+        SceneManager.showMyReports();
     }
 
     @FXML

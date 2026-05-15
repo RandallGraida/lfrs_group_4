@@ -12,6 +12,7 @@
 
     <HBox spacing="15.0" style="-fx-background-color: #eee; -fx-padding: 10;">
         <Button onAction="#onDashboardClick" text="Dashboard" />
+        <Button onAction="#onMyReportsClick" text="My Reports" />
         <Button onAction="#onReportClick" text="Report" />
         <Button onAction="#onProfileClick" text="Profile" />
     </HBox>
@@ -30,28 +31,24 @@
             <ColumnConstraints hgrow="SOMETIMES" minWidth="200.0" />
         </columnConstraints>
 
-        <Label text="Status:" GridPane.rowIndex="0" />
-        <ComboBox fx:id="statusComboBox" prefWidth="200.0" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+        <Label text="Title:" GridPane.rowIndex="0" />
+        <TextField fx:id="titleField" promptText="Short title for the item" GridPane.columnIndex="1" GridPane.rowIndex="0" />
 
-        <Label text="Title:" GridPane.rowIndex="1" />
-        <TextField fx:id="titleField" promptText="Short title for the item" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+        <Label text="Description:" GridPane.rowIndex="1" />
+        <TextField fx:id="descriptionField" promptText="What did you lose or find?" GridPane.columnIndex="1" GridPane.rowIndex="1" />
 
-        <Label text="Description:" GridPane.rowIndex="2" />
-        <TextField fx:id="descriptionField" promptText="What did you lose or find?" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+        <Label text="Category:" GridPane.rowIndex="2" />
+        <ComboBox fx:id="categoryComboBox" prefWidth="200.0" GridPane.columnIndex="1" GridPane.rowIndex="2" />
 
-        <Label text="Category:" GridPane.rowIndex="3" />
-        <ComboBox fx:id="categoryComboBox" prefWidth="200.0" GridPane.columnIndex="1" GridPane.rowIndex="3" />
+        <Label text="Location:" GridPane.rowIndex="3" />
+        <TextField fx:id="locationField" promptText="Where did it happen?" GridPane.columnIndex="1" GridPane.rowIndex="3" />
 
-        <Label text="Location:" GridPane.rowIndex="4" />
-        <TextField fx:id="locationField" promptText="Where did it happen?" GridPane.columnIndex="1" GridPane.rowIndex="4" />
-
-        <Label text="Photo:" GridPane.rowIndex="5" />
-        <HBox spacing="10.0" alignment="CENTER_LEFT" GridPane.columnIndex="1" GridPane.rowIndex="5">
+        <Label text="Photo:" GridPane.rowIndex="4" />
+        <HBox spacing="10.0" alignment="CENTER_LEFT" GridPane.columnIndex="1" GridPane.rowIndex="4">
             <Button onAction="#onSelectImageClick" text="Upload Photo" />
             <Label fx:id="imagePathLabel" text="No file selected" textFill="#666666" />
         </HBox>
       <rowConstraints>
-         <RowConstraints />
          <RowConstraints />
          <RowConstraints />
          <RowConstraints />
