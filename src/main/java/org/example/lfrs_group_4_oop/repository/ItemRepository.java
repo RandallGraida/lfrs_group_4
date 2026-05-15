@@ -16,5 +16,11 @@ public interface ItemRepository extends BaseRepository<Item> {
     List<Item> searchByDescription(String keyword);
     
     List<Item> findByStatus(String status);
+    
+    /**
+     * Searches for items using combined optional filters.
+     */
+    List<Item> searchWithFilters(String keyword, String status, Integer categoryId, Integer year, Integer month, Integer reporterId);
+    
     void updateStatus(Integer id, String status);
 }

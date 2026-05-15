@@ -17,44 +17,56 @@ public class ReportService {
         this.itemRepository = itemRepository;
     }
 
-    /**
-     * @return Total number of items reported in the system.
-     */
+    private List<Item> getItems(Integer reporterId) {
+        if (reporterId == null) {
+            return itemRepository.findAll();
+        } else {
+            return itemRepository.searchWithFilters(null, null, null, null, null, reporterId);
+        }
+    }
+
     public long getTotalReports() {
-        return itemRepository.findAll().size();
+        return getTotalReports(null);
     }
 
-    /**
-     * @return Count of items currently marked as 'Lost'.
-     */
+    public long getTotalReports(Integer reporterId) {
+        return getItems(reporterId).size();
+    }
+
     public long getLostItemsCount() {
-        return countByStatus(ItemModel.STATUS_LOST);
+        return getLostItemsCount(null);
     }
 
-    /**
-     * @return Count of items currently marked as 'Found'.
-     */
+    public long getLostItemsCount(Integer reporterId) {
+        return countByStatus(ItemModel.STATUS_LOST, reporterId);
+    }
+
     public long getFoundItemsCount() {
-        return countByStatus(ItemModel.STATUS_FOUND);
+        return getFoundItemsCount(null);
     }
 
-    /**
-     * @return Count of items that have been 'Claimed'.
-     */
+    public long getFoundItemsCount(Integer reporterId) {
+        return countByStatus(ItemModel.STATUS_FOUND, reporterId);
+    }
+
     public long getClaimedItemsCount() {
-        return countByStatus(ItemModel.STATUS_CLAIMED);
+        return getClaimedItemsCount(null);
     }
 
-    /**
-     * @return Count of found items that remain unclaimed.
-     * In this system, 'Found' items are those that have not yet been 'Claimed'.
-     */
+    public long getClaimedItemsCount(Integer reporterId) {
+        return countByStatus(ItemModel.STATUS_CLAIMED, reporterId);
+    }
+
     public long getUnclaimedItemsCount() {
-        return getFoundItemsCount();
+        return getUnclaimedItemsCount(null);
     }
 
-    private long countByStatus(String status) {
-        return itemRepository.findAll().stream()
+    public long getUnclaimedItemsCount(Integer reporterId) {
+        return getFoundItemsCount(reporterId);
+    }
+
+    private long countByStatus(String status, Integer reporterId) {
+        return getItems(reporterId).stream()
                 .filter(item -> status.equalsIgnoreCase(item.getStatus()))
                 .count();
     }

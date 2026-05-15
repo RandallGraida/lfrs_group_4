@@ -10,12 +10,26 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * SQLite implementation of the ItemRepository.
+ * Data Access Object (DAO) implementation for the {@link ItemRepository}.
+ * This class provides SQLite-specific database operations for {@link Item} entities.
+ * It handles the creation, retrieval, updating, and deletion of lost and found items,
+ * along with robust mapping between JDBC {@link ResultSet} and Java objects.
+ *
+ * Thread Safety: The methods use local {@link Connection} objects retrieved via the 
+ * {@link BaseDao#getConnection()} method, making individual method invocations thread-safe.
  */
 public class ItemDao extends BaseDao implements ItemRepository {
 
     private static final DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
+    /**
+     * Persists a new {@link Item} to the database.
+     * If the insertion is successful, the auto-generated database ID is retrieved 
+     * and populated back into the provided {@link Item} object.
+     *
+     * @param item the {@link Item} entity to save; must not be null.
+     * @throws DatabaseException if a database access error occurs or the SQL execution fails.
+     */
     @Override
     public void save(Item item) {
         String sql = "INSERT INTO items (title, description, image_path, date_reported, status, location, category_id, reporter_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
@@ -32,6 +46,7 @@ public class ItemDao extends BaseDao implements ItemRepository {
             pstmt.setObject(8, item.getReporterId());
             pstmt.executeUpdate();
 
+            // Retrieve and assign the auto-generated primary key
             try (ResultSet generatedKeys = pstmt.getGeneratedKeys()) {
                 if (generatedKeys.next()) {
                     item.setId(generatedKeys.getInt(1));
@@ -42,6 +57,14 @@ public class ItemDao extends BaseDao implements ItemRepository {
         }
     }
 
+    /**
+     * Updates an existing {@link Item} record in the database.
+     * The item is identified by its primary key {@code id}. All fields (except the ID) 
+     * will be overwritten with the values present in the provided object.
+     *
+     * @param item the {@link Item} entity containing updated values; must have a valid ID.
+     * @throws DatabaseException if a database access error occurs during the update.
+     */
     @Override
     public void update(Item item) {
         String sql = "UPDATE items SET title = ?, description = ?, image_path = ?, date_reported = ?, status = ?, location = ?, category_id = ?, reporter_id = ? WHERE id = ?";
@@ -63,7 +86,14 @@ public class ItemDao extends BaseDao implements ItemRepository {
         }
     }
 
-    // This code is for testing purposes only as it will not be implemented in the production.
+    /**
+     * Deletes an {@link Item} from the database by its ID.
+     * This code is primarily for testing purposes as hard deletion
+     * is generally avoided in production environments in favor of soft deletion.
+     *
+     * @param id the unique identifier of the item to delete.
+     * @throws DatabaseException if an error occurs while executing the delete query.
+     */
     @Override
     public void delete(Integer id) {
         String sql = "DELETE FROM items WHERE id = ?";
@@ -76,6 +106,13 @@ public class ItemDao extends BaseDao implements ItemRepository {
         }
     }
 
+    /**
+     * Retrieves an {@link Item} by its unique identifier.
+     *
+     * @param id the primary key of the item to find.
+     * @return the {@link Item} if found, or {@code null} if no record matches the given ID.
+     * @throws DatabaseException if a data access error occurs during the lookup.
+     */
     @Override
     public Item findById(Integer id) {
         String sql = "SELECT id, title, description, image_path, date_reported, status, location, category_id, reporter_id FROM items WHERE id = ?";
@@ -94,6 +131,12 @@ public class ItemDao extends BaseDao implements ItemRepository {
         return null;
     }
 
+    /**
+     * Retrieves all recorded items from the database.
+     *
+     * @return a list of all {@link Item} objects. Returns an empty list if the table is empty.
+     * @throws DatabaseException if an error occurs while reading the records.
+     */
     @Override
     public List<Item> findAll() {
         List<Item> items = new ArrayList<>();
@@ -111,6 +154,15 @@ public class ItemDao extends BaseDao implements ItemRepository {
         return items;
     }
 
+    /**
+     * Searches for items whose description partially matches the provided keyword.
+     * The search is case-insensitive (dependent on SQLite's LIKE behavior) and 
+     * surrounds the keyword with SQL wildcards ({@code %keyword%}).
+     *
+     * @param keyword the substring to search for within the item descriptions.
+     * @return a list of matching {@link Item} records.
+     * @throws DatabaseException if a database access error occurs during the search.
+     */
     @Override
     public List<Item> searchByDescription(String keyword) {
         List<Item> items = new ArrayList<>();
@@ -130,6 +182,13 @@ public class ItemDao extends BaseDao implements ItemRepository {
         return items;
     }
 
+    /**
+     * Retrieves items filtered strictly by their current status (e.g., "Lost", "Found", "Claimed").
+     *
+     * @param status the exact status string to match.
+     * @return a list of {@link Item} objects that match the specified status.
+     * @throws DatabaseException if an error occurs executing the query.
+     */
     @Override
     public List<Item> findByStatus(String status) {
         List<Item> items = new ArrayList<>();
@@ -149,6 +208,81 @@ public class ItemDao extends BaseDao implements ItemRepository {
         return items;
     }
 
+    /**
+     * Executes a dynamic multi-parameter search against the items table.
+     * This method dynamically constructs an SQL query based on the presence of the provided parameters.
+     * Parameters that are {@code null} or empty (in the case of Strings) are ignored, effectively applying
+     * an unconstrained filter for that specific dimension.
+     *
+     * @param keyword    a substring search parameter for the description field.
+     * @param status     an exact match parameter for the status field. "All" or blank values are ignored.
+     * @param categoryId an exact match parameter for the associated category ID.
+     * @param year       a year filter to match against the item's reported date.
+     * @param month      a month filter (1-12) to match against the item's reported date.
+     * @param reporterId an exact match parameter to limit results to a specific user's reports.
+     * @return a filtered list of {@link Item} objects meeting all provided criteria.
+     * @throws DatabaseException if a database access error occurs during dynamic query construction or execution.
+     */
+    @Override
+    public List<Item> searchWithFilters(String keyword, String status, Integer categoryId, Integer year, Integer month, Integer reporterId) {
+        List<Item> items = new ArrayList<>();
+        StringBuilder sql = new StringBuilder("SELECT id, title, description, image_path, date_reported, status, location, category_id, reporter_id FROM items WHERE 1=1");
+        List<Object> params = new ArrayList<>();
+
+        // Append optional filters dynamically
+        if (keyword != null && !keyword.isBlank()) {
+            sql.append(" AND description LIKE ?");
+            params.add("%" + keyword + "%");
+        }
+        if (status != null && !status.equals("All") && !status.isBlank()) {
+            sql.append(" AND status = ?");
+            params.add(status);
+        }
+        if (categoryId != null) {
+            sql.append(" AND category_id = ?");
+            params.add(categoryId);
+        }
+        if (year != null) {
+            sql.append(" AND strftime('%Y', date_reported) = ?");
+            params.add(String.valueOf(year));
+        }
+        if (month != null) {
+            sql.append(" AND strftime('%m', date_reported) = ?");
+            params.add(String.format("%02d", month));
+        }
+        if (reporterId != null) {
+            sql.append(" AND reporter_id = ?");
+            params.add(reporterId);
+        }
+
+        try (Connection conn = getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql.toString())) {
+            
+            // Bind accumulated parameters to the prepared statement
+            for (int i = 0; i < params.size(); i++) {
+                pstmt.setObject(i + 1, params.get(i));
+            }
+
+            try (ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) {
+                    items.add(mapResultSetToItem(rs));
+                }
+            }
+        } catch (SQLException e) {
+            throw new DatabaseException("Error searching items with filters: " + e.getMessage(), e);
+        }
+        return items;
+    }
+
+    /**
+     * Updates only the status field of a specific item.
+     * This is a lightweight, targeted update operation used primarily by administrators 
+     * during the claim workflow or when a lost item is found.
+     *
+     * @param id     the primary key of the item to update.
+     * @param status the new status to apply (e.g., "Claimed").
+     * @throws DatabaseException if an error occurs executing the update query.
+     */
     @Override
     public void updateStatus(Integer id, String status) {
         String sql = "UPDATE items SET status = ? WHERE id = ?";
@@ -162,19 +296,32 @@ public class ItemDao extends BaseDao implements ItemRepository {
         }
     }
 
+    /**
+     * Helper method to map the current row of a {@link ResultSet} to an {@link Item} entity.
+     * This method encapsulates the column-to-field mapping logic and properly handles
+     * nullable foreign key primitives (like category_id and reporter_id) to avoid 
+     * unintentional assignment of '0' when the database field is actually NULL.
+     *
+     * @param rs the {@link ResultSet} pointing to the current row.
+     * @return a fully populated {@link Item} instance.
+     * @throws SQLException if a column label is not valid or a database access error occurs.
+     */
     private Item mapResultSetToItem(ResultSet rs) throws SQLException {
         Item item = new Item();
         item.setId(rs.getInt("id"));
         item.setTitle(rs.getString("title"));
         item.setDescription(rs.getString("description"));
         item.setImagePath(rs.getString("image_path"));
+        
         String dateStr = rs.getString("date_reported");
         if (dateStr != null) {
             item.setDateReported(LocalDateTime.parse(dateStr, formatter));
         }
+        
         item.setStatus(rs.getString("status"));
         item.setLocation(rs.getString("location"));
 
+        // Handle primitive wrappers for potentially null foreign keys
         int categoryId = rs.getInt("category_id");
         if (!rs.wasNull()) {
             item.setCategoryId(categoryId);
@@ -184,7 +331,7 @@ public class ItemDao extends BaseDao implements ItemRepository {
         if (!rs.wasNull()) {
             item.setReporterId(reporterId);
         }
-        
+
         return item;
     }
 }
