@@ -276,11 +276,6 @@ public class DashboardController {
     }
 
     @FXML
-    public void onViewItemsClick() {
-        refreshMetrics();
-    }
-
-    @FXML
     protected void onLogoutClick() {
         SceneManager.showLogin();
     }
