@@ -8,5 +8,4 @@ import java.util.List;
  */
 public interface ClaimRepository extends BaseRepository<Claim> {
     List<Claim> findByItemId(Integer itemId);
-    List<Claim> findByClaimantId(Integer claimantId);
 }

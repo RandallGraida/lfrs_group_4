@@ -46,12 +46,14 @@ public class UserDaoTest {
         user.setStudentNo("2023-001");
         user.setProgram("BSCS");
         user.setSection("CS3A");
+        user.setAvatarPath("/path/to/old_avatar.png");
         userDao.save(user);
 
         user.setName("New Name");
         user.setStudentNo("2024-999");
         user.setProgram("BSIT");
         user.setSection("IT1B");
+        user.setAvatarPath("/path/to/new_avatar.png");
         userDao.update(user);
 
         User updated = userDao.findById(user.getId());
@@ -59,6 +61,7 @@ public class UserDaoTest {
         assertEquals("2024-999", updated.getStudentNo());
         assertEquals("BSIT", updated.getProgram());
         assertEquals("IT1B", updated.getSection());
+        assertEquals("/path/to/new_avatar.png", updated.getAvatarPath());
     }
 
     @Test

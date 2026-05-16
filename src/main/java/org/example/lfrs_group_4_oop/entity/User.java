@@ -11,6 +11,7 @@ public class User extends BaseEntity {
     private String studentNo;
     private String program;
     private String section;
+    private String avatarPath;
 
     public User() {
     }
@@ -21,17 +22,6 @@ public class User extends BaseEntity {
         this.email = email;
         this.password = password;
         this.role = role;
-    }
-
-    public User(Integer id, String name, String email, String password, String role, String studentNo, String program, String section) {
-        this.id = id;
-        this.name = name;
-        this.email = email;
-        this.password = password;
-        this.role = role;
-        this.studentNo = studentNo;
-        this.program = program;
-        this.section = section;
     }
 
     public String getName() {
@@ -90,6 +80,14 @@ public class User extends BaseEntity {
         this.section = section;
     }
 
+    public String getAvatarPath() {
+        return avatarPath;
+    }
+
+    public void setAvatarPath(String avatarPath) {
+        this.avatarPath = avatarPath;
+    }
+
     @Override
     public String toString() {
         return "User{" +
@@ -101,6 +99,7 @@ public class User extends BaseEntity {
                 ", studentNo='" + studentNo + '\'' +
                 ", program='" + program + '\'' +
                 ", section='" + section + '\'' +
+                ", avatarPath='" + avatarPath + '\'' +
                 '}';
     }
 }

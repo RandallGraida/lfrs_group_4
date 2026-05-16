@@ -65,7 +65,8 @@ CREATE TABLE IF NOT EXISTS users (
     role TEXT DEFAULT 'Standard User',
     student_no TEXT,
     program TEXT,
-    section TEXT
+    section TEXT,
+    avatar_path TEXT
 );
 
 CREATE TABLE IF NOT EXISTS categories (

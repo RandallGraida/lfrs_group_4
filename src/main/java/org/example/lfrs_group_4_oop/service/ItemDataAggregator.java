@@ -13,16 +13,7 @@ import java.util.stream.Collectors;
 /**
  * Ensuring that the UI layer receives descriptive names instead of raw IDs.
  */
-public class ItemDataAggregator {
-
-    private final CategoryRepository categoryRepository;
-
-    /**
-     * @param categoryRepository Repository to fetch category details.
-     */
-    public ItemDataAggregator(CategoryRepository categoryRepository) {
-        this.categoryRepository = categoryRepository;
-    }
+public record ItemDataAggregator(CategoryRepository categoryRepository) {
 
     /**
      * @param item The item entity to convert.
@@ -39,16 +30,16 @@ public class ItemDataAggregator {
             }
         }
 
-        return new ItemDisplayDto(
-                item.getId(),
-                item.getTitle(),
-                item.getDescription(),
-                item.getImagePath(),
-                categoryName,
-                item.getStatus(),
-                item.getLocation(),
-                item.getDateReported()
-        );
+        return new ItemDisplayDto.Builder()
+                .id(item.getId())
+                .title(item.getTitle())
+                .description(item.getDescription())
+                .imagePath(item.getImagePath())
+                .categoryName(categoryName)
+                .status(item.getStatus())
+                .location(item.getLocation())
+                .rawDate(item.getDateReported())
+                .build();
     }
 
     /**
@@ -65,16 +56,16 @@ public class ItemDataAggregator {
         return items.stream()
                 .map(item -> {
                     String categoryName = categoryMap.getOrDefault(item.getCategoryId(), "Uncategorized");
-                    return new ItemDisplayDto(
-                            item.getId(),
-                            item.getTitle(),
-                            item.getDescription(),
-                            item.getImagePath(),
-                            categoryName,
-                            item.getStatus(),
-                            item.getLocation(),
-                            item.getDateReported()
-                    );
+                    return new ItemDisplayDto.Builder()
+                            .id(item.getId())
+                            .title(item.getTitle())
+                            .description(item.getDescription())
+                            .imagePath(item.getImagePath())
+                            .categoryName(categoryName)
+                            .status(item.getStatus())
+                            .location(item.getLocation())
+                            .rawDate(item.getDateReported())
+                            .build();
                 })
                 .toList();
     }

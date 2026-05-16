@@ -31,10 +31,23 @@ public class ItemDaoTest {
         }
     }
 
+    private Item createItem(String title, String desc, String img, LocalDateTime date, String status, String loc, Integer catId, Integer repId) {
+        Item item = new Item();
+        item.setTitle(title);
+        item.setDescription(desc);
+        item.setImagePath(img);
+        item.setDateReported(date);
+        item.setStatus(status);
+        item.setLocation(loc);
+        item.setCategoryId(catId);
+        item.setReporterId(repId);
+        return item;
+    }
+
     @Test
     public void testSaveAndFindById() {
         LocalDateTime now = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS);
-        Item item = new Item("Title", "Lost Wallet", "path/to/img", now, "Found", "Library", null, null);
+        Item item = createItem("Title", "Lost Wallet", "path/to/img", now, "Found", "Library", null, null);
         itemDao.save(item);
         assertNotNull(item.getId());
 
@@ -47,8 +60,8 @@ public class ItemDaoTest {
 
     @Test
     public void testSearchByDescription() {
-        itemDao.save(new Item("Title", "Blue iPhone", null, LocalDateTime.now(), "Lost", "Cafe", null, null));
-        itemDao.save(new Item("Title", "Red Umbrella", null, LocalDateTime.now(), "Found", "Park", null, null));
+        itemDao.save(createItem("Title", "Blue iPhone", null, LocalDateTime.now(), "Lost", "Cafe", null, null));
+        itemDao.save(createItem("Title", "Red Umbrella", null, LocalDateTime.now(), "Found", "Park", null, null));
 
         List<Item> results = itemDao.searchByDescription("iPhone");
         assertEquals(1, results.size());
@@ -57,8 +70,8 @@ public class ItemDaoTest {
 
     @Test
     public void testFindByStatus() {
-        itemDao.save(new Item("Title1", "Item 1", null, LocalDateTime.now(), "Lost", "Loc 1", null, null));
-        itemDao.save(new Item("Title2", "Item 2", null, LocalDateTime.now(), "Found", "Loc 2", null, null));
+        itemDao.save(createItem("Title1", "Item 1", null, LocalDateTime.now(), "Lost", "Loc 1", null, null));
+        itemDao.save(createItem("Title2", "Item 2", null, LocalDateTime.now(), "Found", "Loc 2", null, null));
 
         List<Item> lostItems = itemDao.findByStatus("Lost");
         assertEquals(1, lostItems.size());
@@ -66,7 +79,7 @@ public class ItemDaoTest {
 
     @Test
     public void testUpdateStatus() {
-        Item item = new Item("Title", "Generic Item", null, LocalDateTime.now(), "Found", "Loc", null, null);
+        Item item = createItem("Title", "Generic Item", null, LocalDateTime.now(), "Found", "Loc", null, null);
         itemDao.save(item);
 
         itemDao.updateStatus(item.getId(), "Claimed");

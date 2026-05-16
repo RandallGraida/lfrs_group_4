@@ -2,12 +2,18 @@ package org.example.lfrs_group_4_oop.controller;
 
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.HBox;
+import javafx.stage.FileChooser;
 import org.example.lfrs_group_4_oop.model.UserModel;
 
 import javafx.scene.paint.Color;
 import org.example.lfrs_group_4_oop.SceneManager;
 import org.example.lfrs_group_4_oop.entity.User;
 import org.example.lfrs_group_4_oop.exception.ValidationException;
+
+import java.io.File;
 
 /**
  * Orchestrates user account management and profile updates.
@@ -24,10 +30,24 @@ public class UserController {
     private TextField sectionField;
     @FXML
     private TextField emailField;
-
-    /** Selection for the user's system role (e.g., Administrator, Standard User). */
     @FXML
-    private ComboBox<String> roleComboBox;
+    private Label roleLabel;
+    @FXML
+    private Label userNameHeader;
+    @FXML
+    private ImageView avatarImageView;
+    @FXML
+    private Button editProfileButton;
+    @FXML
+    private HBox editActionsBox;
+
+    // Security Tab Fields
+    @FXML
+    private PasswordField currentPasswordField;
+    @FXML
+    private PasswordField newPasswordField;
+    @FXML
+    private PasswordField confirmPasswordField;
 
     /** Feedback label for status messages. */
     @FXML
@@ -36,21 +56,11 @@ public class UserController {
     private UserModel userModel;
     private User currentUser;
 
-    /**
-     * Prepares the UI controls for interaction.
-     * Populates the role selection dropdown with valid system roles.
-     */
-    @FXML
-    public void initialize() {
-        if (roleComboBox != null) {
-            roleComboBox.getItems().addAll(UserModel.ROLE_ADMIN, UserModel.ROLE_USER);
-        }
-    }
-
     public void setDependencies(UserModel userModel, User currentUser) {
         this.userModel = userModel;
         this.currentUser = currentUser;
         populateFields();
+        setEditMode(false);
     }
 
     private void populateFields() {
@@ -60,7 +70,60 @@ public class UserController {
             if (programField != null) programField.setText(currentUser.getProgram());
             if (sectionField != null) sectionField.setText(currentUser.getSection());
             if (emailField != null) emailField.setText(currentUser.getEmail());
+            
+            if (roleLabel != null) roleLabel.setText(currentUser.getRole());
+            if (userNameHeader != null) userNameHeader.setText(currentUser.getName());
+            
+            loadAvatar();
         }
+    }
+
+    private void loadAvatar() {
+        if (avatarImageView != null) {
+            if (currentUser.getAvatarPath() != null && !currentUser.getAvatarPath().isEmpty()) {
+                File file = new File(currentUser.getAvatarPath());
+                if (file.exists()) {
+                    avatarImageView.setImage(new Image(file.toURI().toString()));
+                    return;
+                }
+            }
+            // Reset to placeholder if no path or file not found
+            java.io.InputStream resource = getClass().getResourceAsStream("/org/example/lfrs_group_4_oop/images/placeholder-avatar.png");
+            if (resource != null) {
+                avatarImageView.setImage(new Image(resource));
+            } else {
+                avatarImageView.setImage(null);
+            }
+        }
+    }
+
+    private void setEditMode(boolean isEditing) {
+        if (nameField != null) nameField.setEditable(isEditing);
+        if (studentNoField != null) studentNoField.setEditable(isEditing);
+        if (programField != null) programField.setEditable(isEditing);
+        if (sectionField != null) sectionField.setEditable(isEditing);
+        if (emailField != null) emailField.setEditable(isEditing);
+
+        if (editProfileButton != null) {
+            editProfileButton.setVisible(!isEditing);
+            editProfileButton.setManaged(!isEditing);
+        }
+        if (editActionsBox != null) {
+            editActionsBox.setVisible(isEditing);
+            editActionsBox.setManaged(isEditing);
+        }
+    }
+
+    @FXML
+    public void onEditClick() {
+        setEditMode(true);
+    }
+
+    @FXML
+    public void onCancelClick() {
+        populateFields();
+        setEditMode(false);
+        showStatus("", false);
     }
 
     @FXML
@@ -74,13 +137,80 @@ public class UserController {
 
             userModel.updateProfile(currentUser);
             
-            // Per instruction: "do not implement the session management" update here.
-            // We skip SceneManager.setCurrentUser(currentUser);
-            showStatus("Profile updated successfully! (Database only)", false);
+            setEditMode(false);
+            userNameHeader.setText(currentUser.getName());
+            showStatus("Profile updated successfully!", false);
         } catch (ValidationException e) {
             showStatus(e.getMessage(), true);
         } catch (Exception e) {
             showStatus("An unexpected error occurred: " + e.getMessage(), true);
+        }
+    }
+
+    @FXML
+    public void onAvatarClick(javafx.scene.input.MouseEvent event) {
+        ContextMenu contextMenu = new ContextMenu();
+        
+        MenuItem uploadItem = new MenuItem("Upload Picture");
+        uploadItem.setOnAction(_ -> handleUploadPicture());
+        
+        MenuItem deleteItem = new MenuItem("Delete Picture");
+        deleteItem.setOnAction(_ -> handleDeletePicture());
+        
+        contextMenu.getItems().addAll(uploadItem, deleteItem);
+        contextMenu.show(avatarImageView, event.getScreenX(), event.getScreenY());
+    }
+
+    private void handleUploadPicture() {
+        FileChooser fileChooser = new FileChooser();
+        fileChooser.setTitle("Select Profile Picture");
+        fileChooser.getExtensionFilters().addAll(
+            new FileChooser.ExtensionFilter("Image Files", "*.png", "*.jpg", "*.jpeg")
+        );
+        
+        File selectedFile = fileChooser.showOpenDialog(avatarImageView.getScene().getWindow());
+        if (selectedFile != null) {
+            try {
+                currentUser.setAvatarPath(selectedFile.getAbsolutePath());
+                userModel.updateProfile(currentUser);
+                loadAvatar();
+                showStatus("Avatar updated successfully!", false);
+            } catch (Exception e) {
+                showStatus("Error updating avatar: " + e.getMessage(), true);
+            }
+        }
+    }
+
+    private void handleDeletePicture() {
+        try {
+            currentUser.setAvatarPath(null);
+            userModel.updateProfile(currentUser);
+            loadAvatar();
+            showStatus("Avatar deleted.", false);
+        } catch (Exception e) {
+            showStatus("Error deleting avatar: " + e.getMessage(), true);
+        }
+    }
+
+    @FXML
+    public void onUpdatePasswordClick() {
+        try {
+            userModel.updatePassword(
+                currentUser,
+                currentPasswordField.getText(),
+                newPasswordField.getText(),
+                confirmPasswordField.getText()
+            );
+            
+            currentPasswordField.clear();
+            newPasswordField.clear();
+            confirmPasswordField.clear();
+            
+            showStatus("Password updated successfully!", false);
+        } catch (ValidationException e) {
+            showStatus(e.getMessage(), true);
+        } catch (Exception e) {
+            showStatus("Password update error: " + e.getMessage(), true);
         }
     }
 

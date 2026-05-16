@@ -125,4 +125,27 @@ public class UserModelTest {
         assertDoesNotThrow(() -> userModel.updateProfile(user));
         verify(userRepository).update(user);
     }
+
+    /**
+     * Verifies password update logic including current password verification and complexity rules.
+     */
+    @Test
+    public void testUpdatePassword() {
+        User user = new User();
+        user.setPassword("oldPassword123");
+
+        // Wrong current password
+        assertThrows(ValidationException.class, () -> userModel.updatePassword(user, "wrong", "newPass123", "newPass123"));
+
+        // Invalid new password (too short)
+        assertThrows(ValidationException.class, () -> userModel.updatePassword(user, "oldPassword123", "short", "short"));
+
+        // Password mismatch
+        assertThrows(ValidationException.class, () -> userModel.updatePassword(user, "oldPassword123", "newPass123", "mismatch"));
+
+        // Success
+        assertDoesNotThrow(() -> userModel.updatePassword(user, "oldPassword123", "newPass123", "newPass123"));
+        assertEquals("newPass123", user.getPassword());
+        verify(userRepository).update(user);
+    }
 }

@@ -2,6 +2,7 @@
 
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.*?>
+<?import javafx.scene.image.*?>
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.text.Font?>
 
@@ -17,51 +18,108 @@
         <Button onAction="#onProfileClick" text="Profile" />
     </HBox>
 
-    <Label text="User Profile">
-        <font>
-            <Font name="System Bold" size="24.0" />
-        </font>
-    </Label>
+    <HBox alignment="CENTER_LEFT" spacing="20.0">
+        <VBox alignment="CENTER" spacing="10.0">
+            <StackPane onMouseClicked="#onAvatarClick" style="-fx-cursor: hand;">
+                <ImageView fx:id="avatarImageView" fitHeight="120.0" fitWidth="120.0" pickOnBounds="true" preserveRatio="true" style="-fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.2), 10, 0, 0, 0);" />
+            </StackPane>
+        </VBox>
+        <VBox spacing="5.0">
+            <Label fx:id="roleLabel" style="-fx-background-color: #e3f2fd; -fx-text-fill: #1976d2; -fx-padding: 5 10; -fx-background-radius: 15;" text="Standard User">
+                <font>
+                    <Font name="System Bold" size="12.0" />
+                </font>
+            </Label>
+            <Label fx:id="userNameHeader" text="User Name">
+                <font>
+                    <Font name="System Bold" size="24.0" />
+                </font>
+            </Label>
+        </VBox>
+    </HBox>
 
     <Separator />
 
-    <GridPane hgap="15.0" vgap="15.0">
-        <columnConstraints>
-            <ColumnConstraints hgrow="NEVER" minWidth="100.0" />
-            <ColumnConstraints hgrow="SOMETIMES" minWidth="200.0" />
-        </columnConstraints>
+    <TabPane tabClosingPolicy="UNAVAILABLE" VBox.vgrow="SOMETIMES">
+        <Tab text="Personal Information">
+            <VBox spacing="20.0" style="-fx-padding: 20;">
+                <GridPane hgap="15.0" vgap="15.0">
+                    <columnConstraints>
+                        <ColumnConstraints hgrow="NEVER" minWidth="120.0" />
+                        <ColumnConstraints hgrow="SOMETIMES" minWidth="200.0" />
+                    </columnConstraints>
 
-        <Label text="Name:" GridPane.rowIndex="0" />
-        <TextField fx:id="nameField" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+                    <Label text="Name:" GridPane.rowIndex="0" />
+                    <TextField fx:id="nameField" editable="false" GridPane.columnIndex="1" GridPane.rowIndex="0" />
 
-        <Label text="Student Number:" GridPane.rowIndex="1" />
-        <TextField fx:id="studentNoField" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                    <Label text="Student Number:" GridPane.rowIndex="1" />
+                    <TextField fx:id="studentNoField" editable="false" GridPane.columnIndex="1" GridPane.rowIndex="1" />
 
-        <Label text="Program:" GridPane.rowIndex="2" />
-        <TextField fx:id="programField" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+                    <Label text="Program:" GridPane.rowIndex="2" />
+                    <TextField fx:id="programField" editable="false" GridPane.columnIndex="1" GridPane.rowIndex="2" />
 
-        <Label text="Section:" GridPane.rowIndex="3" />
-        <TextField fx:id="sectionField" GridPane.columnIndex="1" GridPane.rowIndex="3" />
+                    <Label text="Section:" GridPane.rowIndex="3" />
+                    <TextField fx:id="sectionField" editable="false" GridPane.columnIndex="1" GridPane.rowIndex="3" />
 
-        <Label text="Email:" GridPane.rowIndex="4" />
-        <TextField fx:id="emailField" GridPane.columnIndex="1" GridPane.rowIndex="4" />
-      <rowConstraints>
-         <RowConstraints />
-         <RowConstraints />
-         <RowConstraints />
-         <RowConstraints />
-         <RowConstraints />
-      </rowConstraints>
-    </GridPane>
+                    <Label text="Email:" GridPane.rowIndex="4" />
+                    <TextField fx:id="emailField" editable="false" GridPane.columnIndex="1" GridPane.rowIndex="4" />
+                </GridPane>
 
-    <HBox spacing="15.0">
-        <Button onAction="#onSaveClick" prefWidth="120.0" style="-fx-background-color: #4CAF50; -fx-text-fill: white;" text="Save Changes">
-            <font>
-                <Font name="System Bold" size="13.0" />
-            </font></Button>
-        <Button onAction="#onDashboardClick" prefWidth="100.0" text="Back" />
-    </HBox>
+                <HBox spacing="15.0">
+                    <Button fx:id="editProfileButton" onAction="#onEditClick" prefWidth="120.0" style="-fx-background-color: #2196F3; -fx-text-fill: white;" text="Edit Profile">
+                        <font>
+                            <Font name="System Bold" size="13.0" />
+                        </font>
+                    </Button>
+                    <HBox fx:id="editActionsBox" spacing="15.0" visible="false" managed="false">
+                        <Button onAction="#onSaveClick" prefWidth="120.0" style="-fx-background-color: #4CAF50; -fx-text-fill: white;" text="Save Changes">
+                            <font>
+                                <Font name="System Bold" size="13.0" />
+                            </font>
+                        </Button>
+                        <Button onAction="#onCancelClick" prefWidth="100.0" style="-fx-background-color: #f44336; -fx-text-fill: white;" text="Cancel" />
+                    </HBox>
+                </HBox>
+            </VBox>
+        </Tab>
+        <Tab text="Security">
+            <VBox spacing="20.0" style="-fx-padding: 20;">
+                <Label text="Change Password">
+                    <font>
+                        <Font name="System Bold" size="18.0" />
+                    </font>
+                </Label>
+                <GridPane hgap="15.0" vgap="15.0">
+                    <columnConstraints>
+                        <ColumnConstraints hgrow="NEVER" minWidth="150.0" />
+                        <ColumnConstraints hgrow="SOMETIMES" minWidth="200.0" />
+                    </columnConstraints>
+
+                    <Label text="Current Password:" GridPane.rowIndex="0" />
+                    <PasswordField fx:id="currentPasswordField" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+
+                    <Label text="New Password:" GridPane.rowIndex="1" />
+                    <PasswordField fx:id="newPasswordField" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+
+                    <Label text="Confirm New Password:" GridPane.rowIndex="2" />
+                    <PasswordField fx:id="confirmPasswordField" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+                </GridPane>
+                <Button onAction="#onUpdatePasswordClick" prefWidth="150.0" style="-fx-background-color: #4CAF50; -fx-text-fill: white;" text="Update Password">
+                    <font>
+                        <Font name="System Bold" size="13.0" />
+                    </font>
+                </Button>
+            </VBox>
+        </Tab>
+    </TabPane>
 
     <Label fx:id="statusLabel" wrapText="true" />
+
+    <Region VBox.vgrow="ALWAYS" />
+    
+    <HBox alignment="CENTER_LEFT" spacing="15.0">
+        <Button onAction="#onDashboardClick" prefWidth="100.0" text="Back to Dashboard" />
+    </HBox>
+
 
 </VBox>

@@ -17,12 +17,15 @@ import org.example.lfrs_group_4_oop.service.ReportService;
 
 import java.time.Year;
 import java.util.List;
+import java.util.logging.Logger;
 
 /**
  * Controller for the main application dashboard.
  * Provides role-based views for Administrators and Standard Users.
  */
 public class DashboardController {
+
+    private static final Logger LOGGER = Logger.getLogger(DashboardController.class.getName());
 
     @FXML
     private Label welcomeLabel;
@@ -264,7 +267,7 @@ public class DashboardController {
     @FXML
     public void onReportClick() {
         try {
-            System.out.println("Debug: Report button clicked in DashboardController");
+            LOGGER.info("Debug: Report button clicked in DashboardController");
             SceneManager.showReport();
         } catch (Exception e) {
             javafx.scene.control.Alert alert = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.ERROR);

@@ -33,6 +33,8 @@ public class UserControllerTest {
     private TextField programField;
     private TextField sectionField;
     private TextField emailField;
+    private Label roleLabel;
+    private Label userNameHeader;
     private Label statusLabel;
 
     @BeforeAll
@@ -55,6 +57,8 @@ public class UserControllerTest {
         programField = new TextField();
         sectionField = new TextField();
         emailField = new TextField();
+        roleLabel = new Label();
+        userNameHeader = new Label();
         statusLabel = new Label();
 
         // Inject fields via reflection since they are @FXML private
@@ -63,6 +67,8 @@ public class UserControllerTest {
         injectField("programField", programField);
         injectField("sectionField", sectionField);
         injectField("emailField", emailField);
+        injectField("roleLabel", roleLabel);
+        injectField("userNameHeader", userNameHeader);
         injectField("statusLabel", statusLabel);
 
         userController.setDependencies(userModel, testUser);
@@ -87,7 +93,7 @@ public class UserControllerTest {
         verify(userModel).updateProfile(testUser);
         assertEquals("New Name", testUser.getName());
         assertEquals("2024-001", testUser.getStudentNo());
-        assertEquals("Profile updated successfully! (Database only)", statusLabel.getText());
+        assertEquals("Profile updated successfully!", statusLabel.getText());
     }
 
     @Test

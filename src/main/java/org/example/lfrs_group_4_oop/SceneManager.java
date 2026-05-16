@@ -23,11 +23,18 @@ import org.example.lfrs_group_4_oop.service.ItemDataAggregator;
 import org.example.lfrs_group_4_oop.service.ReportService;
 
 import java.io.IOException;
+import java.util.logging.Logger;
 
 /**
  * Manages scene switching and dependency injection for the application.
  */
 public class SceneManager {
+
+    private static final Logger LOGGER = Logger.getLogger(SceneManager.class.getName());
+
+    private SceneManager() {
+        // Private constructor to hide the implicit public one
+    }
 
     private static Stage primaryStage;
     private static User currentUser;
@@ -44,6 +51,10 @@ public class SceneManager {
 
     public static User getCurrentUser() {
         return currentUser;
+    }
+
+    public static void setCurrentUser(User user) {
+        currentUser = user;
     }
 
     private static void switchScene(Parent root, String title) {

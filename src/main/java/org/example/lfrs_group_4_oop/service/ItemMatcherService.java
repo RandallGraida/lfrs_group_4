@@ -6,18 +6,11 @@ import org.example.lfrs_group_4_oop.repository.ItemRepository;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * Service for matching lost items with found items based on description and category.
  */
-public class ItemMatcherService {
-
-    private final ItemRepository itemRepository;
-
-    public ItemMatcherService(ItemRepository itemRepository) {
-        this.itemRepository = itemRepository;
-    }
+public record ItemMatcherService(ItemRepository itemRepository) {
 
     /**
      * Finds potential matches for a lost item among the found items.

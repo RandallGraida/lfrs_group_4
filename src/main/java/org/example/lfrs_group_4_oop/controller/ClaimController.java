@@ -73,7 +73,7 @@ public class ClaimController {
 
             claimModel.processClaim(item, claimant, claim);
             statusLabel.setText("Claim processed successfully.");
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             statusLabel.setText("Invalid ID format.");
         } catch (Exception e) {
             statusLabel.setText("Claim error: " + e.getMessage());

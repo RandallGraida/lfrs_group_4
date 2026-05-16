@@ -74,7 +74,7 @@ public class ReportController {
      * fetches the list of available categories from the database, and pre-selects the first option.
      */
     private void initializeForm() {
-        categoryComboBox.setConverter(new javafx.util.StringConverter<Category>() {
+        categoryComboBox.setConverter(new javafx.util.StringConverter<>() {
             @Override
             public String toString(Category category) {
                 return category == null ? "" : category.getCategoryName();

@@ -9,13 +9,7 @@ import java.util.List;
 /**
  * Service for calculating report metrics and overview data.
  */
-public class ReportService {
-
-    private final ItemRepository itemRepository;
-
-    public ReportService(ItemRepository itemRepository) {
-        this.itemRepository = itemRepository;
-    }
+public record ReportService(ItemRepository itemRepository) {
 
     private List<Item> getItems(Integer reporterId) {
         if (reporterId == null) {
