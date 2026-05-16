@@ -14,6 +14,7 @@ import org.example.lfrs_group_4_oop.repository.ItemRepository;
  * This controller serves as the interface for processing claims when a found item
  * is being returned to its rightful owner.
  */
+@SuppressWarnings("unused")
 public class ClaimController {
 
     @FXML

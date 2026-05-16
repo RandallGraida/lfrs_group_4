@@ -49,9 +49,6 @@ public class DashboardController {
     private TableView<ItemDisplayDto> itemTable;
 
     @FXML
-    private TableColumn<ItemDisplayDto, String> titleColumn;
-
-    @FXML
     private TextField searchField;
 
     @FXML
@@ -136,7 +133,7 @@ public class DashboardController {
             List<Category> categories = categoryRepository.findAll();
             // Add a dummy "All Categories" option
             Category allCategory = new Category(null, "All Categories");
-            categories.add(0, allCategory);
+            categories.addFirst(allCategory);
             categoryFilter.setItems(FXCollections.observableArrayList(categories));
             
             categoryFilter.setConverter(new StringConverter<Category>() {
@@ -250,7 +247,7 @@ public class DashboardController {
             List<ItemDisplayDto> dtos = itemDataAggregator.aggregateList(items);
             itemTable.setItems(FXCollections.observableArrayList(dtos));
         } catch (Exception e) {
-            System.err.println("Error performing search: " + e.getMessage());
+            LOGGER.log(java.util.logging.Level.SEVERE, "Error performing search", e);
         }
     }
 
@@ -276,11 +273,6 @@ public class DashboardController {
             alert.setContentText(e.getMessage());
             alert.showAndWait();
         }
-    }
-
-    @FXML
-    public void onViewItemsClick() {
-        refreshMetrics();
     }
 
     @FXML

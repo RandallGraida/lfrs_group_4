@@ -13,6 +13,7 @@ import java.util.List;
  * This controller provides the interface for adding new items, searching existing records,
  * and maintaining the status of reports.
  */
+@SuppressWarnings("unused")
 public class ItemController {
 
     @FXML

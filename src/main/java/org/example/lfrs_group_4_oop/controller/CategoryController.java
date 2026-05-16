@@ -10,6 +10,7 @@ import org.example.lfrs_group_4_oop.repository.CategoryRepository;
  * This controller provides administrative capabilities to define new item categories
  * (e.g., Electronics, Documents) and view the existing catalog.
  */
+@SuppressWarnings("unused")
 public class CategoryController {
 
     @FXML
