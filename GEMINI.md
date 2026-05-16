@@ -2,6 +2,7 @@
 
 ## Foundational Mandate
 - **Documentation Alignment:** The instructions in this file must ALWAYS follow and align with the technical standards, architectural patterns, and development workflows defined in the `docs/` folder (e.g., `BACKEND_DEVELOPER_GUIDE.md`, `FRONTEND_DEVELOPER_GUIDE.md`). The `docs/` folder is the primary source of truth for the project.
+- **Cursor Codex Rules Alignment:** ALWAYS follow and align with the AI-specific instructions, guidelines, and workflows defined in the `cursor-codex-rules/` folder and its files (e.g., `llm-coding-rules/` and `skills/`).
 
 ## Project Overview
 This is a modular JavaFX application developed using Java 24 and Maven. It follows the Java Platform Module System (JPMS).
