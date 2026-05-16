@@ -196,11 +196,9 @@ public class SceneManager {
     }
 
     private static void handleError(String title, Exception e) {
-        System.err.println(title + ": " + e.getMessage());
-        e.printStackTrace();
-        
-        Alert alert = new Alert(Alert.AlertType.ERROR);
-        alert.setTitle("System Error");
+        LOGGER.log(java.util.logging.Level.SEVERE, title + ": " + e.getMessage(), e);
+
+        Alert alert = new Alert(Alert.AlertType.ERROR);        alert.setTitle("System Error");
         alert.setHeaderText(title);
         alert.setContentText(e.getMessage() != null ? e.getMessage() : e.toString());
         alert.showAndWait();
