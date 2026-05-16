@@ -2,7 +2,6 @@ package org.example.lfrs_group_4_oop.dao;
 
 import org.example.lfrs_group_4_oop.entity.User;
 import org.example.lfrs_group_4_oop.exception.DatabaseException;
-import org.example.lfrs_group_4_oop.exception.ValidationException;
 import org.example.lfrs_group_4_oop.repository.UserRepository;
 import java.sql.*;
 import java.util.ArrayList;
@@ -15,7 +14,7 @@ public class UserDao extends BaseDao implements UserRepository {
 
     @Override
     public void save(User user) {
-        String sql = "INSERT INTO users (name, email, password, role, student_no, program, section) VALUES (?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO users (name, email, password, role, student_no, program, section, avatar_path) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             
@@ -26,6 +25,7 @@ public class UserDao extends BaseDao implements UserRepository {
             pstmt.setString(5, user.getStudentNo());
             pstmt.setString(6, user.getProgram());
             pstmt.setString(7, user.getSection());
+            pstmt.setString(8, user.getAvatarPath());
             pstmt.executeUpdate();
 
             try (ResultSet generatedKeys = pstmt.getGeneratedKeys()) {
@@ -40,7 +40,7 @@ public class UserDao extends BaseDao implements UserRepository {
 
     @Override
     public void update(User user) {
-        String sql = "UPDATE users SET name = ?, email = ?, password = ?, role = ?, student_no = ?, program = ?, section = ? WHERE id = ?";
+        String sql = "UPDATE users SET name = ?, email = ?, password = ?, role = ?, student_no = ?, program = ?, section = ?, avatar_path = ? WHERE id = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             
@@ -51,7 +51,8 @@ public class UserDao extends BaseDao implements UserRepository {
             pstmt.setString(5, user.getStudentNo());
             pstmt.setString(6, user.getProgram());
             pstmt.setString(7, user.getSection());
-            pstmt.setInt(8, user.getId());
+            pstmt.setString(8, user.getAvatarPath());
+            pstmt.setInt(9, user.getId());
             pstmt.executeUpdate();
         } catch (SQLException e) {
             throw new DatabaseException("Error updating user: " + e.getMessage(), e);
@@ -73,7 +74,7 @@ public class UserDao extends BaseDao implements UserRepository {
 
     @Override
     public User findById(Integer id) {
-        String sql = "SELECT id, name, email, password, role, student_no, program, section FROM users WHERE id = ?";
+        String sql = "SELECT id, name, email, password, role, student_no, program, section, avatar_path FROM users WHERE id = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             
@@ -92,7 +93,7 @@ public class UserDao extends BaseDao implements UserRepository {
     @Override
     public List<User> findAll() {
         List<User> users = new ArrayList<>();
-        String sql = "SELECT id, name, email, password, role, student_no, program, section FROM users";
+        String sql = "SELECT id, name, email, password, role, student_no, program, section, avatar_path FROM users";
         try (Connection conn = getConnection();
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
@@ -108,7 +109,7 @@ public class UserDao extends BaseDao implements UserRepository {
 
     @Override
     public User findByEmail(String email) {
-        String sql = "SELECT id, name, email, password, role, student_no, program, section FROM users WHERE email = ?";
+        String sql = "SELECT id, name, email, password, role, student_no, program, section, avatar_path FROM users WHERE email = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             
@@ -134,6 +135,7 @@ public class UserDao extends BaseDao implements UserRepository {
         user.setStudentNo(rs.getString("student_no"));
         user.setProgram(rs.getString("program"));
         user.setSection(rs.getString("section"));
+        user.setAvatarPath(rs.getString("avatar_path"));
         return user;
     }
 }

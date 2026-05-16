@@ -15,18 +15,10 @@ public class Item extends BaseEntity {
     private Integer categoryId;
     private Integer reporterId;
 
+    /**
+     * Default constructor for reflection and persistence frameworks.
+     */
     public Item() {
-    }
-
-    public Item(String title, String description, String imagePath, LocalDateTime dateReported, String status, String location, Integer categoryId, Integer reporterId) {
-        this.title = title;
-        this.description = description;
-        this.imagePath = imagePath;
-        this.dateReported = dateReported;
-        this.status = status;
-        this.location = location;
-        this.categoryId = categoryId;
-        this.reporterId = reporterId;
     }
 
     public String getTitle() {
