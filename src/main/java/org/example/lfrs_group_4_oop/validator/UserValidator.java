@@ -29,4 +29,23 @@ public class UserValidator {
             throw new ValidationException("Invalid user role selected.");
         }
     }
+
+    /**
+     * Validates that the new password meets security requirements.
+     * Enforces a minimum length of 8 characters.
+     */
+    public static void validatePasswordStrength(String password) {
+        if (password == null || password.length() < 8) {
+            throw new ValidationException("Password must be at least 8 characters long.");
+        }
+    }
+
+    /**
+     * Ensures that the confirmation password matches the new password.
+     */
+    public static void validatePasswordMatch(String newPass, String confirmPass) {
+        if (newPass == null || !newPass.equals(confirmPass)) {
+            throw new ValidationException("New passwords do not match.");
+        }
+    }
 }

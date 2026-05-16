@@ -58,16 +58,6 @@ public class UserModel extends BaseModel {
     }
 
     /**
-     * Checks if a user has administrative privileges.
-     * 
-     * @param user The user to check.
-     * @return true if the user is an admin.
-     */
-    public boolean isAdmin(User user) {
-        return user != null && ROLE_ADMIN.equalsIgnoreCase(user.getRole());
-    }
-
-    /**
      * Updates an existing user's profile information.
      *
      * @param user The user entity with updated information.
@@ -88,6 +78,37 @@ public class UserModel extends BaseModel {
         }
 
         userRepository.update(user);
+        
+        // Sync with SceneManager to ensure the session is updated globally
+        org.example.lfrs_group_4_oop.SceneManager.setCurrentUser(user);
+    }
+
+    /**
+     * Updates a user's password after verifying the current one and validating the new one.
+     * 
+     * @param user The user whose password is being updated.
+     * @param current The current password entered by the user.
+     * @param newPass The new password to set.
+     * @param confirm The confirmation of the new password.
+     */
+    public void updatePassword(User user, String current, String newPass, String confirm) {
+        if (user == null || current == null || current.isEmpty()) {
+            throw new ValidationException("Current password is required.");
+        }
+
+        // Verify current password
+        if (!user.getPassword().equals(current)) {
+            throw new ValidationException("Incorrect current password.");
+        }
+
+        UserValidator.validatePasswordStrength(newPass);
+        UserValidator.validatePasswordMatch(newPass, confirm);
+
+        user.setPassword(newPass);
+        userRepository.update(user);
+        
+        // Sync with SceneManager
+        org.example.lfrs_group_4_oop.SceneManager.setCurrentUser(user);
     }
 
     /**
