@@ -9,17 +9,4 @@ package org.example.lfrs_group_4_oop.model;
  * Access (Repository) layer.</p>
  */
 public abstract class BaseModel {
-
-    /**
-     * Utility method to check if a string is null, empty, or consists only of whitespace.
-     * 
-     * <p>This method is frequently used across models to perform initial sanity checks
-     * on user input before delegating to specific validator classes.</p>
-     * 
-     * @param str The string to evaluate.
-     * @return {@code true} if the string is null, empty, or blank; {@code false} otherwise.
-     */
-    protected boolean isNullOrBlank(String str) {
-        return str == null || str.trim().isEmpty();
-    }
 }

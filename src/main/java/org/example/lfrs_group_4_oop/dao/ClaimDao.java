@@ -120,25 +120,6 @@ public class ClaimDao extends BaseDao implements ClaimRepository {
         return claims;
     }
 
-    @Override
-    public List<Claim> findByClaimantId(Integer claimantId) {
-        List<Claim> claims = new ArrayList<>();
-        String sql = "SELECT id, item_id, claimant_id, claim_date FROM claims WHERE claimant_id = ?";
-        try (Connection conn = getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            
-            pstmt.setInt(1, claimantId);
-            try (ResultSet rs = pstmt.executeQuery()) {
-                while (rs.next()) {
-                    claims.add(mapResultSetToClaim(rs));
-                }
-            }
-        } catch (SQLException e) {
-            throw new DatabaseException("Error finding claims by claimant id: " + e.getMessage(), e);
-        }
-        return claims;
-    }
-
     private Claim mapResultSetToClaim(ResultSet rs) throws SQLException {
         Claim claim = new Claim();
         claim.setId(rs.getInt("id"));

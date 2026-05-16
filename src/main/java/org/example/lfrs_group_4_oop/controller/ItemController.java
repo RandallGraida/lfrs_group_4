@@ -78,17 +78,6 @@ public class ItemController {
     }
 
     /**
-     * Filters and displays items based on the current description query.
-     * Retrieves all items from the repository and updates the UI table view.
-     */
-    @FXML
-    protected void onSearchClick() {
-        // Implementation detail: Future enhancement could support server-side filtering
-        List<Item> items = itemRepository.findAll(); 
-        itemTable.getItems().setAll(items);
-    }
-
-    /**
      * Synchronizes the UI table with the current state of the database.
      */
     private void refreshTable() {
