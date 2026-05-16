@@ -30,7 +30,16 @@ public class ItemDataAggregatorTest {
     @Test
     public void testDtoDateFormatting() {
         LocalDateTime date = LocalDateTime.of(2026, 5, 15, 10, 0);
-        ItemDisplayDto dto = new ItemDisplayDto(1, "Title", "Desc", null, "Cat", "FOUND", "Loc", date);
+        ItemDisplayDto dto = new ItemDisplayDto.Builder()
+                .id(1)
+                .title("Title")
+                .description("Desc")
+                .imagePath(null)
+                .categoryName("Cat")
+                .status("FOUND")
+                .location("Loc")
+                .rawDate(date)
+                .build();
         
         // Assert: Verify "May 15, 2026" formatting
         assertEquals("May 15, 2026", dto.getDisplayDate());

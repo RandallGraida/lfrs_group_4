@@ -72,6 +72,9 @@ public class ItemDetailController {
     private User currentUser;
     private ItemDisplayDto currentItem;
 
+    private static final String STATUS_FOUND = "Found";
+    private static final String STATUS_LOST = "Lost";
+
     /**
      * Injects essential dependencies required for the controller's operation.
      *
@@ -96,57 +99,63 @@ public class ItemDetailController {
     public void setItem(ItemDisplayDto item) {
         this.currentItem = item;
         if (item != null) {
-            // Populate basic item details
-            titleLabel.setText(item.getTitle());
-            descriptionLabel.setText(item.getDescription());
-            categoryLabel.setText(item.getCategoryName());
-            locationLabel.setText(item.getLocation());
-            statusLabel.setText(item.getStatus());
-            dateLabel.setText(item.getDisplayDate());
+            populateBasicDetails(item);
+            handleImageRendering(item);
+            enforceRoleBasedVisibility(item);
+            updateContextualInstructions(item.getStatus());
+        }
+    }
 
-            // Handle image rendering and container visibility
-            if (item.getImagePath() != null && !item.getImagePath().isEmpty()) {
-                File file = new File(item.getImagePath());
-                if (file.exists()) {
-                    Image image = new Image(file.toURI().toString());
-                    imageView.setImage(image);
-                    imageContainer.setVisible(true);
-                    imageContainer.setManaged(true);
-                } else {
-                    imageContainer.setVisible(false);
-                    imageContainer.setManaged(false);
-                }
-            } else {
-                imageContainer.setVisible(false);
-                imageContainer.setManaged(false);
-            }
+    private void populateBasicDetails(ItemDisplayDto item) {
+        titleLabel.setText(item.getTitle());
+        descriptionLabel.setText(item.getDescription());
+        categoryLabel.setText(item.getCategoryName());
+        locationLabel.setText(item.getLocation());
+        statusLabel.setText(item.getStatus());
+        dateLabel.setText(item.getDisplayDate());
+    }
 
-            // Enforce role-based visibility for status update controls
-            if (currentUser != null && UserModel.ROLE_ADMIN.equalsIgnoreCase(currentUser.getRole())) {
-                adminStatusBox.setVisible(true);
-                adminStatusBox.setManaged(true);
-                adminStatusComboBox.setItems(FXCollections.observableArrayList("Lost", "Found", "Claimed"));
-                adminStatusComboBox.setValue(item.getStatus());
-            } else {
-                adminStatusBox.setVisible(false);
-                adminStatusBox.setManaged(false);
+    private void handleImageRendering(ItemDisplayDto item) {
+        if (item.getImagePath() != null && !item.getImagePath().isEmpty()) {
+            File file = new File(item.getImagePath());
+            if (file.exists()) {
+                Image image = new Image(file.toURI().toString());
+                imageView.setImage(image);
+                imageContainer.setVisible(true);
+                imageContainer.setManaged(true);
+                return;
             }
+        }
+        imageContainer.setVisible(false);
+        imageContainer.setManaged(false);
+    }
 
-            // Display contextual workflow instructions based on item state
-            if ("Lost".equalsIgnoreCase(item.getStatus())) {
-                instructionTitle.setText("If found instructions:");
-                instructionBody.setText("If you have found this item, please submit a 'Found' report in the system and mention this item's title. Alternatively, turn it in to the administration office.");
-                instructionBox.setVisible(true);
-                instructionBox.setManaged(true);
-            } else if ("Found".equalsIgnoreCase(item.getStatus())) {
-                instructionTitle.setText("How to claim?");
-                instructionBody.setText("To claim this item, please visit the administration office with your student ID and proof of ownership.");
-                instructionBox.setVisible(true);
-                instructionBox.setManaged(true);
-            } else {
-                instructionBox.setVisible(false);
-                instructionBox.setManaged(false);
-            }
+    private void enforceRoleBasedVisibility(ItemDisplayDto item) {
+        if (currentUser != null && UserModel.ROLE_ADMIN.equalsIgnoreCase(currentUser.getRole())) {
+            adminStatusBox.setVisible(true);
+            adminStatusBox.setManaged(true);
+            adminStatusComboBox.setItems(FXCollections.observableArrayList(STATUS_LOST, STATUS_FOUND, "Claimed"));
+            adminStatusComboBox.setValue(item.getStatus());
+        } else {
+            adminStatusBox.setVisible(false);
+            adminStatusBox.setManaged(false);
+        }
+    }
+
+    private void updateContextualInstructions(String status) {
+        if (STATUS_LOST.equalsIgnoreCase(status)) {
+            instructionTitle.setText("If found instructions:");
+            instructionBody.setText("If you have found this item, please submit a 'Found' report in the system and mention this item's title. Alternatively, turn it in to the administration office.");
+            instructionBox.setVisible(true);
+            instructionBox.setManaged(true);
+        } else if (STATUS_FOUND.equalsIgnoreCase(status)) {
+            instructionTitle.setText("How to claim?");
+            instructionBody.setText("To claim this item, please visit the administration office with your student ID and proof of ownership.");
+            instructionBox.setVisible(true);
+            instructionBox.setManaged(true);
+        } else {
+            instructionBox.setVisible(false);
+            instructionBox.setManaged(false);
         }
     }
 
@@ -175,20 +184,7 @@ public class ItemDetailController {
             statusLabel.setText(newStatus);
             
             // Re-evaluate and apply contextual instructions based on the updated status
-            if ("Lost".equalsIgnoreCase(newStatus)) {
-                instructionTitle.setText("If found instructions:");
-                instructionBody.setText("If you have found this item, please submit a 'Found' report in the system and mention this item's title. Alternatively, turn it in to the administration office.");
-                instructionBox.setVisible(true);
-                instructionBox.setManaged(true);
-            } else if ("Found".equalsIgnoreCase(newStatus)) {
-                instructionTitle.setText("How to claim?");
-                instructionBody.setText("To claim this item, please visit the administration office with your student ID and proof of ownership.");
-                instructionBox.setVisible(true);
-                instructionBox.setManaged(true);
-            } else {
-                instructionBox.setVisible(false);
-                instructionBox.setManaged(false);
-            }
+            updateContextualInstructions(newStatus);
         }
     }
 }
