@@ -32,7 +32,9 @@ For better organization, FXML files are grouped by domain within the `/fxml` fol
 - **Dependency Injection:** The `SceneManager` is responsible for calling `setDependencies()` on controllers during view loading.
 
 ### 2. Form Handling & Data Display
-- **User Profile:** The `Profile.fxml` allows users to edit their student information. Data is persisted to the database via `UserController.onSaveClick()`.
+- **User Profile:** The `Profile.fxml` implements a "View/Edit" lifecycle where fields are read-only by default. Users can toggle "Edit Mode" to modify personal information.
+- **Avatar Management:** The profile picture `ImageView` uses direct interaction via a `StackPane`. Clicking the avatar opens a `ContextMenu` to upload a new picture (via `FileChooser`) or delete the current one, persisting the absolute path to the database immediately.
+- **Password Security:** The Profile view includes a dedicated section for secure password updates requiring the current password.
 - **Photo Submission:** Use `javafx.stage.FileChooser` in controllers to allow users to select images. Store the absolute file path in the database.
 - **TableViews & Dashboards:** The main Dashboard and "My Reports" view share a `TableView<ItemDisplayDto>` with `PropertyValueFactory` for automatic data binding. The Dashboard Controller dynamically scopes the data to the `currentUser` when in "My Reports" mode.
 - **Item Details:** The `ItemDetail.fxml` displays specific information. It dynamically renders contextual instructions ("How to claim" vs "If found") based on item status and conditionally renders status update controls for Administrators.

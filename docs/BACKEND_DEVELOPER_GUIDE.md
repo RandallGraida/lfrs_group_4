@@ -14,14 +14,14 @@ The project follows a **Layered Architecture** to ensure separation of concerns 
 
 ### Package Structure
 - `org.example.lfrs_group_4_oop.database`: Contains `DatabaseManager.java`. Uses **Batch Processing** and `INSERT OR REPLACE` with explicit IDs for reliable seeding and referential integrity.
-- `org.example.lfrs_group_4_oop.entity`: POJOs representing database tables. Includes expanded `User` entity with `studentNo`, `program`, and `section`.
+- `org.example.lfrs_group_4_oop.entity`: POJOs representing database tables. Includes expanded `User` entity with `studentNo`, `program`, `section`, and `avatarPath`.
 - `org.example.lfrs_group_4_oop.dao`: SQL implementation for CRUD operations. **Strict Rule:** Use explicit column names in SELECT queries (No `SELECT *`).
 - `org.example.lfrs_group_4_oop.repository`: Interfaces defining DAO contracts.
 - `org.example.lfrs_group_4_oop.validator`: Stateless input validation. Utility classes must have private constructors.
-- `org.example.lfrs_group_4_oop.model`: Business logic and workflow coordination (e.g., `UserModel.registerUser`, `UserModel.updateProfile`, `ItemModel.registerItem`).
-- `org.example.lfrs_group_4_oop.service`: High-level services (e.g., `ItemMatcherService`). Uses modern Java Streams (`.toList()`).
+- `org.example.lfrs_group_4_oop.model`: Business logic and workflow coordination (e.g., `UserModel.registerUser`, `UserModel.updateProfile`, `UserModel.updatePassword`, `ItemModel.registerItem`).
+- `org.example.lfrs_group_4_oop.service`: High-level services implemented as **Java 24 Records** (e.g., `ItemMatcherService`, `ItemDataAggregator`, `ReportService`). Uses modern Java Streams (`.toList()`).
 - `org.example.lfrs_group_4_oop.controller`: Bridge logic between UI and models.
-- `org.example.lfrs_group_4_oop.dto`: Data Transfer Objects optimized for the UI (e.g., `ItemDisplayDto`).
+- `org.example.lfrs_group_4_oop.dto`: Data Transfer Objects optimized for the UI (e.g., `ItemDisplayDto` implemented using the **Builder Pattern**).
 - `org.example.lfrs_group_4_oop.exception`: Custom exceptions. Use `DatabaseException` to wrap low-level JDBC failures.
 
 ## Key Functional Capabilities
