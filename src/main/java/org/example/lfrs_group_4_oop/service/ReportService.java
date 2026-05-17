@@ -1,5 +1,6 @@
 package org.example.lfrs_group_4_oop.service;
 
+import org.example.lfrs_group_4_oop.dto.DashboardMetrics;
 import org.example.lfrs_group_4_oop.entity.Item;
 import org.example.lfrs_group_4_oop.model.ItemModel;
 import org.example.lfrs_group_4_oop.repository.ItemRepository;
@@ -10,6 +11,31 @@ import java.util.List;
  * Service for calculating report metrics and overview data.
  */
 public record ReportService(ItemRepository itemRepository) {
+
+    /**
+     * Calculates metrics directly from a provided list of items in-memory.
+     * This avoids hitting the database for filtered views.
+     */
+    public DashboardMetrics calculateMetrics(List<Item> currentItems) {
+        if (currentItems == null || currentItems.isEmpty()) {
+            return new DashboardMetrics(0, 0, 0, 0, 0);
+        }
+
+        long total = currentItems.size();
+        long lost = currentItems.stream()
+                .filter(item -> ItemModel.STATUS_LOST.equalsIgnoreCase(item.getStatus()))
+                .count();
+        long found = currentItems.stream()
+                .filter(item -> ItemModel.STATUS_FOUND.equalsIgnoreCase(item.getStatus()))
+                .count();
+        long claimed = currentItems.stream()
+                .filter(item -> ItemModel.STATUS_CLAIMED.equalsIgnoreCase(item.getStatus()))
+                .count();
+        // Maintain existing logic where unclaimed is equivalent to found for this specific system
+        long unclaimed = found;
+
+        return new DashboardMetrics(total, lost, found, claimed, unclaimed);
+    }
 
     private List<Item> getItems(Integer reporterId) {
         if (reporterId == null) {

@@ -14,11 +14,20 @@ public class Item extends BaseEntity {
     private String location;
     private Integer categoryId;
     private Integer reporterId;
+    private String reporterName;
 
     /**
      * Default constructor for reflection and persistence frameworks.
      */
     public Item() {
+    }
+
+    public String getReporterName() {
+        return reporterName;
+    }
+
+    public void setReporterName(String reporterName) {
+        this.reporterName = reporterName;
     }
 
     public String getTitle() {

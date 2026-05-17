@@ -19,6 +19,7 @@ public class ItemDisplayDto {
     private final String status;
     private final String location;
     private final String displayDate;
+    private final String reporterName;
 
     private static final DateTimeFormatter DISPLAY_FORMATTER = 
             DateTimeFormatter.ofPattern("MMM dd, yyyy", Locale.ENGLISH);
@@ -35,6 +36,7 @@ public class ItemDisplayDto {
         this.status = builder.status;
         this.location = builder.location;
         this.displayDate = (builder.rawDate != null) ? builder.rawDate.format(DISPLAY_FORMATTER) : "N/A";
+        this.reporterName = builder.reporterName;
     }
 
     public static class Builder {
@@ -46,6 +48,7 @@ public class ItemDisplayDto {
         private String status;
         private String location;
         private LocalDateTime rawDate;
+        private String reporterName;
 
         public Builder id(Integer id) { this.id = id; return this; }
         public Builder title(String title) { this.title = title; return this; }
@@ -55,6 +58,7 @@ public class ItemDisplayDto {
         public Builder status(String status) { this.status = status; return this; }
         public Builder location(String location) { this.location = location; return this; }
         public Builder rawDate(LocalDateTime rawDate) { this.rawDate = rawDate; return this; }
+        public Builder reporterName(String reporterName) { this.reporterName = reporterName; return this; }
 
         public ItemDisplayDto build() {
             return new ItemDisplayDto(this);
@@ -93,6 +97,10 @@ public class ItemDisplayDto {
         return displayDate;
     }
 
+    public String getReporterName() {
+        return reporterName;
+    }
+
     @Override
     public String toString() {
         return "ItemDisplayDto{" +
@@ -102,6 +110,7 @@ public class ItemDisplayDto {
                 ", status='" + status + '\'' +
                 ", location='" + location + '\'' +
                 ", displayDate='" + displayDate + '\'' +
+                ", reporterName='" + reporterName + '\'' +
                 '}';
     }
 }

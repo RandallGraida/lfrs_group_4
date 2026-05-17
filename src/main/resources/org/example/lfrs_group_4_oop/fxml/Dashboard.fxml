@@ -22,14 +22,14 @@
                 <Image url="@../images/Polytechnic_University_of_the_Philippines.svg.png" />
             </ImageView>
         </HBox>
-        <Button onAction="#onDashboardClick" text="Dashboard" styleClass="nav-link, active" />
-        <Button onAction="#onMyReportsClick" text="My Reports" styleClass="nav-link" />
-        <Button onAction="#onReportClick" text="Report" styleClass="nav-link" />
+        <Button fx:id="navDashboard" onAction="#onDashboardClick" text="Dashboard" styleClass="nav-link" />
+        <Button fx:id="navMyReports" onAction="#onMyReportsClick" text="My Reports" styleClass="nav-link" />
+        <Button fx:id="navReport" onAction="#onReportClick" text="Report" styleClass="nav-link" />
         
         <Region HBox.hgrow="ALWAYS" />
 
         <HBox alignment="CENTER_RIGHT" spacing="15.0">
-            <StackPane onMouseClicked="#onProfileClick" style="-fx-cursor: hand; -fx-background-color: white; -fx-background-radius: 20px;">
+            <StackPane fx:id="navAvatarContainer" onMouseClicked="#onProfileClick" styleClass="nav-avatar-container">
                 <ImageView fx:id="headerAvatar" fitHeight="35.0" fitWidth="35.0" pickOnBounds="true" preserveRatio="true">
                     <clip>
                         <Circle radius="17.5" centerX="17.5" centerY="17.5" />

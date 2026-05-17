@@ -2,9 +2,12 @@ package org.example.lfrs_group_4_oop.controller;
 
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
+import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.StackPane;
 import javafx.stage.FileChooser;
 import org.example.lfrs_group_4_oop.SceneManager;
 import org.example.lfrs_group_4_oop.entity.Category;
@@ -47,6 +50,18 @@ public class ReportController {
     @FXML
     private Label statusLabel;
 
+    @FXML
+    private Button navDashboard;
+    @FXML
+    private Button navMyReports;
+    @FXML
+    private Button navReport;
+    @FXML
+    private StackPane navAvatarContainer;
+
+    @FXML
+    private javafx.scene.image.ImageView headerAvatar;
+
     // Dependencies and State
     private ItemModel itemModel;
     private CategoryRepository categoryRepository;
@@ -65,7 +80,24 @@ public class ReportController {
         this.categoryRepository = categoryRepository;
         this.currentUser = currentUser;
 
+        loadHeaderAvatar();
         initializeForm();
+    }
+
+    private void loadHeaderAvatar() {
+        if (headerAvatar != null && currentUser != null) {
+            if (currentUser.getAvatarPath() != null && !currentUser.getAvatarPath().isEmpty()) {
+                java.io.File file = new java.io.File(currentUser.getAvatarPath());
+                if (file.exists()) {
+                    headerAvatar.setImage(new javafx.scene.image.Image(file.toURI().toString()));
+                    return;
+                }
+            }
+            java.io.InputStream resource = getClass().getResourceAsStream("/org/example/lfrs_group_4_oop/images/placeholder-avatar.png");
+            if (resource != null) {
+                headerAvatar.setImage(new javafx.scene.image.Image(resource));
+            }
+        }
     }
 
     /**

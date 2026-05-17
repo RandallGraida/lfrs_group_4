@@ -115,7 +115,8 @@ public class ItemDao extends BaseDao implements ItemRepository {
      */
     @Override
     public Item findById(Integer id) {
-        String sql = "SELECT id, title, description, image_path, date_reported, status, location, category_id, reporter_id FROM items WHERE id = ?";
+        String sql = "SELECT items.id, items.title, items.description, items.image_path, items.date_reported, items.status, items.location, items.category_id, items.reporter_id, users.name AS reporter_name " +
+                     "FROM items LEFT JOIN users ON items.reporter_id = users.id WHERE items.id = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             
@@ -140,7 +141,8 @@ public class ItemDao extends BaseDao implements ItemRepository {
     @Override
     public List<Item> findAll() {
         List<Item> items = new ArrayList<>();
-        String sql = "SELECT id, title, description, image_path, date_reported, status, location, category_id, reporter_id FROM items";
+        String sql = "SELECT items.id, items.title, items.description, items.image_path, items.date_reported, items.status, items.location, items.category_id, items.reporter_id, users.name AS reporter_name " +
+                     "FROM items LEFT JOIN users ON items.reporter_id = users.id";
         try (Connection conn = getConnection();
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
@@ -166,7 +168,8 @@ public class ItemDao extends BaseDao implements ItemRepository {
     @Override
     public List<Item> searchByDescription(String keyword) {
         List<Item> items = new ArrayList<>();
-        String sql = "SELECT id, title, description, image_path, date_reported, status, location, category_id, reporter_id FROM items WHERE description LIKE ?";
+        String sql = "SELECT items.id, items.title, items.description, items.image_path, items.date_reported, items.status, items.location, items.category_id, items.reporter_id, users.name AS reporter_name " +
+                     "FROM items LEFT JOIN users ON items.reporter_id = users.id WHERE items.description LIKE ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             
@@ -226,32 +229,33 @@ public class ItemDao extends BaseDao implements ItemRepository {
     @Override
     public List<Item> searchWithFilters(String keyword, String status, Integer categoryId, Integer year, Integer month, Integer reporterId) {
         List<Item> items = new ArrayList<>();
-        StringBuilder sql = new StringBuilder("SELECT id, title, description, image_path, date_reported, status, location, category_id, reporter_id FROM items WHERE 1=1");
+        StringBuilder sql = new StringBuilder("SELECT items.id, items.title, items.description, items.image_path, items.date_reported, items.status, items.location, items.category_id, items.reporter_id, users.name AS reporter_name " +
+                                              "FROM items LEFT JOIN users ON items.reporter_id = users.id WHERE 1=1");
         List<Object> params = new ArrayList<>();
 
         // Append optional filters dynamically
         if (keyword != null && !keyword.isBlank()) {
-            sql.append(" AND description LIKE ?");
+            sql.append(" AND items.description LIKE ?");
             params.add("%" + keyword + "%");
         }
         if (status != null && !status.equals("All") && !status.isBlank()) {
-            sql.append(" AND status = ?");
+            sql.append(" AND items.status = ?");
             params.add(status);
         }
         if (categoryId != null) {
-            sql.append(" AND category_id = ?");
+            sql.append(" AND items.category_id = ?");
             params.add(categoryId);
         }
         if (year != null) {
-            sql.append(" AND strftime('%Y', date_reported) = ?");
+            sql.append(" AND strftime('%Y', items.date_reported) = ?");
             params.add(String.valueOf(year));
         }
         if (month != null) {
-            sql.append(" AND strftime('%m', date_reported) = ?");
+            sql.append(" AND strftime('%m', items.date_reported) = ?");
             params.add(String.format("%02d", month));
         }
         if (reporterId != null) {
-            sql.append(" AND reporter_id = ?");
+            sql.append(" AND items.reporter_id = ?");
             params.add(reporterId);
         }
 
@@ -330,6 +334,12 @@ public class ItemDao extends BaseDao implements ItemRepository {
         int reporterId = rs.getInt("reporter_id");
         if (!rs.wasNull()) {
             item.setReporterId(reporterId);
+        }
+
+        try {
+            item.setReporterName(rs.getString("reporter_name"));
+        } catch (SQLException e) {
+            // Ignore if column doesn't exist (e.g. in some raw queries during tests)
         }
 
         return item;

@@ -2,11 +2,13 @@ package org.example.lfrs_group_4_oop.controller;
 
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
+import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import org.example.lfrs_group_4_oop.SceneManager;
 import org.example.lfrs_group_4_oop.dto.ItemDisplayDto;
@@ -48,11 +50,11 @@ public class ItemDetailController {
     private ImageView imageView;
 
     @FXML
-    private HBox imageContainer;
+    private StackPane imageContainer;
 
     // Admin UI Injections
     @FXML
-    private HBox adminStatusBox;
+    private VBox adminStatusBox;
 
     @FXML
     private ComboBox<String> adminStatusComboBox;
@@ -67,10 +69,25 @@ public class ItemDetailController {
     @FXML
     private Label instructionBody;
 
+    @FXML
+    private Button navDashboard;
+    @FXML
+    private Button navMyReports;
+    @FXML
+    private Button navReport;
+    @FXML
+    private StackPane navAvatarContainer;
+
+    @FXML
+    private ImageView headerAvatar;
+
     // Dependencies and State
     private ItemRepository itemRepository;
     private User currentUser;
     private ItemDisplayDto currentItem;
+
+    @FXML
+    private javafx.scene.control.Button updateStatusButton;
 
     private static final String STATUS_FOUND = "Found";
     private static final String STATUS_LOST = "Lost";
@@ -84,6 +101,28 @@ public class ItemDetailController {
     public void setDependencies(ItemRepository itemRepository, User currentUser) {
         this.itemRepository = itemRepository;
         this.currentUser = currentUser;
+
+        loadHeaderAvatar();
+        
+        if (updateStatusButton != null) {
+            org.example.lfrs_group_4_oop.util.AnimationUtils.makeTactile(updateStatusButton);
+        }
+    }
+
+    private void loadHeaderAvatar() {
+        if (headerAvatar != null && currentUser != null) {
+            if (currentUser.getAvatarPath() != null && !currentUser.getAvatarPath().isEmpty()) {
+                java.io.File file = new java.io.File(currentUser.getAvatarPath());
+                if (file.exists()) {
+                    headerAvatar.setImage(new Image(file.toURI().toString()));
+                    return;
+                }
+            }
+            java.io.InputStream resource = getClass().getResourceAsStream("/org/example/lfrs_group_4_oop/images/placeholder-avatar.png");
+            if (resource != null) {
+                headerAvatar.setImage(new Image(resource));
+            }
+        }
     }
 
     /**
@@ -165,15 +204,34 @@ public class ItemDetailController {
      */
     @FXML
     public void onBackClick() {
-        SceneManager.showDashboard();
+        SceneManager.showDashboard(currentUser);
     }
 
-    /**
-     * Handles the action triggered when an administrator clicks the "Update" button.
-     * Validates the current selection, issues an update through the repository to modify 
-     * the item's database state, and dynamically refreshes the UI (including the displayed 
-     * status text and contextual instructions) to reflect the new state immediately.
-     */
+    @FXML
+    public void onProfileClick() {
+        SceneManager.showProfile();
+    }
+
+    @FXML
+    public void onDashboardClick() {
+        SceneManager.showDashboard(currentUser);
+    }
+
+    @FXML
+    public void onMyReportsClick() {
+        SceneManager.showMyReports();
+    }
+
+    @FXML
+    public void onReportClick() {
+        SceneManager.showReport();
+    }
+
+    @FXML
+    public void onLogoutClick() {
+        SceneManager.showLogin();
+    }
+
     @FXML
     public void onUpdateStatusClick() {
         if (adminStatusComboBox.getValue() != null && currentItem != null && itemRepository != null) {
