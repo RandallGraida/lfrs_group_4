@@ -137,20 +137,23 @@
         </VBox>
         
         <TableView fx:id="itemTable" VBox.vgrow="ALWAYS" stylesheets="@../styles/table.css">
+            <columnResizePolicy>
+                <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
+            </columnResizePolicy>
             <placeholder>
                 <Label text="No records found." styleClass="subtitle"/>
             </placeholder>
             <columns>
-                <TableColumn fx:id="titleColumn" prefWidth="300.0" text="Title">
+                <TableColumn fx:id="titleColumn" prefWidth="100.0" text="Title">
                     <cellValueFactory><PropertyValueFactory property="title" /></cellValueFactory>
                 </TableColumn>
                 <TableColumn fx:id="statusColumn" prefWidth="100.0" text="Status">
                     <cellValueFactory><PropertyValueFactory property="status" /></cellValueFactory>
                 </TableColumn>
-                <TableColumn fx:id="dateColumn" prefWidth="150.0" text="Date Submitted">
+                <TableColumn fx:id="dateColumn" prefWidth="100.0" text="Date Submitted">
                     <cellValueFactory><PropertyValueFactory property="displayDate" /></cellValueFactory>
                 </TableColumn>
-                <TableColumn fx:id="reportedByColumn" prefWidth="150.0" text="Reported By">
+                <TableColumn fx:id="reportedByColumn" prefWidth="100.0" text="Reported By">
                     <cellValueFactory><PropertyValueFactory property="reporterName" /></cellValueFactory>
                 </TableColumn>
             </columns>
