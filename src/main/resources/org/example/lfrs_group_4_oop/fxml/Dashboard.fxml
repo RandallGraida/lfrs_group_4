@@ -40,9 +40,9 @@
     </HBox>
 
     <HBox alignment="CENTER_LEFT" spacing="10.0">
-        <Label fx:id="welcomeLabel" text="Welcome, User" style="-fx-text-fill: -fx-brand-red;">
+        <Label fx:id="welcomeLabel" text="Welcome, User" style="-fx-text-fill: -fx-brand-red; -fx-font-weight: normal; -fx-padding: 0 0 30 0;">
             <font>
-                <Font name="System Bold" size="24.0" />
+                <Font size="24.0" />
             </font>
         </Label>
         <Region HBox.hgrow="ALWAYS" />
