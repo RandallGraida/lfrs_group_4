@@ -4,18 +4,39 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.control.cell.PropertyValueFactory?>
 <?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.*?>
 <?import javafx.scene.text.Font?>
+<?import javafx.scene.image.*?>
 
-<VBox prefHeight="600.0" prefWidth="800.0" spacing="20.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.example.lfrs_group_4_oop.controller.DashboardController">
+<VBox prefHeight="600.0" prefWidth="800.0" spacing="20.0" stylesheets="@../styles/styles.css" styleClass="root" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.example.lfrs_group_4_oop.controller.DashboardController">
     <padding>
         <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
     </padding>
 
-    <HBox spacing="15.0" style="-fx-background-color: #eee; -fx-padding: 10;">
-        <Button onAction="#onDashboardClick" text="Dashboard" />
-        <Button onAction="#onMyReportsClick" text="My Reports" />
-        <Button onAction="#onReportClick" text="Report" />
-        <Button onAction="#onProfileClick" text="Profile" />
+    <HBox alignment="CENTER_LEFT" styleClass="nav-bar" spacing="15.0">
+        <VBox.margin>
+            <Insets top="-20.0" left="-20.0" right="-20.0" />
+        </VBox.margin>
+        <HBox alignment="CENTER_LEFT" spacing="10.0" style="-fx-background-color: -fx-brand-red; -fx-background-radius: 4px; -fx-padding: 2 5;">
+            <ImageView fitHeight="30.0" preserveRatio="true">
+                <Image url="@../images/Polytechnic_University_of_the_Philippines.svg.png" />
+            </ImageView>
+        </HBox>
+        <Button onAction="#onDashboardClick" text="Dashboard" styleClass="nav-link, active" />
+        <Button onAction="#onMyReportsClick" text="My Reports" styleClass="nav-link" />
+        <Button onAction="#onReportClick" text="Report" styleClass="nav-link" />
+        
+        <Region HBox.hgrow="ALWAYS" />
+
+        <HBox alignment="CENTER_RIGHT" spacing="15.0">
+            <StackPane onMouseClicked="#onProfileClick" style="-fx-cursor: hand; -fx-background-color: white; -fx-background-radius: 20px;">
+                <ImageView fx:id="headerAvatar" fitHeight="35.0" fitWidth="35.0" pickOnBounds="true" preserveRatio="true">
+                    <clip>
+                        <Circle radius="17.5" centerX="17.5" centerY="17.5" />
+                    </clip>
+                </ImageView>
+            </StackPane>
+        </HBox>
     </HBox>
 
     <HBox alignment="CENTER_LEFT" spacing="10.0">
@@ -32,110 +53,118 @@
 
     <!-- Unified Dashboard Sections -->
     <VBox spacing="15.0" VBox.vgrow="ALWAYS">
-        <Label text="System Overview">
+        <Label text="System Overview" styleClass="h1">
             <font>
                 <Font size="18.0" />
             </font>
         </Label>
-        <GridPane hgap="20.0" vgap="15.0">
-            <columnConstraints>
-                <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" prefWidth="100.0" />
-                <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" prefWidth="100.0" />
-                <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" prefWidth="100.0" />
-            </columnConstraints>
-            
-            <VBox style="-fx-background-color: #f4f4f4; -fx-padding: 15; -fx-border-color: #ddd;" GridPane.columnIndex="0" GridPane.rowIndex="0">
-                <Label text="Total Reports" />
-                <Label fx:id="totalReportsLabel" text="0">
-                    <font>
-                        <Font name="System Bold" size="24.0" />
-                    </font>
-                </Label>
-            </VBox>
+        
+        <FlowPane hgap="15.0" vgap="15.0">
+            <HBox styleClass="card, metric-card" alignment="CENTER_LEFT" spacing="15.0">
+                <StackPane styleClass="icon-container, icon-total">
+                    <SVGPath content="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z" fill="#718096" />
+                </StackPane>
+                <VBox alignment="CENTER_LEFT">
+                    <Label text="Total Reports" styleClass="subtitle" />
+                    <Label fx:id="totalReportsLabel" text="0" styleClass="metric-number" />
+                </VBox>
+            </HBox>
 
-            <VBox style="-fx-background-color: #fff3f3; -fx-padding: 15; -fx-border-color: #ffcccc;" GridPane.columnIndex="1" GridPane.rowIndex="0">
-                <Label text="Lost Items" />
-                <Label fx:id="lostItemsLabel" text="0">
-                    <font>
-                        <Font name="System Bold" size="24.0" />
-                    </font>
-                </Label>
-            </VBox>
+            <HBox styleClass="card, metric-card, metric-lost" alignment="CENTER_LEFT" spacing="15.0">
+                <StackPane styleClass="icon-container, icon-lost">
+                    <SVGPath content="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" fill="#D32F2F" />
+                </StackPane>
+                <VBox alignment="CENTER_LEFT">
+                    <Label text="Lost Items" styleClass="subtitle" />
+                    <Label fx:id="lostItemsLabel" text="0" styleClass="metric-number" />
+                </VBox>
+            </HBox>
 
-            <VBox style="-fx-background-color: #f3fff3; -fx-padding: 15; -fx-border-color: #ccffcc;" GridPane.columnIndex="2" GridPane.rowIndex="0">
-                <Label text="Found Items" />
-                <Label fx:id="foundItemsLabel" text="0">
-                    <font>
-                        <Font name="System Bold" size="24.0" />
-                    </font>
-                </Label>
-            </VBox>
+            <HBox styleClass="card, metric-card, metric-found" alignment="CENTER_LEFT" spacing="15.0">
+                <StackPane styleClass="icon-container, icon-found">
+                    <SVGPath content="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" fill="#388E3C" />
+                </StackPane>
+                <VBox alignment="CENTER_LEFT">
+                    <Label text="Found Items" styleClass="subtitle" />
+                    <Label fx:id="foundItemsLabel" text="0" styleClass="metric-number" />
+                </VBox>
+            </HBox>
 
-            <VBox style="-fx-background-color: #e6f3ff; -fx-padding: 15; -fx-border-color: #b3d9ff;" GridPane.columnIndex="0" GridPane.rowIndex="1">
-                <Label text="Claimed Items" />
-                <Label fx:id="claimedLabel" text="0">
-                    <font>
-                        <Font name="System Bold" size="24.0" />
-                    </font>
-                </Label>
-            </VBox>
+            <HBox styleClass="card, metric-card, metric-claimed" alignment="CENTER_LEFT" spacing="15.0">
+                <StackPane styleClass="icon-container, icon-claimed">
+                    <SVGPath content="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H5V5h10v4z" fill="#1976D2" />
+                </StackPane>
+                <VBox alignment="CENTER_LEFT">
+                    <Label text="Claimed Items" styleClass="subtitle" />
+                    <Label fx:id="claimedLabel" text="0" styleClass="metric-number" />
+                </VBox>
+            </HBox>
 
-            <VBox style="-fx-background-color: #fff9e6; -fx-padding: 15; -fx-border-color: #ffe0b3;" GridPane.columnIndex="1" GridPane.rowIndex="1">
-                <Label text="Unclaimed Items" />
-                <Label fx:id="unclaimedLabel" text="0">
-                    <font>
-                        <Font name="System Bold" size="24.0" />
-                    </font>
-                </Label>
-            </VBox>
-         <rowConstraints>
-            <RowConstraints />
-            <RowConstraints />
-         </rowConstraints>
-        </GridPane>
+            <HBox styleClass="card, metric-card, metric-unclaimed" alignment="CENTER_LEFT" spacing="15.0">
+                <StackPane styleClass="icon-container, icon-unclaimed">
+                    <SVGPath content="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z M12.5 7H11v6l5.25 3.15.75-1.23-4.5-2.67z" fill="#F57F17" />
+                </StackPane>
+                <VBox alignment="CENTER_LEFT">
+                    <Label text="Unclaimed Items" styleClass="subtitle" />
+                    <Label fx:id="unclaimedLabel" text="0" styleClass="metric-number" />
+                </VBox>
+            </HBox>
+        </FlowPane>
 
         <HBox alignment="CENTER_LEFT" spacing="15.0">
-            <Label text="Item Records">
-                <font>
-                    <Font name="System Bold" size="14.0" />
-                </font>
-            </Label>
+            <Label text="Item Records" styleClass="h1" />
             <Region HBox.hgrow="ALWAYS" />
-            <TextField fx:id="searchField" promptText="Search description..." prefWidth="200.0" />
-            <Button onAction="#toggleFilterPanel" text="Filter" />
-            <Button onAction="#onPerformSearchClick" text="Search" style="-fx-background-color: #2196F3; -fx-text-fill: white;" />
-            <Button onAction="#refreshMetrics" text="Reset" />
+            <TextField fx:id="searchField" promptText="Search description..." prefWidth="200.0" styleClass="text-field" />
+            <Button onAction="#toggleFilterPanel" text="Filter" styleClass="button" />
+            <Button fx:id="searchButton" onAction="#onPerformSearchClick" text="Search" styleClass="button, btn-primary" />
+            <Button onAction="#refreshMetrics" text="Reset" styleClass="button" />
         </HBox>
 
-        <VBox fx:id="filterPanel" spacing="10.0" style="-fx-background-color: #f9f9f9; -fx-padding: 10; -fx-border-color: #ccc;" managed="false" visible="false">
+        <VBox fx:id="filterPanel" spacing="10.0" styleClass="card" managed="false" visible="false">
             <HBox spacing="15.0" alignment="CENTER_LEFT">
                 <Label text="Status:" />
-                <ComboBox fx:id="statusFilter" promptText="Any" prefWidth="100.0" />
+                <ComboBox fx:id="statusFilter" promptText="Any" prefWidth="100.0" styleClass="combo-box" />
                 
                 <Label text="Category:" />
-                <ComboBox fx:id="categoryFilter" promptText="Any" prefWidth="150.0" />
+                <ComboBox fx:id="categoryFilter" promptText="Any" prefWidth="150.0" styleClass="combo-box" />
                 
                 <Label text="Year:" />
-                <ComboBox fx:id="yearFilter" promptText="Any" prefWidth="100.0" />
+                <ComboBox fx:id="yearFilter" promptText="Any" prefWidth="100.0" styleClass="combo-box" />
                 
                 <Label text="Month:" />
-                <ComboBox fx:id="monthFilter" promptText="Any" prefWidth="100.0" />
+                <ComboBox fx:id="monthFilter" promptText="Any" prefWidth="100.0" styleClass="combo-box" />
             </HBox>
         </VBox>
         
-        <TableView fx:id="itemTable" VBox.vgrow="ALWAYS">
+        <TableView fx:id="itemTable" VBox.vgrow="ALWAYS" stylesheets="@../styles/table.css">
+            <placeholder>
+                <Label text="No records found." styleClass="subtitle"/>
+            </placeholder>
             <columns>
                 <TableColumn fx:id="titleColumn" prefWidth="300.0" text="Title">
                     <cellValueFactory><PropertyValueFactory property="title" /></cellValueFactory>
                 </TableColumn>
-                <TableColumn fx:id="statusColumn" prefWidth="150.0" text="Status">
+                <TableColumn fx:id="statusColumn" prefWidth="100.0" text="Status">
                     <cellValueFactory><PropertyValueFactory property="status" /></cellValueFactory>
                 </TableColumn>
-                <TableColumn fx:id="dateColumn" prefWidth="200.0" text="Date Submitted">
+                <TableColumn fx:id="dateColumn" prefWidth="150.0" text="Date Submitted">
                     <cellValueFactory><PropertyValueFactory property="displayDate" /></cellValueFactory>
+                </TableColumn>
+                <TableColumn fx:id="reportedByColumn" prefWidth="150.0" text="Reported By">
+                    <cellValueFactory><PropertyValueFactory property="reporterName" /></cellValueFactory>
                 </TableColumn>
             </columns>
         </TableView>
     </VBox>
 
+    <!-- Footer -->
+    <HBox styleClass="footer" VBox.vgrow="NEVER" alignment="CENTER" spacing="10.0">
+        <VBox.margin>
+            <Insets bottom="-20.0" left="-20.0" right="-20.0" />
+        </VBox.margin>
+        <ImageView fitHeight="30.0" preserveRatio="true">
+            <Image url="@../images/Polytechnic_University_of_the_Philippines.svg.png" />
+        </ImageView>
+        <Label text="© 2026 Group 4 OOP - All Rights Reserved." styleClass="footer-text"/>
+    </HBox>
 </VBox>
