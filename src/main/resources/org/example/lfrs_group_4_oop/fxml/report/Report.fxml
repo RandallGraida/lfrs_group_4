@@ -4,17 +4,39 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.text.Font?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.shape.Circle?>
 
-<VBox prefHeight="600.0" prefWidth="800.0" spacing="20.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.example.lfrs_group_4_oop.controller.ReportController">
+<VBox prefHeight="600.0" prefWidth="800.0" spacing="20.0" stylesheets="@../styles/styles.css" styleClass="root" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.example.lfrs_group_4_oop.controller.ReportController">
     <padding>
         <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
     </padding>
 
-    <HBox spacing="15.0" style="-fx-background-color: #eee; -fx-padding: 10;">
-        <Button onAction="#onDashboardClick" text="Dashboard" />
-        <Button onAction="#onMyReportsClick" text="My Reports" />
-        <Button onAction="#onReportClick" text="Report" />
-        <Button onAction="#onProfileClick" text="Profile" />
+    <HBox alignment="CENTER_LEFT" styleClass="nav-bar" spacing="15.0">
+        <VBox.margin>
+            <Insets top="-20.0" left="-20.0" right="-20.0" />
+        </VBox.margin>
+        <HBox alignment="CENTER_LEFT" spacing="10.0" style="-fx-background-color: -fx-brand-red; -fx-background-radius: 4px; -fx-padding: 2 5;">
+            <ImageView fitHeight="30.0" preserveRatio="true">
+                <Image url="@../../images/Polytechnic_University_of_the_Philippines.svg.png" />
+            </ImageView>
+        </HBox>
+        <Button onAction="#onDashboardClick" text="Dashboard" styleClass="nav-link" />
+        <Button onAction="#onMyReportsClick" text="My Reports" styleClass="nav-link" />
+        <Button onAction="#onReportClick" text="Report" styleClass="nav-link, active" />
+
+        <Region HBox.hgrow="ALWAYS" />
+
+        <HBox alignment="CENTER_RIGHT" spacing="15.0">
+            <StackPane onMouseClicked="#onProfileClick" style="-fx-cursor: hand; -fx-background-color: -fx-brand-red; -fx-background-radius: 20px;">
+                <ImageView fx:id="headerAvatar" fitHeight="35.0" fitWidth="35.0" pickOnBounds="true" preserveRatio="true">
+                    <clip>
+                        <Circle radius="17.5" centerX="17.5" centerY="17.5" />
+                    </clip>
+                </ImageView>
+            </StackPane>
+        </HBox>
     </HBox>
 
     <Label text="Report Lost or Found Item">
@@ -58,13 +80,25 @@
     </GridPane>
 
     <HBox spacing="15.0">
-        <Button onAction="#onSubmitClick" prefWidth="100.0" style="-fx-background-color: #4CAF50; -fx-text-fill: white;" text="Submit">
+        <Button onAction="#onSubmitClick" prefWidth="100.0" style="-fx-background-color: #4CAF50; -fx-text-fill: white;" text="Submit" styleClass="button">
             <font>
                 <Font name="System Bold" size="13.0" />
             </font></Button>
-        <Button onAction="#onDashboardClick" prefWidth="100.0" text="Cancel" />
+        <Button onAction="#onDashboardClick" prefWidth="100.0" text="Cancel" styleClass="button" />
     </HBox>
 
     <Label fx:id="statusLabel" wrapText="true" />
+    
+    <Region VBox.vgrow="ALWAYS" />
 
+    <!-- Footer -->
+    <HBox styleClass="footer" VBox.vgrow="NEVER" alignment="CENTER" spacing="10.0">
+        <VBox.margin>
+            <Insets bottom="-20.0" left="-20.0" right="-20.0" />
+        </VBox.margin>
+        <ImageView fitHeight="30.0" preserveRatio="true">
+            <Image url="@../../images/Polytechnic_University_of_the_Philippines.svg.png" />
+        </ImageView>
+        <Label text="© 2026 Group 4 OOP - All Rights Reserved." styleClass="footer-text"/>
+    </HBox>
 </VBox>
