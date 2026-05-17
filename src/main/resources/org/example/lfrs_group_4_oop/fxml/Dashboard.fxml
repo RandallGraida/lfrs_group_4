@@ -40,7 +40,7 @@
     </HBox>
 
     <HBox alignment="CENTER_LEFT" spacing="10.0">
-        <Label fx:id="welcomeLabel" text="Welcome, User" style="-fx-text-fill: -fx-brand-red; -fx-padding: 30 0 30 0;">
+        <Label fx:id="welcomeLabel" text="Welcome, User" style="-fx-text-fill: -fx-brand-yellow; -fx-padding: 30 0 30 0;">
             <font>
                 <Font name="System Bold" size="32.0" />
             </font>
