@@ -40,7 +40,7 @@
     </HBox>
 
     <HBox alignment="CENTER_LEFT" spacing="10.0">
-        <Label fx:id="welcomeLabel" text="Welcome, User">
+        <Label fx:id="welcomeLabel" text="Welcome, User" style="-fx-text-fill: -fx-brand-red;">
             <font>
                 <Font name="System Bold" size="24.0" />
             </font>
@@ -49,11 +49,9 @@
         <Button onAction="#onLogoutClick" text="Logout" />
     </HBox>
 
-    <Separator />
-
     <!-- Unified Dashboard Sections -->
     <VBox spacing="15.0" VBox.vgrow="ALWAYS">
-        <Label text="System Overview" styleClass="h1">
+        <Label text="Overview" styleClass="h1" style="-fx-text-fill: -fx-brand-red; -fx-font-weight: normal; -fx-padding: 0 0 20 0;">
             <font>
                 <Font size="18.0" />
             </font>
