@@ -1,0 +1,171 @@
+.root {
+    /* --- Neutral Foundation --- */
+    -fx-color-bg: #F8F9FA;        /* App background - soft off-white */
+    -fx-color-surface: #FFFFFF;   /* Cards, dialogs, dropdowns - pure white */
+    -fx-color-text-primary: #2D3748;    /* Main text - dark slate gray for readability */
+    -fx-color-text-secondary: #718096;  /* Subtitles, hints, disabled text */
+    -fx-color-border: #E2E8F0;    /* Subtle dividers and borders */
+
+    /* --- Brand Accent Colors --- */
+    -fx-brand-red: #D32F2F;       /* Primary Action, 'Lost' Status, Error states */
+    -fx-brand-red-hover: #B71C1C;
+    -fx-brand-yellow: #FBC02D;    /* Warnings, 'Pending' Status, Highlights */
+    -fx-brand-yellow-hover: #F57F17;
+
+    /* --- Semantic Colors --- */
+    -fx-status-found: #388E3C;    /* Success, 'Found' Status */
+    -fx-status-claimed: #1976D2;  /* 'Claimed' Status */
+    
+    /* --- Universal Styling --- */
+    -fx-font-family: 'Segoe UI', 'Roboto', 'Open Sans', sans-serif;
+    -fx-background-color: -fx-color-bg;
+}
+
+/* Global Navigation */
+.nav-bar {
+    -fx-background-color: -fx-brand-red;
+    -fx-border-color: transparent transparent rgba(0,0,0,0.1) transparent;
+    -fx-border-width: 0 0 1 0;
+    -fx-padding: 10 20;
+}
+
+.nav-link {
+    -fx-text-fill: rgba(255, 255, 255, 0.9);
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-background-color: transparent;
+    -fx-cursor: hand;
+    -fx-padding: 5 10;
+}
+
+.nav-link:hover {
+    -fx-text-fill: white;
+}
+
+.nav-link.active {
+    -fx-text-fill: white;
+    -fx-border-color: transparent transparent white transparent;
+    -fx-border-width: 0 0 2 0;
+}
+
+.nav-avatar-container {
+    -fx-cursor: hand;
+    -fx-background-color: -fx-brand-yellow;
+    -fx-background-radius: 20px;
+    -fx-padding: 2;
+}
+
+.nav-avatar-container.active {
+    -fx-border-color: white;
+    -fx-border-width: 2;
+    -fx-border-radius: 20px;
+}
+
+/* Base button */
+.button {
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+    -fx-padding: 8 16;
+}
+
+/* Primary Action */
+.btn-primary {
+    -fx-background-color: -fx-brand-red;
+    -fx-text-fill: white;
+}
+.btn-primary:hover {
+    -fx-background-color: -fx-brand-red-hover;
+}
+
+/* Typography */
+.h1 {
+    -fx-font-size: 24px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-color-text-primary;
+}
+
+.subtitle {
+    -fx-font-size: 14px;
+    -fx-text-fill: -fx-color-text-secondary;
+}
+
+/* Cards */
+.card {
+    -fx-background-color: -fx-color-surface;
+    -fx-background-radius: 6px;
+    -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.1), 10, 0, 0, 2);
+    -fx-padding: 20;
+}
+
+/* Form Inputs */
+.text-field, .password-field, .combo-box {
+    -fx-background-color: -fx-color-bg;
+    -fx-border-color: -fx-color-border;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+    -fx-padding: 8 12;
+}
+
+.text-field:focused, .password-field:focused, .combo-box:focused {
+    -fx-background-color: -fx-color-surface;
+    -fx-border-color: -fx-brand-red;
+}
+
+/* Footer */
+.footer {
+    -fx-background-color: -fx-color-surface;
+    -fx-border-color: -fx-color-border transparent transparent transparent;
+    -fx-border-width: 1 0 0 0;
+    -fx-padding: 10 20;
+    -fx-alignment: center;
+}
+
+.footer-text {
+    -fx-text-fill: -fx-color-text-secondary;
+    -fx-font-size: 12px;
+}
+
+/* Metric Cards */
+.metric-card {
+    -fx-min-width: 220px;
+    -fx-padding: 15px 20px;
+}
+
+.metric-number {
+    -fx-font-size: 28px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-color-text-primary;
+}
+
+.icon-container {
+    -fx-min-width: 48px;
+    -fx-min-height: 48px;
+    -fx-background-radius: 24px;
+}
+
+.icon-text {
+    -fx-font-size: 24px;
+}
+
+.icon-total {
+    -fx-background-color: #E2E8F0;
+}
+.icon-lost {
+    -fx-background-color: #FFEBEE;
+}
+.icon-found {
+    -fx-background-color: #E8F5E9;
+}
+.icon-claimed {
+    -fx-background-color: #E3F2FD;
+}
+.icon-unclaimed {
+    -fx-background-color: #FFFDE7;
+}
+
+.metric-lost .metric-number { -fx-text-fill: -fx-brand-red; }
+.metric-found .metric-number { -fx-text-fill: -fx-status-found; }
+.metric-claimed .metric-number { -fx-text-fill: -fx-status-claimed; }
+.metric-unclaimed .metric-number { -fx-text-fill: -fx-brand-yellow; }

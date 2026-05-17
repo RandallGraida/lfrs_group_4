@@ -116,8 +116,8 @@ public class DashboardControllerTest {
         adminUser.setName("Admin");
         adminUser.setRole("Administrator");
 
-        when(reportService.getTotalReports((Integer) null)).thenReturn(10L);
-        when(itemRepository.findAll()).thenReturn(Collections.emptyList());
+        when(reportService.calculateMetrics(anyList())).thenReturn(new org.example.lfrs_group_4_oop.dto.DashboardMetrics(10L, 0L, 0L, 0L, 0L));
+        when(itemRepository.searchWithFilters(any(), any(), any(), any(), any(), any())).thenReturn(Collections.emptyList());
         when(itemDataAggregator.aggregateList(anyList())).thenReturn(Collections.emptyList());
 
         // Act
@@ -125,7 +125,7 @@ public class DashboardControllerTest {
 
         // Assert
         assertEquals("10", totalReportsLabel.getText());
-        verify(itemRepository).findAll();
+        verify(itemRepository, org.mockito.Mockito.atLeastOnce()).searchWithFilters(any(), any(), any(), any(), any(), any());
         verify(itemDataAggregator).aggregateList(anyList());
     }
 
@@ -136,8 +136,8 @@ public class DashboardControllerTest {
         standardUser.setName("User");
         standardUser.setRole("Standard User");
 
-        when(reportService.getTotalReports((Integer) null)).thenReturn(5L);
-        when(itemRepository.findAll()).thenReturn(Collections.emptyList());
+        when(reportService.calculateMetrics(anyList())).thenReturn(new org.example.lfrs_group_4_oop.dto.DashboardMetrics(5L, 0L, 0L, 0L, 0L));
+        when(itemRepository.searchWithFilters(any(), any(), any(), any(), any(), any())).thenReturn(Collections.emptyList());
         when(itemDataAggregator.aggregateList(anyList())).thenReturn(Collections.emptyList());
 
         // Act
@@ -145,8 +145,8 @@ public class DashboardControllerTest {
 
         // Assert
         assertEquals("5", totalReportsLabel.getText());
-        verify(reportService).getTotalReports((Integer) null);
-        verify(itemRepository).findAll();
+        verify(reportService, org.mockito.Mockito.atLeastOnce()).calculateMetrics(anyList());
+        verify(itemRepository, org.mockito.Mockito.atLeastOnce()).searchWithFilters(any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -174,7 +174,8 @@ public class DashboardControllerTest {
                 .rawDate(LocalDateTime.now())
                 .build();
         
-        when(itemRepository.searchWithFilters("Phone", "Lost", null, null, null, null)).thenReturn(items);
+        when(reportService.calculateMetrics(anyList())).thenReturn(new org.example.lfrs_group_4_oop.dto.DashboardMetrics(1L, 0L, 0L, 0L, 0L));
+        when(itemRepository.searchWithFilters(any(), any(), any(), any(), any(), any())).thenReturn(items);
         when(itemDataAggregator.aggregateList(anyList())).thenReturn(List.of(dto));
 
         dashboardController.setDependencies(reportService, itemRepository, categoryRepository, itemDataAggregator, user);
@@ -187,7 +188,7 @@ public class DashboardControllerTest {
         // Assert
         assertEquals(1, itemTable.getItems().size());
         assertEquals("Phone", itemTable.getItems().get(0).getDescription());
-        verify(itemRepository).searchWithFilters("Phone", "Lost", null, null, null, null);
+        verify(itemRepository, org.mockito.Mockito.atLeastOnce()).searchWithFilters("Phone", "Lost", null, null, null, null);
     }
 
     @Test
@@ -212,8 +213,9 @@ public class DashboardControllerTest {
                 .build();
         List<ItemDisplayDto> dtos = List.of(dto);
 
-        when(itemRepository.findAll()).thenReturn(items);
-        when(itemDataAggregator.aggregateList(items)).thenReturn(dtos);
+        when(reportService.calculateMetrics(anyList())).thenReturn(new org.example.lfrs_group_4_oop.dto.DashboardMetrics(1L, 0L, 0L, 0L, 0L));
+        when(itemRepository.searchWithFilters(any(), any(), any(), any(), any(), any())).thenReturn(items);
+        when(itemDataAggregator.aggregateList(anyList())).thenReturn(dtos);
 
         // Act
         dashboardController.setDependencies(reportService, itemRepository, categoryRepository, itemDataAggregator, adminUser);

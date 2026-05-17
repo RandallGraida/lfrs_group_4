@@ -63,6 +63,12 @@ public class SceneManager {
         } else {
             primaryStage.getScene().setRoot(root);
         }
+
+        javafx.animation.FadeTransition ft = new javafx.animation.FadeTransition(javafx.util.Duration.millis(200), root);
+        ft.setFromValue(0.0);
+        ft.setToValue(1.0);
+        ft.play();
+
         primaryStage.setTitle(title);
         primaryStage.setMaximized(true);
         primaryStage.show();

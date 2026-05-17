@@ -39,6 +39,7 @@ public record ItemDataAggregator(CategoryRepository categoryRepository) {
                 .status(item.getStatus())
                 .location(item.getLocation())
                 .rawDate(item.getDateReported())
+                .reporterName(item.getReporterName())
                 .build();
     }
 
@@ -65,6 +66,7 @@ public record ItemDataAggregator(CategoryRepository categoryRepository) {
                             .status(item.getStatus())
                             .location(item.getLocation())
                             .rawDate(item.getDateReported())
+                            .reporterName(item.getReporterName())
                             .build();
                 })
                 .toList();

@@ -3,6 +3,8 @@ package org.example.lfrs_group_4_oop.controller;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
 import org.example.lfrs_group_4_oop.SceneManager;
@@ -31,6 +33,9 @@ public class DashboardController {
     private Label welcomeLabel;
 
     @FXML
+    private HBox welcomeContainer;
+
+    @FXML
     private Label totalReportsLabel;
 
     @FXML
@@ -47,6 +52,18 @@ public class DashboardController {
 
     @FXML
     private TableView<ItemDisplayDto> itemTable;
+
+    @FXML
+    private TableColumn<ItemDisplayDto, String> titleColumn;
+
+    @FXML
+    private TableColumn<ItemDisplayDto, String> statusColumn;
+
+    @FXML
+    private TableColumn<ItemDisplayDto, String> dateColumn;
+
+    @FXML
+    private TableColumn<ItemDisplayDto, String> reportedByColumn;
 
     @FXML
     private TextField searchField;
@@ -66,6 +83,19 @@ public class DashboardController {
     @FXML
     private ComboBox<String> monthFilter;
 
+    @FXML
+    private Button searchButton;
+
+    @FXML
+    private Button navDashboard;
+    @FXML
+    private Button navMyReports;
+    @FXML
+    private Button navReport;
+
+    @FXML
+    private ImageView headerAvatar;
+
     private ReportService reportService;
     private ItemRepository itemRepository;
     private CategoryRepository categoryRepository;
@@ -78,16 +108,50 @@ public class DashboardController {
     * */
     public void setMyReportsMode(boolean isMyReportsView) {
         this.isMyReportsView = isMyReportsView;
+        
+        if (welcomeContainer != null) {
+            welcomeContainer.setVisible(!isMyReportsView);
+            welcomeContainer.setManaged(!isMyReportsView);
+        }
+
         if (isMyReportsView && currentUser != null) {
+            // Label is hidden, but keeping text update for state consistency if ever toggled back
             welcomeLabel.setText("My Reports - " + currentUser.getName() + " (" + currentUser.getRole() + ")");
         }
+        
+        if (reportedByColumn != null) {
+            reportedByColumn.setVisible(!isMyReportsView);
+        }
+
+        updateNavStyles();
         refreshMetrics();
+    }
+
+    private void updateNavStyles() {
+        if (navDashboard != null && navMyReports != null) {
+            // Clean slate
+            navDashboard.getStyleClass().removeAll("active");
+            navMyReports.getStyleClass().removeAll("active");
+            if (navReport != null) navReport.getStyleClass().removeAll("active");
+
+            // Apply correctly
+            if (isMyReportsView) {
+                navMyReports.getStyleClass().add("active");
+            } else {
+                navDashboard.getStyleClass().add("active");
+            }
+        }
     }
 
     @FXML
     public void initialize() {
+        updateNavStyles();
         if (statusFilter != null) {
             statusFilter.setItems(FXCollections.observableArrayList("All", "Lost", "Found", "Claimed"));
+        }
+        
+        if (searchButton != null) {
+            org.example.lfrs_group_4_oop.util.AnimationUtils.makeTactile(searchButton);
         }
         
         if (itemTable != null) {
@@ -100,6 +164,65 @@ public class DashboardController {
                     }
                 });
                 return row;
+            });
+        }
+
+        if (titleColumn != null) {
+            titleColumn.setCellFactory(column -> new TableCell<ItemDisplayDto, String>() {
+                @Override
+                protected void updateItem(String item, boolean empty) {
+                    super.updateItem(item, empty);
+                    if (empty || item == null) {
+                        setText(null);
+                        setGraphic(null);
+                    } else {
+                        setText(item);
+                        setStyle("-fx-font-weight: bold; -fx-text-fill: -fx-color-text-primary;");
+                    }
+                }
+            });
+        }
+
+        if (statusColumn != null) {
+            statusColumn.setCellFactory(column -> new TableCell<ItemDisplayDto, String>() {
+                @Override
+                protected void updateItem(String item, boolean empty) {
+                    super.updateItem(item, empty);
+                    if (empty || item == null) {
+                        setText(null);
+                        setGraphic(null);
+                    } else {
+                        Label badge = new Label(item);
+                        badge.setStyle("-fx-font-weight: bold; -fx-padding: 4 10; -fx-background-radius: 12;");
+                        if ("Lost".equalsIgnoreCase(item)) {
+                            badge.setStyle(badge.getStyle() + "-fx-background-color: -fx-brand-red; -fx-text-fill: white;");
+                        } else if ("Found".equalsIgnoreCase(item)) {
+                            badge.setStyle(badge.getStyle() + "-fx-background-color: -fx-status-found; -fx-text-fill: white;");
+                        } else if ("Claimed".equalsIgnoreCase(item)) {
+                            badge.setStyle(badge.getStyle() + "-fx-background-color: -fx-status-claimed; -fx-text-fill: white;");
+                        } else {
+                            badge.setStyle(badge.getStyle() + "-fx-background-color: -fx-brand-yellow; -fx-text-fill: white;");
+                        }
+                        setGraphic(badge);
+                        setText(null);
+                    }
+                }
+            });
+        }
+        
+        if (dateColumn != null) {
+            dateColumn.setCellFactory(column -> new TableCell<ItemDisplayDto, String>() {
+                @Override
+                protected void updateItem(String item, boolean empty) {
+                    super.updateItem(item, empty);
+                    if (empty || item == null) {
+                        setText(null);
+                        setGraphic(null);
+                    } else {
+                        setText(item);
+                        setStyle("-fx-text-fill: -fx-color-text-secondary;");
+                    }
+                }
             });
         }
     }
@@ -123,9 +246,27 @@ public class DashboardController {
         this.categoryRepository = categoryRepository;
         this.itemDataAggregator = itemDataAggregator;
         this.currentUser = currentUser;
-        
+
+        loadHeaderAvatar();
         setupView();
         populateFilters();
+    }
+
+    private void loadHeaderAvatar() {
+        if (headerAvatar != null && currentUser != null) {
+            if (currentUser.getAvatarPath() != null && !currentUser.getAvatarPath().isEmpty()) {
+                java.io.File file = new java.io.File(currentUser.getAvatarPath());
+                if (file.exists()) {
+                    headerAvatar.setImage(new javafx.scene.image.Image(file.toURI().toString()));
+                    return;
+                }
+            }
+            // Use standard placeholder for header
+            java.io.InputStream resource = getClass().getResourceAsStream("/org/example/lfrs_group_4_oop/images/placeholder-avatar.png");
+            if (resource != null) {
+                headerAvatar.setImage(new javafx.scene.image.Image(resource));
+            }
+        }
     }
 
     private void populateFilters() {
@@ -176,42 +317,25 @@ public class DashboardController {
     }
 
     /**
-     * Updates the dashboard metrics and item table.
+     * Resets filters and updates the dashboard metrics and item table.
      */
     @FXML
     public void refreshMetrics() {
-        if (reportService == null) return;
-
-        Integer reporterId = isMyReportsView && currentUser != null ? currentUser.getId() : null;
-
-        totalReportsLabel.setText(String.valueOf(reportService.getTotalReports(reporterId)));
-        lostItemsLabel.setText(String.valueOf(reportService.getLostItemsCount(reporterId)));
-        foundItemsLabel.setText(String.valueOf(reportService.getFoundItemsCount(reporterId)));
-        claimedLabel.setText(String.valueOf(reportService.getClaimedItemsCount(reporterId)));
-        unclaimedLabel.setText(String.valueOf(reportService.getUnclaimedItemsCount(reporterId)));
-
         if (searchField != null) searchField.clear();
         if (statusFilter != null) statusFilter.setValue(null);
         if (categoryFilter != null) categoryFilter.getSelectionModel().selectFirst();
         if (yearFilter != null) yearFilter.setValue(null);
         if (monthFilter != null) monthFilter.setValue(null);
 
-        loadItemTable();
+        onPerformSearchClick();
     }
 
-    /**
-     * Fetches all items and populates the TableView.
-     */
-    private void loadItemTable() {
-        if (itemRepository == null || itemDataAggregator == null || itemTable == null) return;
-
-        try {
-            List<Item> initialItems = isMyReportsView ? itemRepository.searchWithFilters(null, null, null, null, null, currentUser.getId()) : itemRepository.findAll();
-            List<ItemDisplayDto> items = itemDataAggregator.aggregateList(initialItems);
-            itemTable.setItems(FXCollections.observableArrayList(items));
-        } catch (Exception e) {
-            System.err.println("Error loading item table: " + e.getMessage());
-        }
+    private void updateOverviewUI(org.example.lfrs_group_4_oop.dto.DashboardMetrics metrics) {
+        if (totalReportsLabel != null) totalReportsLabel.setText(String.valueOf(metrics.total()));
+        if (lostItemsLabel != null) lostItemsLabel.setText(String.valueOf(metrics.lost()));
+        if (foundItemsLabel != null) foundItemsLabel.setText(String.valueOf(metrics.found()));
+        if (claimedLabel != null) claimedLabel.setText(String.valueOf(metrics.claimed()));
+        if (unclaimedLabel != null) unclaimedLabel.setText(String.valueOf(metrics.unclaimed()));
     }
 
     @FXML
@@ -244,6 +368,12 @@ public class DashboardController {
         try {
             Integer reporterId = isMyReportsView ? currentUser.getId() : null;
             List<Item> items = itemRepository.searchWithFilters(keyword, selectedStatus, categoryId, year, month, reporterId);
+            
+            if (reportService != null) {
+                org.example.lfrs_group_4_oop.dto.DashboardMetrics metrics = reportService.calculateMetrics(items);
+                updateOverviewUI(metrics);
+            }
+
             List<ItemDisplayDto> dtos = itemDataAggregator.aggregateList(items);
             itemTable.setItems(FXCollections.observableArrayList(dtos));
         } catch (Exception e) {

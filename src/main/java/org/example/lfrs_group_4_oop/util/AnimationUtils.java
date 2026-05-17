@@ -1,0 +1,23 @@
+package org.example.lfrs_group_4_oop.util;
+
+import javafx.animation.ScaleTransition;
+import javafx.scene.Node;
+import javafx.scene.input.MouseEvent;
+import javafx.util.Duration;
+
+public class AnimationUtils {
+    private AnimationUtils() {}
+
+    public static void makeTactile(Node node) {
+        ScaleTransition stEnter = new ScaleTransition(Duration.millis(100), node);
+        stEnter.setToX(1.03);
+        stEnter.setToY(1.03);
+
+        ScaleTransition stExit = new ScaleTransition(Duration.millis(100), node);
+        stExit.setToX(1.0);
+        stExit.setToY(1.0);
+
+        node.addEventHandler(MouseEvent.MOUSE_ENTERED, e -> stEnter.playFromStart());
+        node.addEventHandler(MouseEvent.MOUSE_EXITED, e -> stExit.playFromStart());
+    }
+}

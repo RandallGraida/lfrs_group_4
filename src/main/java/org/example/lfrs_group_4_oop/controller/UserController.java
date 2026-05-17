@@ -5,6 +5,7 @@ import javafx.scene.control.*;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
 import javafx.stage.FileChooser;
 import org.example.lfrs_group_4_oop.model.UserModel;
 
@@ -37,6 +38,16 @@ public class UserController {
     @FXML
     private ImageView avatarImageView;
     @FXML
+    private ImageView headerAvatar;
+    @FXML
+    private StackPane navAvatarContainer;
+    @FXML
+    private Button navDashboard;
+    @FXML
+    private Button navMyReports;
+    @FXML
+    private Button navReport;
+    @FXML
     private Button editProfileButton;
     @FXML
     private HBox editActionsBox;
@@ -55,12 +66,17 @@ public class UserController {
 
     private UserModel userModel;
     private User currentUser;
-
     public void setDependencies(UserModel userModel, User currentUser) {
         this.userModel = userModel;
         this.currentUser = currentUser;
         populateFields();
         setEditMode(false);
+        if (navAvatarContainer != null) {
+            navAvatarContainer.getStyleClass().add("active");
+        }
+        if (editProfileButton != null) {
+            org.example.lfrs_group_4_oop.util.AnimationUtils.makeTactile(editProfileButton);
+        }
     }
 
     private void populateFields() {
@@ -80,19 +96,24 @@ public class UserController {
 
     private void loadAvatar() {
         if (avatarImageView != null) {
+            Image image = null;
             if (currentUser.getAvatarPath() != null && !currentUser.getAvatarPath().isEmpty()) {
                 File file = new File(currentUser.getAvatarPath());
                 if (file.exists()) {
-                    avatarImageView.setImage(new Image(file.toURI().toString()));
-                    return;
+                    image = new Image(file.toURI().toString());
                 }
             }
-            // Reset to placeholder if no path or file not found
-            java.io.InputStream resource = getClass().getResourceAsStream("/org/example/lfrs_group_4_oop/images/placeholder-avatar.png");
-            if (resource != null) {
-                avatarImageView.setImage(new Image(resource));
-            } else {
-                avatarImageView.setImage(null);
+            
+            if (image == null) {
+                java.io.InputStream resource = getClass().getResourceAsStream("/org/example/lfrs_group_4_oop/images/placeholder-avatar.png");
+                if (resource != null) {
+                    image = new Image(resource);
+                }
+            }
+
+            avatarImageView.setImage(image);
+            if (headerAvatar != null) {
+                headerAvatar.setImage(image);
             }
         }
     }
