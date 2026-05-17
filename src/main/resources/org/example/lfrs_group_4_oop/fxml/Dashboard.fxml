@@ -134,7 +134,6 @@
                 <Label text="Month:" />
                 <ComboBox fx:id="monthFilter" promptText="Any" prefWidth="100.0" styleClass="combo-box" />
                 
-                <Region HBox.hgrow="ALWAYS" />
                 <Button onAction="#onPerformSearchClick" text="Apply Filters" styleClass="button, btn-primary" />
             </HBox>
         </VBox>
