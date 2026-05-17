@@ -38,15 +38,15 @@ This is a modular JavaFX application developed using Java 24 and Maven. It follo
 ## Development Workflows
 - **Database:** Tables are auto-initialized and seeded on startup via `DatabaseManager`. Use `try-with-resources` for all JDBC calls. All DAOs must use explicit column names in SELECT queries.
 - **Session Management:** `SceneManager` maintains a static `currentUser` session object. Access via `SceneManager.getCurrentUser()`.
-- **Navigation:** Use `SceneManager` for all view transitions. It handles FXML loading, absolute resource path resolution, and Dependency Injection. Includes a global navigation bar at the top of main views (Dashboard, My Reports, Report, Profile).
-- **Profile Management:** Users can view and update their personal/student details via the dedicated Profile page. Updates persist to the database immediately.
+- **Navigation:** Use `SceneManager` for all view transitions. It handles FXML loading, absolute resource path resolution, and Dependency Injection. Includes a global navigation bar with a solid Red background, left-aligned branding (PUP Logo) and links, and a right-aligned interactive profile avatar.
+- **Profile Management:** Users can view and update their personal/student details via the dedicated Profile page. Transitions between read-only "View" mode and "Edit" mode. Includes support for Avatar management (direct click on picture to upload/delete) and secure Password changes.
 - **Reporting:** Use the dedicated Report page for submitting new items. Submissions default to 'Lost'. Supports photo selection via `FileChooser` and dynamic category population.
-- **Dashboard & My Reports:** Administrators have a comprehensive overview via the Dashboard. Users view their own reports via "My Reports", which reuses the Dashboard controller logic by filtering against the `reporterId`.
-- **Item Details:** The detail view displays contextual instructions depending on whether the item is Lost or Found. Administrators have access to specific Status Management controls to update item states (e.g. to 'Claimed').
+- **Dashboard & My Reports:** Administrators have a comprehensive overview via the Dashboard, including dynamic in-memory overview statistics. The TableView uses `CONSTRAINED_RESIZE_POLICY` for equally proportionate columns. Includes a "Reported By" column that is context-aware and hidden in the "My Reports" view.
+- **Performance:** All Item data retrieval queries use SQL `LEFT JOIN` on the `users` table to fetch reporter names in a single database trip, preventing N+1 query overhead.
 - **Testing:** 
   - Unit/Data tests in `src/test/java`.
   - Automated E2E simulation in `src/test/java/.../integration/SystemEndToEndSimulationTest.java`.
-  - Use `./mvnw test` to run all verification.
+  - Use `./mvnw test` to run all verification. All 74 tests pass.
 
 ## Coding Standards
 - Adhere to standard Java naming conventions (PascalCase for classes, camelCase for methods/variables).

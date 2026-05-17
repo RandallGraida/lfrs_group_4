@@ -76,6 +76,7 @@ CREATE TABLE IF NOT EXISTS categories (
 
 CREATE TABLE IF NOT EXISTS items (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
     description TEXT NOT NULL,
     image_path TEXT,
     date_reported DATETIME DEFAULT CURRENT_TIMESTAMP,
