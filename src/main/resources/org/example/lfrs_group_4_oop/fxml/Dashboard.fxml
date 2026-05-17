@@ -51,7 +51,7 @@
 
     <!-- Unified Dashboard Sections -->
     <VBox spacing="15.0" VBox.vgrow="ALWAYS">
-        <Label text="Overview" styleClass="h1" style="-fx-text-fill: -fx-brand-red; -fx-font-weight: normal; -fx-padding: 0 0 20 0;">
+        <Label text="Overview" styleClass="h1" style="-fx-text-fill: -fx-brand-red; -fx-font-weight: normal; -fx-padding: 0 0 5 0;">
             <font>
                 <Font size="18.0" />
             </font>
@@ -110,7 +110,7 @@
         </FlowPane>
 
         <HBox alignment="CENTER_LEFT" spacing="15.0">
-            <Label text="Item Records" styleClass="h1" style="-fx-text-fill: -fx-brand-red; -fx-font-weight: normal; -fx-padding: 0 0 40 0;" />
+            <Label text="Item Records" styleClass="h1" style="-fx-text-fill: -fx-brand-red; -fx-font-weight: normal; -fx-padding: 40 0 5 0;" />
             <Region HBox.hgrow="ALWAYS" />
             <TextField fx:id="searchField" promptText="Search description..." prefWidth="200.0" styleClass="text-field" />
             <Button onAction="#toggleFilterPanel" text="Filter" styleClass="button" />
