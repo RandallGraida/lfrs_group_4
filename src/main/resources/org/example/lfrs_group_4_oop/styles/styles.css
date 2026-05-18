@@ -85,13 +85,14 @@
 }
 
 .btn-secondary {
-    -fx-background-color: white;
-    -fx-border-color: -fx-color-border;
-    -fx-text-fill: -fx-color-text-primary;
+    -fx-background-color: #F1F5F9;
+    -fx-border-color: transparent;
+    -fx-text-fill: #475569;
+    -fx-font-size: 14px;
 }
 .btn-secondary:hover {
-    -fx-background-color: #F8F9FA;
-    -fx-border-color: #CBD5E1;
+    -fx-background-color: #E2E8F0;
+    -fx-text-fill: #1E293B;
 }
 
 /* Typography */
@@ -116,16 +117,21 @@
 
 /* Form Inputs */
 .text-field, .password-field, .combo-box {
-    -fx-background-color: -fx-color-bg;
-    -fx-border-color: -fx-color-border;
-    -fx-border-radius: 6px;
-    -fx-background-radius: 6px;
-    -fx-padding: 8 12;
+    -fx-background-color: #FAFAFA;
+    -fx-border-color: #E2E8F0;
+    -fx-border-width: 1.5px;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-padding: 12 16;
+    -fx-font-size: 14px;
+    -fx-text-fill: #1E293B;
+    -fx-prompt-text-fill: #94A3B8;
 }
 
 .text-field:focused, .password-field:focused, .combo-box:focused {
-    -fx-background-color: -fx-color-surface;
-    -fx-border-color: -fx-brand-red;
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: -fx-brand-yellow;
+    -fx-effect: dropshadow(three-pass-box, rgba(251, 192, 45, 0.3), 8, 0, 0, 0);
 }
 
 /* Footer */
@@ -220,4 +226,6 @@
 .metric-lost .metric-number { -fx-text-fill: -fx-brand-red; }
 .metric-found .metric-number { -fx-text-fill: -fx-status-found; }
 .metric-claimed .metric-number { -fx-text-fill: -fx-status-claimed; }
+.metric-unclaimed .metric-number { -fx-text-fill: -fx-brand-yellow; }
+.metric-number { -fx-text-fill: -fx-status-claimed; }
 .metric-unclaimed .metric-number { -fx-text-fill: -fx-brand-yellow; }
