@@ -10,7 +10,7 @@
       prefWidth="1000" prefHeight="700" stylesheets="@../../styles/styles.css">
     
     <!-- Left Pane (Auth Form - 50%) -->
-    <VBox fx:id="leftPane" alignment="CENTER" HBox.hgrow="ALWAYS" maxWidth="Infinity" style="-fx-background-color: #FFFFFF; -fx-padding: 60;">
+    <VBox fx:id="leftPane" alignment="CENTER" HBox.hgrow="ALWAYS" prefWidth="500.0" maxWidth="Infinity" style="-fx-background-color: #FFFFFF; -fx-padding: 60;">
         <VBox alignment="CENTER_LEFT" spacing="15.0" maxWidth="450">
             <VBox spacing="5.0" alignment="CENTER_LEFT">
                 <Label text="Create an Account" styleClass="auth-header" />
@@ -69,8 +69,8 @@
     </VBox>
 
     <!-- Right Pane (Marketing/UX - 50%) -->
-    <VBox fx:id="rightPane" alignment="CENTER" spacing="20.0" HBox.hgrow="ALWAYS" maxWidth="Infinity" style="-fx-background-color: linear-gradient(to bottom right, -fx-brand-red, -fx-brand-yellow); -fx-padding: 60;">
-        <ImageView fitHeight="180.0" preserveRatio="true">
+    <VBox fx:id="rightPane" alignment="CENTER" spacing="20.0" HBox.hgrow="ALWAYS" prefWidth="500.0" maxWidth="Infinity" style="-fx-background-color: linear-gradient(to bottom right, -fx-brand-red, -fx-brand-yellow); -fx-padding: 60;">
+        <ImageView fitHeight="100.0" preserveRatio="true">
             <Image url="@../../images/Polytechnic_University_of_the_Philippines.svg.png" />
         </ImageView>
         <Label text="Find what you lost. Return what you found." styleClass="marketing-header" wrapText="true" textAlignment="CENTER" />
