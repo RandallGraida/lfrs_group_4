@@ -21,6 +21,10 @@ import java.util.List;
 public class ItemDao extends BaseDao implements ItemRepository {
 
     private static final DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    
+    private static final String BASE_SELECT = "SELECT items.id, items.title, items.description, items.image_path, " +
+            "items.date_reported, items.status, items.location, items.category_id, items.reporter_id, " +
+            "users.name AS reporter_name FROM items LEFT JOIN users ON items.reporter_id = users.id";
 
     /**
      * Persists a new {@link Item} to the database.
@@ -115,21 +119,9 @@ public class ItemDao extends BaseDao implements ItemRepository {
      */
     @Override
     public Item findById(Integer id) {
-        String sql = "SELECT items.id, items.title, items.description, items.image_path, items.date_reported, items.status, items.location, items.category_id, items.reporter_id, users.name AS reporter_name " +
-                     "FROM items LEFT JOIN users ON items.reporter_id = users.id WHERE items.id = ?";
-        try (Connection conn = getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            
-            pstmt.setInt(1, id);
-            try (ResultSet rs = pstmt.executeQuery()) {
-                if (rs.next()) {
-                    return mapResultSetToItem(rs);
-                }
-            }
-        } catch (SQLException e) {
-            throw new DatabaseException("Error finding item by id: " + e.getMessage(), e);
-        }
-        return null;
+        String sql = BASE_SELECT + " WHERE items.id = ?";
+        List<Item> results = executeQuery(sql, id);
+        return results.isEmpty() ? null : results.getFirst();
     }
 
     /**
@@ -140,20 +132,7 @@ public class ItemDao extends BaseDao implements ItemRepository {
      */
     @Override
     public List<Item> findAll() {
-        List<Item> items = new ArrayList<>();
-        String sql = "SELECT items.id, items.title, items.description, items.image_path, items.date_reported, items.status, items.location, items.category_id, items.reporter_id, users.name AS reporter_name " +
-                     "FROM items LEFT JOIN users ON items.reporter_id = users.id";
-        try (Connection conn = getConnection();
-             Statement stmt = conn.createStatement();
-             ResultSet rs = stmt.executeQuery(sql)) {
-            
-            while (rs.next()) {
-                items.add(mapResultSetToItem(rs));
-            }
-        } catch (SQLException e) {
-            throw new DatabaseException("Error listing all items: " + e.getMessage(), e);
-        }
-        return items;
+        return executeQuery(BASE_SELECT);
     }
 
     /**
@@ -167,22 +146,8 @@ public class ItemDao extends BaseDao implements ItemRepository {
      */
     @Override
     public List<Item> searchByDescription(String keyword) {
-        List<Item> items = new ArrayList<>();
-        String sql = "SELECT items.id, items.title, items.description, items.image_path, items.date_reported, items.status, items.location, items.category_id, items.reporter_id, users.name AS reporter_name " +
-                     "FROM items LEFT JOIN users ON items.reporter_id = users.id WHERE items.description LIKE ?";
-        try (Connection conn = getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            
-            pstmt.setString(1, "%" + keyword + "%");
-            try (ResultSet rs = pstmt.executeQuery()) {
-                while (rs.next()) {
-                    items.add(mapResultSetToItem(rs));
-                }
-            }
-        } catch (SQLException e) {
-            throw new DatabaseException("Error searching items by description: " + e.getMessage(), e);
-        }
-        return items;
+        String sql = BASE_SELECT + " WHERE items.description LIKE ?";
+        return executeQuery(sql, "%" + keyword + "%");
     }
 
     /**
@@ -194,22 +159,8 @@ public class ItemDao extends BaseDao implements ItemRepository {
      */
     @Override
     public List<Item> findByStatus(String status) {
-        List<Item> items = new ArrayList<>();
-        String sql = "SELECT items.id, items.title, items.description, items.image_path, items.date_reported, items.status, items.location, items.category_id, items.reporter_id, users.name AS reporter_name " +
-                     "FROM items LEFT JOIN users ON items.reporter_id = users.id WHERE items.status = ?";
-        try (Connection conn = getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            
-            pstmt.setString(1, status);
-            try (ResultSet rs = pstmt.executeQuery()) {
-                while (rs.next()) {
-                    items.add(mapResultSetToItem(rs));
-                }
-            }
-        } catch (SQLException e) {
-            throw new DatabaseException("Error finding items by status: " + e.getMessage(), e);
-        }
-        return items;
+        String sql = BASE_SELECT + " WHERE items.status = ?";
+        return executeQuery(sql, status);
     }
 
     /**
@@ -229,9 +180,7 @@ public class ItemDao extends BaseDao implements ItemRepository {
      */
     @Override
     public List<Item> searchWithFilters(String keyword, String status, Integer categoryId, Integer year, Integer month, Integer reporterId) {
-        List<Item> items = new ArrayList<>();
-        StringBuilder sql = new StringBuilder("SELECT items.id, items.title, items.description, items.image_path, items.date_reported, items.status, items.location, items.category_id, items.reporter_id, users.name AS reporter_name " +
-                                              "FROM items LEFT JOIN users ON items.reporter_id = users.id WHERE 1=1");
+        StringBuilder sql = new StringBuilder(BASE_SELECT).append(" WHERE 1=1");
         List<Object> params = new ArrayList<>();
 
         // Append optional filters dynamically
@@ -260,12 +209,19 @@ public class ItemDao extends BaseDao implements ItemRepository {
             params.add(reporterId);
         }
 
+        return executeQuery(sql.toString(), params.toArray());
+    }
+
+    /**
+     * Executes a query and maps the results to a list of Items.
+     */
+    private List<Item> executeQuery(String sql, Object... params) {
+        List<Item> items = new ArrayList<>();
         try (Connection conn = getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql.toString())) {
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
             
-            // Bind accumulated parameters to the prepared statement
-            for (int i = 0; i < params.size(); i++) {
-                pstmt.setObject(i + 1, params.get(i));
+            for (int i = 0; i < params.length; i++) {
+                pstmt.setObject(i + 1, params[i]);
             }
 
             try (ResultSet rs = pstmt.executeQuery()) {
@@ -274,7 +230,7 @@ public class ItemDao extends BaseDao implements ItemRepository {
                 }
             }
         } catch (SQLException e) {
-            throw new DatabaseException("Error searching items with filters: " + e.getMessage(), e);
+            throw new DatabaseException("Error executing query: " + e.getMessage(), e);
         }
         return items;
     }
