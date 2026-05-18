@@ -35,6 +35,11 @@ public class SignupControllerTest {
     private TextField programField;
     private TextField sectionField;
     private Label statusLabel;
+    
+    private Label nameErrorLabel;
+    private Label emailErrorLabel;
+    private Label passwordErrorLabel;
+    private Label studentNoErrorLabel;
 
     @BeforeAll
     static void initJavaFX() throws InterruptedException {
@@ -60,6 +65,11 @@ public class SignupControllerTest {
         programField = new TextField();
         sectionField = new TextField();
         statusLabel = new Label();
+        
+        nameErrorLabel = new Label();
+        emailErrorLabel = new Label();
+        passwordErrorLabel = new Label();
+        studentNoErrorLabel = new Label();
 
         // Use reflection to set private FXML fields
         setPrivateField(signupController, "nameField", nameField);
@@ -69,6 +79,11 @@ public class SignupControllerTest {
         setPrivateField(signupController, "programField", programField);
         setPrivateField(signupController, "sectionField", sectionField);
         setPrivateField(signupController, "statusLabel", statusLabel);
+        
+        setPrivateField(signupController, "nameErrorLabel", nameErrorLabel);
+        setPrivateField(signupController, "emailErrorLabel", emailErrorLabel);
+        setPrivateField(signupController, "passwordErrorLabel", passwordErrorLabel);
+        setPrivateField(signupController, "studentNoErrorLabel", studentNoErrorLabel);
     }
 
     private void setPrivateField(Object object, String fieldName, Object value) throws Exception {
@@ -83,6 +98,7 @@ public class SignupControllerTest {
         nameField.setText("John Doe");
         emailField.setText("john@example.com");
         passwordField.setText("securePassword123");
+        studentNoField.setText("2023-00001");
 
         // Act
         signupController.onSignupButtonClick();
@@ -103,13 +119,12 @@ public class SignupControllerTest {
         // Arrange
         nameField.setText("John Doe");
         emailField.setText("invalid-email");
+        studentNoField.setText("2023-00001");
         
-        doThrow(new RuntimeException("Invalid email format")).when(userModel).registerUser(any(User.class));
-
         // Act
         signupController.onSignupButtonClick();
 
         // Assert
-        assertEquals("Signup error: Invalid email format", statusLabel.getText());
+        assertEquals("Please fix the errors above.", statusLabel.getText());
     }
 }

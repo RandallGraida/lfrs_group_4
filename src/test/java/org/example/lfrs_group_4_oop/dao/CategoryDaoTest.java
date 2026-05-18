@@ -30,6 +30,16 @@ public class CategoryDaoTest {
     }
 
     @Test
+    public void testFindById_NonExistent_ReturnsNull() {
+        assertNull(categoryDao.findById(9999));
+    }
+
+    @Test
+    public void testFindByCategoryName_NonExistent_ReturnsNull() {
+        assertNull(categoryDao.findByCategoryName("NonExistentCategory"));
+    }
+
+    @Test
     public void testSaveAndFindById() {
         Category category = new Category(null, "Electronics");
         categoryDao.save(category);

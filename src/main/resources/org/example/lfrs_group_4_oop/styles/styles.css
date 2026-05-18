@@ -127,6 +127,41 @@
     -fx-font-size: 12px;
 }
 
+.auth-root {
+    -fx-background-color: #F3F4F6;
+}
+
+.auth-card {
+    -fx-background-color: -fx-color-surface;
+    -fx-background-radius: 8px;
+    -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.1), 10, 0, 0, 4);
+    -fx-padding: 40;
+}
+
+.auth-header {
+    -fx-font-size: 24px;
+    -fx-font-family: 'Segoe UI', 'Roboto', 'Open Sans', sans-serif;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-color-text-primary;
+}
+
+.error-label {
+    -fx-font-size: 12px;
+    -fx-text-fill: #EF4444;
+}
+
+.btn-link {
+    -fx-background-color: transparent;
+    -fx-text-fill: -fx-color-text-secondary;
+    -fx-cursor: hand;
+    -fx-padding: 5;
+}
+
+.btn-link:hover {
+    -fx-text-fill: -fx-brand-red;
+    -fx-underline: true;
+}
+
 /* Metric Cards */
 .metric-card {
     -fx-min-width: 220px;

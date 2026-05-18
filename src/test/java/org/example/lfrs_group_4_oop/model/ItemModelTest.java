@@ -96,6 +96,7 @@ public class ItemModelTest {
     @Test
     public void testRegisterItemWithInvalidCategory() {
         Item item = new Item();
+        item.setTitle("Test Title");
         item.setDescription("Test Item");
         item.setDateReported(LocalDateTime.now());
         item.setCategoryId(99);
@@ -113,6 +114,7 @@ public class ItemModelTest {
     @Test
     public void testRegisterItemSuccess() {
         Item item = new Item();
+        item.setTitle("Test Title");
         item.setDescription("Test Item");
         item.setDateReported(LocalDateTime.now());
         item.setCategoryId(1);

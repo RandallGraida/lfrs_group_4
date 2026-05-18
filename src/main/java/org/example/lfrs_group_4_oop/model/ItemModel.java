@@ -94,6 +94,7 @@ public class ItemModel {
      * @throws ValidationException if validation or category verification fails.
      */
     public void registerItem(Item item) {
+        ItemValidator.validateTitle(item.getTitle());
         validateDescription(item.getDescription());
         validateReportDate(item.getDateReported());
 

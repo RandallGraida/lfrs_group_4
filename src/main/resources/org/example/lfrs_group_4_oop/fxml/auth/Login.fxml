@@ -3,12 +3,31 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
-<VBox alignment="CENTER" spacing="10.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="org.example.lfrs_group_4_oop.controller.LoginController">
-    <Label text="Login" />
-    <TextField fx:id="emailField" promptText="Email" />
-    <PasswordField fx:id="passwordField" promptText="Password" />
-    <Button text="Enter" onAction="#onLoginButtonClick" />
-    <Button text="Go to Signup" onAction="#onGoToSignup" />
-    <Label fx:id="statusLabel" />
+<VBox fx:id="rootVBox" alignment="CENTER" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="org.example.lfrs_group_4_oop.controller.LoginController" styleClass="auth-root">
+    
+    <VBox alignment="CENTER" spacing="20.0" styleClass="auth-card" maxWidth="400">
+        <Label text="Login" styleClass="auth-header" />
+        
+        <VBox spacing="5.0">
+            <TextField fx:id="emailField" promptText="Email" styleClass="text-field" />
+            <Label fx:id="emailErrorLabel" styleClass="error-label" visible="false" managed="false" />
+        </VBox>
+
+        <VBox spacing="5.0">
+            <HBox spacing="10.0" alignment="CENTER_LEFT">
+                <StackPane HBox.hgrow="ALWAYS">
+                    <PasswordField fx:id="passwordField" promptText="Password" styleClass="text-field" />
+                    <TextField fx:id="passwordVisibleField" promptText="Password" styleClass="text-field" visible="false" managed="false" />
+                </StackPane>
+                <Button fx:id="togglePasswordButton" text="Show" onAction="#onTogglePasswordVisibility" styleClass="button" />
+            </HBox>
+            <Label fx:id="passwordErrorLabel" styleClass="error-label" visible="false" managed="false" />
+        </VBox>
+        
+        <Label fx:id="statusLabel" styleClass="error-label" visible="false" managed="false" />
+
+        <Button fx:id="loginButton" text="Enter" onAction="#onLoginButtonClick" styleClass="button, btn-primary" prefWidth="Infinity" />
+        <Button text="Don't have an account? Sign up" onAction="#onGoToSignup" styleClass="button, btn-link" />
+    </VBox>
 </VBox>
