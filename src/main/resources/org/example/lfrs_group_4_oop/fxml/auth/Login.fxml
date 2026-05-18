@@ -45,12 +45,12 @@
     </VBox>
 
     <!-- Right Pane (Marketing/UX - 50%) -->
-    <VBox fx:id="rightPane" alignment="CENTER" spacing="20.0" HBox.hgrow="ALWAYS" prefWidth="500.0" maxWidth="Infinity" style="-fx-background-color: linear-gradient(to bottom right, -fx-brand-red, -fx-brand-yellow); -fx-padding: 60;">
+    <VBox fx:id="rightPane" alignment="CENTER_LEFT" spacing="20.0" HBox.hgrow="ALWAYS" prefWidth="500.0" maxWidth="Infinity" style="-fx-background-color: linear-gradient(to bottom right, -fx-brand-red, -fx-brand-yellow); -fx-padding: 60;">
         <ImageView fitHeight="100.0" preserveRatio="true">
             <Image url="@../../images/Polytechnic_University_of_the_Philippines.svg.png" />
         </ImageView>
-        <Label text="Find what you lost. Return what you found." styleClass="marketing-header" wrapText="true" textAlignment="CENTER" />
-        <Label text="Join the PUP community in making campus life better for everyone." styleClass="marketing-subtext" wrapText="true" textAlignment="CENTER" />
+        <Label text="Find what you lost. Return what you found." styleClass="marketing-header" wrapText="true" textAlignment="LEFT" />
+        <Label text="Join the PUP community in making campus life better for everyone." styleClass="marketing-subtext" wrapText="true" textAlignment="LEFT" />
     </VBox>
 
 </HBox>
