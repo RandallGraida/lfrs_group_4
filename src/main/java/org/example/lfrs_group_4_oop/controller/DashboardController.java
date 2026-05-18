@@ -87,10 +87,13 @@ public class DashboardController {
     private Button searchButton;
 
     @FXML
+    @SuppressWarnings("unused")
     private Button navDashboard;
     @FXML
+    @SuppressWarnings("unused")
     private Button navMyReports;
     @FXML
+    @SuppressWarnings("unused")
     private Button navReport;
 
     @FXML
@@ -247,26 +250,9 @@ public class DashboardController {
         this.itemDataAggregator = itemDataAggregator;
         this.currentUser = currentUser;
 
-        loadHeaderAvatar();
+        org.example.lfrs_group_4_oop.util.ImageUtils.loadHeaderAvatar(headerAvatar, currentUser);
         setupView();
         populateFilters();
-    }
-
-    private void loadHeaderAvatar() {
-        if (headerAvatar != null && currentUser != null) {
-            if (currentUser.getAvatarPath() != null && !currentUser.getAvatarPath().isEmpty()) {
-                java.io.File file = new java.io.File(currentUser.getAvatarPath());
-                if (file.exists()) {
-                    headerAvatar.setImage(new javafx.scene.image.Image(file.toURI().toString()));
-                    return;
-                }
-            }
-            // Use standard placeholder for header
-            java.io.InputStream resource = getClass().getResourceAsStream("/org/example/lfrs_group_4_oop/images/placeholder-avatar.png");
-            if (resource != null) {
-                headerAvatar.setImage(new javafx.scene.image.Image(resource));
-            }
-        }
     }
 
     private void populateFilters() {
