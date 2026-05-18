@@ -28,6 +28,7 @@ import java.util.logging.Logger;
 public class DashboardController {
 
     private static final Logger LOGGER = Logger.getLogger(DashboardController.class.getName());
+    private static final String STYLE_ACTIVE = "active";
 
     @FXML
     private Label welcomeLabel;
@@ -133,15 +134,15 @@ public class DashboardController {
     private void updateNavStyles() {
         if (navDashboard != null && navMyReports != null) {
             // Clean slate
-            navDashboard.getStyleClass().removeAll("active");
-            navMyReports.getStyleClass().removeAll("active");
-            if (navReport != null) navReport.getStyleClass().removeAll("active");
+            navDashboard.getStyleClass().removeAll(STYLE_ACTIVE);
+            navMyReports.getStyleClass().removeAll(STYLE_ACTIVE);
+            if (navReport != null) navReport.getStyleClass().removeAll(STYLE_ACTIVE);
 
             // Apply correctly
             if (isMyReportsView) {
-                navMyReports.getStyleClass().add("active");
+                navMyReports.getStyleClass().add(STYLE_ACTIVE);
             } else {
-                navDashboard.getStyleClass().add("active");
+                navDashboard.getStyleClass().add(STYLE_ACTIVE);
             }
         }
     }
@@ -171,7 +172,7 @@ public class DashboardController {
         }
 
         if (titleColumn != null) {
-            titleColumn.setCellFactory(column -> new TableCell<ItemDisplayDto, String>() {
+            titleColumn.setCellFactory(_ -> new TableCell<>() {
                 @Override
                 protected void updateItem(String item, boolean empty) {
                     super.updateItem(item, empty);
@@ -187,7 +188,7 @@ public class DashboardController {
         }
 
         if (statusColumn != null) {
-            statusColumn.setCellFactory(column -> new TableCell<ItemDisplayDto, String>() {
+            statusColumn.setCellFactory(_ -> new TableCell<>() {
                 @Override
                 protected void updateItem(String item, boolean empty) {
                     super.updateItem(item, empty);
@@ -214,7 +215,7 @@ public class DashboardController {
         }
         
         if (dateColumn != null) {
-            dateColumn.setCellFactory(column -> new TableCell<ItemDisplayDto, String>() {
+            dateColumn.setCellFactory(_ -> new TableCell<>() {
                 @Override
                 protected void updateItem(String item, boolean empty) {
                     super.updateItem(item, empty);
@@ -263,7 +264,7 @@ public class DashboardController {
             categories.addFirst(allCategory);
             categoryFilter.setItems(FXCollections.observableArrayList(categories));
             
-            categoryFilter.setConverter(new StringConverter<Category>() {
+            categoryFilter.setConverter(new StringConverter<>() {
                 @Override
                 public String toString(Category object) {
                     return object == null ? null : object.getCategoryName();
