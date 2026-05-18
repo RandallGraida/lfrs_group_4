@@ -195,7 +195,8 @@ public class ItemDao extends BaseDao implements ItemRepository {
     @Override
     public List<Item> findByStatus(String status) {
         List<Item> items = new ArrayList<>();
-        String sql = "SELECT id, title, description, image_path, date_reported, status, location, category_id, reporter_id FROM items WHERE status = ?";
+        String sql = "SELECT items.id, items.title, items.description, items.image_path, items.date_reported, items.status, items.location, items.category_id, items.reporter_id, users.name AS reporter_name " +
+                     "FROM items LEFT JOIN users ON items.reporter_id = users.id WHERE items.status = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             
