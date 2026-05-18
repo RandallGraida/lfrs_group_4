@@ -16,7 +16,11 @@ import org.example.lfrs_group_4_oop.exception.ValidationException;
 public class SignupController {
 
     @FXML
-    private VBox rootVBox;
+    private javafx.scene.layout.HBox rootNode;
+    @FXML
+    private VBox leftPane;
+    @FXML
+    private VBox rightPane;
 
     @FXML
     private TextField nameField;
@@ -63,8 +67,15 @@ public class SignupController {
 
     @FXML
     public void initialize() {
-        if (rootVBox != null) {
-            AnimationUtils.applyFadeTransition(rootVBox);
+        if (leftPane != null) {
+            AnimationUtils.applyFadeTransition(leftPane);
+        }
+        if (rightPane != null) {
+            javafx.animation.FadeTransition ft = new javafx.animation.FadeTransition(javafx.util.Duration.millis(800), rightPane);
+            ft.setFromValue(0.0);
+            ft.setToValue(1.0);
+            ft.setDelay(javafx.util.Duration.millis(200));
+            ft.play();
         }
         if (signupButton != null) {
             AnimationUtils.makeTactile(signupButton);

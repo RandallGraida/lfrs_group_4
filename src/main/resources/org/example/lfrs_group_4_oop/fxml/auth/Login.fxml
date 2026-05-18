@@ -2,33 +2,55 @@
 
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.image.Image?>
 
-<VBox fx:id="rootVBox" alignment="CENTER" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+<HBox fx:id="rootNode" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="org.example.lfrs_group_4_oop.controller.LoginController" styleClass="auth-root"
-      stylesheets="@../../styles/styles.css">
+      prefWidth="1000" prefHeight="700" stylesheets="@../../styles/styles.css">
     
-    <VBox alignment="CENTER" spacing="20.0" styleClass="auth-card" maxWidth="400">
-        <Label text="Login" styleClass="auth-header" />
-        
-        <VBox spacing="5.0">
-            <TextField fx:id="emailField" promptText="Email" styleClass="text-field" />
-            <Label fx:id="emailErrorLabel" styleClass="error-label" visible="false" managed="false" />
-        </VBox>
+    <!-- Left Pane (Auth Form - 50%) -->
+    <VBox fx:id="leftPane" alignment="CENTER" HBox.hgrow="ALWAYS" maxWidth="Infinity" style="-fx-background-color: #FFFFFF; -fx-padding: 60;">
+        <VBox alignment="CENTER_LEFT" spacing="20.0" maxWidth="400">
+            <VBox spacing="5.0" alignment="CENTER_LEFT">
+                <Label text="Welcome Back" styleClass="auth-header" />
+                <Label text="Please log in to your account" styleClass="subtitle" />
+            </VBox>
+            
+            <VBox spacing="5.0">
+                <Label text="Email Address" style="-fx-font-weight: bold; -fx-text-fill: -fx-color-text-primary;" />
+                <TextField fx:id="emailField" promptText="Enter your email" styleClass="text-field" />
+                <Label fx:id="emailErrorLabel" styleClass="error-label" visible="false" managed="false" />
+            </VBox>
 
-        <VBox spacing="5.0">
-            <HBox spacing="10.0" alignment="CENTER_LEFT">
-                <StackPane HBox.hgrow="ALWAYS">
-                    <PasswordField fx:id="passwordField" promptText="Password" styleClass="text-field" />
-                    <TextField fx:id="passwordVisibleField" promptText="Password" styleClass="text-field" visible="false" managed="false" />
-                </StackPane>
-                <Button fx:id="togglePasswordButton" text="Show" onAction="#onTogglePasswordVisibility" styleClass="button, btn-secondary" />
-            </HBox>
-            <Label fx:id="passwordErrorLabel" styleClass="error-label" visible="false" managed="false" />
-        </VBox>
-        
-        <Label fx:id="statusLabel" styleClass="error-label" visible="false" managed="false" />
+            <VBox spacing="5.0">
+                <Label text="Password" style="-fx-font-weight: bold; -fx-text-fill: -fx-color-text-primary;" />
+                <HBox spacing="10.0" alignment="CENTER_LEFT">
+                    <StackPane HBox.hgrow="ALWAYS">
+                        <PasswordField fx:id="passwordField" promptText="Enter your password" styleClass="text-field" />
+                        <TextField fx:id="passwordVisibleField" promptText="Enter your password" styleClass="text-field" visible="false" managed="false" />
+                    </StackPane>
+                    <Button fx:id="togglePasswordButton" text="Show" onAction="#onTogglePasswordVisibility" styleClass="button, btn-secondary" />
+                </HBox>
+                <Label fx:id="passwordErrorLabel" styleClass="error-label" visible="false" managed="false" />
+            </VBox>
+            
+            <Label fx:id="statusLabel" styleClass="error-label" visible="false" managed="false" />
 
-        <Button fx:id="loginButton" text="Enter" onAction="#onLoginButtonClick" styleClass="button, btn-primary" prefWidth="Infinity" />
-        <Button text="Don't have an account? Sign up" onAction="#onGoToSignup" styleClass="button, btn-link" />
+            <VBox spacing="10.0" alignment="CENTER" style="-fx-padding: 10 0 0 0;">
+                <Button fx:id="loginButton" text="Sign In" onAction="#onLoginButtonClick" styleClass="button, btn-primary" prefWidth="Infinity" />
+                <Button text="Don't have an account? Sign up" onAction="#onGoToSignup" styleClass="button, btn-link" />
+            </VBox>
+        </VBox>
     </VBox>
-</VBox>
+
+    <!-- Right Pane (Marketing/UX - 50%) -->
+    <VBox fx:id="rightPane" alignment="CENTER" spacing="20.0" HBox.hgrow="ALWAYS" maxWidth="Infinity" style="-fx-background-color: linear-gradient(to bottom right, -fx-brand-red, -fx-brand-yellow); -fx-padding: 60;">
+        <ImageView fitHeight="180.0" preserveRatio="true">
+            <Image url="@../../images/Polytechnic_University_of_the_Philippines.svg.png" />
+        </ImageView>
+        <Label text="Find what you lost. Return what you found." styleClass="marketing-header" wrapText="true" textAlignment="CENTER" />
+        <Label text="Join the PUP community in making campus life better for everyone." styleClass="marketing-subtext" wrapText="true" textAlignment="CENTER" />
+    </VBox>
+
+</HBox>
