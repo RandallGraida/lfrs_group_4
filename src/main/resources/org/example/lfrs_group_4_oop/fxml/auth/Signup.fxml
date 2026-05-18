@@ -25,7 +25,7 @@
                     <PasswordField fx:id="passwordField" promptText="Password" styleClass="text-field" />
                     <TextField fx:id="passwordVisibleField" promptText="Password" styleClass="text-field" visible="false" managed="false" />
                 </StackPane>
-                <Button fx:id="togglePasswordButton" text="Show" onAction="#onTogglePasswordVisibility" styleClass="button" />
+                <Button fx:id="togglePasswordButton" text="Show" onAction="#onTogglePasswordVisibility" styleClass="button, btn-secondary" />
             </HBox>
             <Label fx:id="passwordErrorLabel" styleClass="error-label" visible="false" managed="false" />
         </VBox>
