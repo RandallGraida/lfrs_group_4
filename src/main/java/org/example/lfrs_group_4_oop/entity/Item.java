@@ -20,6 +20,7 @@ public class Item extends BaseEntity {
      * Default constructor for reflection and persistence frameworks.
      */
     public Item() {
+        // Empty constructor required for reflection and persistence frameworks
     }
 
     public String getReporterName() {
