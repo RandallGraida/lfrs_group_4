@@ -13,14 +13,14 @@ This guide provides an overview of the backend architecture, technologies, and d
 The project follows a **Layered Architecture** to ensure separation of concerns and maintainability.
 
 ### Package Structure
-- `org.example.lfrs_group_4_oop.database`: Contains `DatabaseManager.java`. Uses **Batch Processing** and `INSERT OR REPLACE` with explicit IDs for reliable seeding and referential integrity.
-- `org.example.lfrs_group_4_oop.entity`: POJOs representing database tables. Includes expanded `User` entity with `studentNo`, `program`, `section`, and `avatarPath`.
-- `org.example.lfrs_group_4_oop.dao`: SQL implementation for CRUD operations. **Strict Rule:** Use explicit column names in SELECT queries (No `SELECT *`).
+- `org.example.lfrs_group_4_oop.database`: Contains `DatabaseManager.java`. Uses **Batch Processing** and `INSERT OR REPLACE` with explicit IDs for reliable seeding and referential integrity. Includes automated schema verification to handle missing columns (e.g., 'title') during initialization.
+- `org.example.lfrs_group_4_oop.entity`: POJOs representing database tables. Includes expanded `User` entity with `studentNo`, `program`, `section`, and `avatarPath`. All entities must have documented constructors to satisfy static analysis requirements.
+- `org.example.lfrs_group_4_oop.dao`: SQL implementation for CRUD operations. **Strict Rule:** Use explicit column names in SELECT queries (No `SELECT *`). Ensures consistency for columns like 'title' across all queries.
 - `org.example.lfrs_group_4_oop.repository`: Interfaces defining DAO contracts.
 - `org.example.lfrs_group_4_oop.validator`: Stateless input validation. Utility classes must have private constructors.
-- `org.example.lfrs_group_4_oop.model`: Business logic and workflow coordination (e.g., `UserModel.registerUser`, `UserModel.updateProfile`, `UserModel.updatePassword`, `ItemModel.registerItem`).
+- `org.example.lfrs_group_4_oop.model`: Business logic and workflow coordination (e.g., `UserModel.registerUser`, `UserModel.updateProfile`, `UserModel.updatePassword`, `ItemModel.registerItem`). **Note:** Empty marker models (like `BaseModel`) are avoided to comply with static analysis.
 - `org.example.lfrs_group_4_oop.service`: High-level services implemented as **Java 24 Records** (e.g., `ItemMatcherService`, `ItemDataAggregator`, `ReportService`). Uses modern Java Streams (`.toList()`).
-- `org.example.lfrs_group_4_oop.controller`: Bridge logic between UI and models.
+- `org.example.lfrs_group_4_oop.controller`: Bridge logic between UI and models. Maintain low cognitive complexity in `initialize` methods by delegating logic to models or services.
 - `org.example.lfrs_group_4_oop.dto`: Data Transfer Objects optimized for the UI (e.g., `ItemDisplayDto` implemented using the **Builder Pattern**).
 - `org.example.lfrs_group_4_oop.exception`: Custom exceptions. Use `DatabaseException` to wrap low-level JDBC failures.
 

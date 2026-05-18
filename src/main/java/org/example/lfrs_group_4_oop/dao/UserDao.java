@@ -109,7 +109,7 @@ public class UserDao extends BaseDao implements UserRepository {
 
     @Override
     public User findByEmail(String email) {
-        String sql = "SELECT id, name, email, password, role, student_no, program, section, avatar_path FROM users WHERE email = ?";
+        String sql = "SELECT id, name, email, password, role, student_no, program, section, avatar_path FROM users WHERE LOWER(email) = LOWER(?)";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             

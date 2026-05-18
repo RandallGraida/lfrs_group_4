@@ -11,7 +11,7 @@ import java.time.LocalDateTime;
 /**
  * Service-layer model for managing the lifecycle and business rules of Items.
  */
-public class ItemModel extends BaseModel {
+public class ItemModel {
 
     public static final String STATUS_FOUND = "Found";
     public static final String STATUS_LOST = "Lost";
@@ -94,6 +94,7 @@ public class ItemModel extends BaseModel {
      * @throws ValidationException if validation or category verification fails.
      */
     public void registerItem(Item item) {
+        ItemValidator.validateTitle(item.getTitle());
         validateDescription(item.getDescription());
         validateReportDate(item.getDateReported());
 

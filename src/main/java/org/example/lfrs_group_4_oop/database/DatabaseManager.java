@@ -2,6 +2,7 @@ package org.example.lfrs_group_4_oop.database;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.logging.Level;
@@ -146,10 +147,59 @@ public class DatabaseManager {
             stmt.addBatch(seedClaim);
 
             stmt.executeBatch();
+            
+            // Schema Migration: Add 'title' column to 'items' if it doesn't exist
+            ensureItemsTitleColumnExists(conn);
+            
+            // Schema Migration: Add 'avatar_path' column to 'users' if it doesn't exist
+            ensureUsersAvatarColumnExists(conn);
+
             LOGGER.info("Database initialized and seeded successfully.");
             
         } catch (SQLException e) {
             LOGGER.log(Level.SEVERE, "Error initializing database", e);
+        }
+    }
+
+    private static void ensureUsersAvatarColumnExists(Connection conn) {
+        try (Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery("PRAGMA table_info(users)")) {
+            
+            boolean hasAvatar = false;
+            while (rs.next()) {
+                if ("avatar_path".equalsIgnoreCase(rs.getString("name"))) {
+                    hasAvatar = true;
+                    break;
+                }
+            }
+
+            if (!hasAvatar) {
+                LOGGER.info("Migrating database: Adding 'avatar_path' column to 'users' table.");
+                stmt.execute("ALTER TABLE users ADD COLUMN avatar_path TEXT");
+            }
+        } catch (SQLException e) {
+            LOGGER.log(Level.SEVERE, "Error migrating database schema (users)", e);
+        }
+    }
+
+    private static void ensureItemsTitleColumnExists(Connection conn) {
+        try (Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery("PRAGMA table_info(items)")) {
+            
+            boolean hasTitle = false;
+            while (rs.next()) {
+                if ("title".equalsIgnoreCase(rs.getString("name"))) {
+                    hasTitle = true;
+                    break;
+                }
+            }
+
+            if (!hasTitle) {
+                LOGGER.info("Migrating database: Adding 'title' column to 'items' table.");
+                stmt.execute("ALTER TABLE items ADD COLUMN title TEXT NOT NULL DEFAULT 'No Title'");
+            }
+        } catch (SQLException e) {
+            LOGGER.log(Level.SEVERE, "Error migrating database schema", e);
         }
     }
 }

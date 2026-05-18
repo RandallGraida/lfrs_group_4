@@ -28,6 +28,7 @@ import java.util.logging.Logger;
 public class DashboardController {
 
     private static final Logger LOGGER = Logger.getLogger(DashboardController.class.getName());
+    private static final String STYLE_ACTIVE = "active";
 
     @FXML
     private Label welcomeLabel;
@@ -87,10 +88,13 @@ public class DashboardController {
     private Button searchButton;
 
     @FXML
+    @SuppressWarnings("unused")
     private Button navDashboard;
     @FXML
+    @SuppressWarnings("unused")
     private Button navMyReports;
     @FXML
+    @SuppressWarnings("unused")
     private Button navReport;
 
     @FXML
@@ -130,15 +134,15 @@ public class DashboardController {
     private void updateNavStyles() {
         if (navDashboard != null && navMyReports != null) {
             // Clean slate
-            navDashboard.getStyleClass().removeAll("active");
-            navMyReports.getStyleClass().removeAll("active");
-            if (navReport != null) navReport.getStyleClass().removeAll("active");
+            navDashboard.getStyleClass().removeAll(STYLE_ACTIVE);
+            navMyReports.getStyleClass().removeAll(STYLE_ACTIVE);
+            if (navReport != null) navReport.getStyleClass().removeAll(STYLE_ACTIVE);
 
             // Apply correctly
             if (isMyReportsView) {
-                navMyReports.getStyleClass().add("active");
+                navMyReports.getStyleClass().add(STYLE_ACTIVE);
             } else {
-                navDashboard.getStyleClass().add("active");
+                navDashboard.getStyleClass().add(STYLE_ACTIVE);
             }
         }
     }
@@ -146,6 +150,12 @@ public class DashboardController {
     @FXML
     public void initialize() {
         updateNavStyles();
+        setupFilters();
+        setupTableInteraction();
+        configureTableColumns();
+    }
+
+    private void setupFilters() {
         if (statusFilter != null) {
             statusFilter.setItems(FXCollections.observableArrayList("All", "Lost", "Found", "Claimed"));
         }
@@ -153,7 +163,9 @@ public class DashboardController {
         if (searchButton != null) {
             org.example.lfrs_group_4_oop.util.AnimationUtils.makeTactile(searchButton);
         }
-        
+    }
+
+    private void setupTableInteraction() {
         if (itemTable != null) {
             itemTable.setRowFactory(tv -> {
                 TableRow<ItemDisplayDto> row = new TableRow<>();
@@ -166,65 +178,84 @@ public class DashboardController {
                 return row;
             });
         }
+    }
 
+    private void configureTableColumns() {
         if (titleColumn != null) {
-            titleColumn.setCellFactory(column -> new TableCell<ItemDisplayDto, String>() {
-                @Override
-                protected void updateItem(String item, boolean empty) {
-                    super.updateItem(item, empty);
-                    if (empty || item == null) {
-                        setText(null);
-                        setGraphic(null);
-                    } else {
-                        setText(item);
-                        setStyle("-fx-font-weight: bold; -fx-text-fill: -fx-color-text-primary;");
-                    }
-                }
-            });
+            titleColumn.setCellFactory(_ -> createTitleCell());
         }
 
         if (statusColumn != null) {
-            statusColumn.setCellFactory(column -> new TableCell<ItemDisplayDto, String>() {
-                @Override
-                protected void updateItem(String item, boolean empty) {
-                    super.updateItem(item, empty);
-                    if (empty || item == null) {
-                        setText(null);
-                        setGraphic(null);
-                    } else {
-                        Label badge = new Label(item);
-                        badge.setStyle("-fx-font-weight: bold; -fx-padding: 4 10; -fx-background-radius: 12;");
-                        if ("Lost".equalsIgnoreCase(item)) {
-                            badge.setStyle(badge.getStyle() + "-fx-background-color: -fx-brand-red; -fx-text-fill: white;");
-                        } else if ("Found".equalsIgnoreCase(item)) {
-                            badge.setStyle(badge.getStyle() + "-fx-background-color: -fx-status-found; -fx-text-fill: white;");
-                        } else if ("Claimed".equalsIgnoreCase(item)) {
-                            badge.setStyle(badge.getStyle() + "-fx-background-color: -fx-status-claimed; -fx-text-fill: white;");
-                        } else {
-                            badge.setStyle(badge.getStyle() + "-fx-background-color: -fx-brand-yellow; -fx-text-fill: white;");
-                        }
-                        setGraphic(badge);
-                        setText(null);
-                    }
-                }
-            });
+            statusColumn.setCellFactory(_ -> createStatusCell());
         }
         
         if (dateColumn != null) {
-            dateColumn.setCellFactory(column -> new TableCell<ItemDisplayDto, String>() {
-                @Override
-                protected void updateItem(String item, boolean empty) {
-                    super.updateItem(item, empty);
-                    if (empty || item == null) {
-                        setText(null);
-                        setGraphic(null);
-                    } else {
-                        setText(item);
-                        setStyle("-fx-text-fill: -fx-color-text-secondary;");
-                    }
-                }
-            });
+            dateColumn.setCellFactory(_ -> createDateCell());
         }
+    }
+
+    private TableCell<ItemDisplayDto, String> createTitleCell() {
+        return new TableCell<>() {
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText(null);
+                    setGraphic(null);
+                } else {
+                    setText(item);
+                    setStyle("-fx-font-weight: bold; -fx-text-fill: -fx-color-text-primary;");
+                }
+            }
+        };
+    }
+
+    private TableCell<ItemDisplayDto, String> createStatusCell() {
+        return new TableCell<>() {
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText(null);
+                    setGraphic(null);
+                } else {
+                    Label badge = new Label(item);
+                    badge.setStyle("-fx-font-weight: bold; -fx-padding: 4 10; -fx-background-radius: 12;");
+                    applyStatusBadgeStyle(badge, item);
+                    setGraphic(badge);
+                    setText(null);
+                }
+            }
+        };
+    }
+
+    private void applyStatusBadgeStyle(Label badge, String status) {
+        String baseStyle = badge.getStyle();
+        if ("Lost".equalsIgnoreCase(status)) {
+            badge.setStyle(baseStyle + "-fx-background-color: -fx-brand-red; -fx-text-fill: white;");
+        } else if ("Found".equalsIgnoreCase(status)) {
+            badge.setStyle(baseStyle + "-fx-background-color: -fx-status-found; -fx-text-fill: white;");
+        } else if ("Claimed".equalsIgnoreCase(status)) {
+            badge.setStyle(baseStyle + "-fx-background-color: -fx-status-claimed; -fx-text-fill: white;");
+        } else {
+            badge.setStyle(baseStyle + "-fx-background-color: -fx-brand-yellow; -fx-text-fill: white;");
+        }
+    }
+
+    private TableCell<ItemDisplayDto, String> createDateCell() {
+        return new TableCell<>() {
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText(null);
+                    setGraphic(null);
+                } else {
+                    setText(item);
+                    setStyle("-fx-text-fill: -fx-color-text-secondary;");
+                }
+            }
+        };
     }
 
     /**
@@ -247,26 +278,9 @@ public class DashboardController {
         this.itemDataAggregator = itemDataAggregator;
         this.currentUser = currentUser;
 
-        loadHeaderAvatar();
+        org.example.lfrs_group_4_oop.util.ImageUtils.loadHeaderAvatar(headerAvatar, currentUser);
         setupView();
         populateFilters();
-    }
-
-    private void loadHeaderAvatar() {
-        if (headerAvatar != null && currentUser != null) {
-            if (currentUser.getAvatarPath() != null && !currentUser.getAvatarPath().isEmpty()) {
-                java.io.File file = new java.io.File(currentUser.getAvatarPath());
-                if (file.exists()) {
-                    headerAvatar.setImage(new javafx.scene.image.Image(file.toURI().toString()));
-                    return;
-                }
-            }
-            // Use standard placeholder for header
-            java.io.InputStream resource = getClass().getResourceAsStream("/org/example/lfrs_group_4_oop/images/placeholder-avatar.png");
-            if (resource != null) {
-                headerAvatar.setImage(new javafx.scene.image.Image(resource));
-            }
-        }
     }
 
     private void populateFilters() {
@@ -277,7 +291,7 @@ public class DashboardController {
             categories.addFirst(allCategory);
             categoryFilter.setItems(FXCollections.observableArrayList(categories));
             
-            categoryFilter.setConverter(new StringConverter<Category>() {
+            categoryFilter.setConverter(new StringConverter<>() {
                 @Override
                 public String toString(Category object) {
                     return object == null ? null : object.getCategoryName();

@@ -88,6 +88,17 @@ public class ClaimModelTest {
         assertEquals(1, claim.getClaimantId());
     }
 
+    @Test
+    public void testProcessClaim_ClaimantSaveFails_DoesNotSaveClaimOrUpdateItem() {
+        Claim claim = new Claim();
+        doThrow(new RuntimeException("DB Error")).when(claimantRepository).save(any());
+
+        assertThrows(RuntimeException.class, () -> claimModel.processClaim(foundItem, validClaimant, claim));
+
+        verify(claimRepository, never()).save(any());
+        verify(itemRepository, never()).updateStatus(anyInt(), anyString());
+    }
+
     /**
      * Verifies that the entire processClaim workflow is blocked if pre-conditions fail.
      */

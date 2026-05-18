@@ -157,13 +157,13 @@ public class SceneManager {
 
     public static void showReport() {
         try {
-            System.out.println("Debug: SceneManager.showReport() called.");
+            LOGGER.info("SceneManager.showReport() called.");
             if (primaryStage == null) {
                 throw new IllegalStateException("primaryStage is null");
             }
 
             java.net.URL fxmlUrl = SceneManager.class.getResource("/org/example/lfrs_group_4_oop/fxml/report/Report.fxml");
-            System.out.println("Debug: FXML URL: " + fxmlUrl);
+            LOGGER.log(java.util.logging.Level.INFO, () -> "Debug: FXML URL: " + fxmlUrl);
             
             if (fxmlUrl == null) {
                 throw new IOException("Cannot find FXML resource: /org/example/lfrs_group_4_oop/fxml/report/Report.fxml");
@@ -181,7 +181,7 @@ public class SceneManager {
             controller.setDependencies(itemModel, categoryRepository, currentUser);
             
             switchScene(root, "LFRS - Report Item");
-            System.out.println("Debug: Report scene shown successfully.");
+            LOGGER.info("Report scene shown successfully.");
         } catch (Exception e) {
             handleError("Report Page Load Error", e);
         }
@@ -202,7 +202,7 @@ public class SceneManager {
     }
 
     private static void handleError(String title, Exception e) {
-        LOGGER.log(java.util.logging.Level.SEVERE, title + ": " + e.getMessage(), e);
+        LOGGER.log(java.util.logging.Level.SEVERE, e, () -> title + ": " + e.getMessage());
 
         Alert alert = new Alert(Alert.AlertType.ERROR);        alert.setTitle("System Error");
         alert.setHeaderText(title);

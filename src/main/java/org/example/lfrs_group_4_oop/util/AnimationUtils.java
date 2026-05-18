@@ -1,5 +1,6 @@
 package org.example.lfrs_group_4_oop.util;
 
+import javafx.animation.FadeTransition;
 import javafx.animation.ScaleTransition;
 import javafx.scene.Node;
 import javafx.scene.input.MouseEvent;
@@ -7,6 +8,13 @@ import javafx.util.Duration;
 
 public class AnimationUtils {
     private AnimationUtils() {}
+
+    public static void applyFadeTransition(Node node) {
+        FadeTransition ft = new FadeTransition(Duration.millis(500), node);
+        ft.setFromValue(0.0);
+        ft.setToValue(1.0);
+        ft.play();
+    }
 
     public static void makeTactile(Node node) {
         ScaleTransition stEnter = new ScaleTransition(Duration.millis(100), node);

@@ -29,6 +29,16 @@ public class ClaimantDaoTest {
     }
 
     @Test
+    public void testFindById_NonExistent_ReturnsNull() {
+        assertNull(claimantDao.findById(9999));
+    }
+
+    @Test
+    public void testFindByIdNumber_NonExistent_ReturnsNull() {
+        assertNull(claimantDao.findByIdNumber("NON_EXISTENT_ID"));
+    }
+
+    @Test
     public void testSaveAndFindById() {
         Claimant claimant = new Claimant(null, "Alice", "ID123");
         claimantDao.save(claimant);

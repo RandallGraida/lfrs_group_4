@@ -32,6 +32,11 @@ public class ItemRepositoryTest {
     }
 
     @Test
+    public void testFindById_NonExistent_ReturnsNull() {
+        assertNull(itemRepository.findById(999999));
+    }
+
+    @Test
     public void testRepositoryContract() {
         Item item = new Item();
         item.setTitle("Test Title");

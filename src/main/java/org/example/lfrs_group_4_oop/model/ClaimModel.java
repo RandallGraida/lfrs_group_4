@@ -15,7 +15,7 @@ import org.example.lfrs_group_4_oop.validator.ClaimValidator;
  * It ensures that claims are processed as business operations, maintaining
  * consistency across multiple database entities.
  */
-public class ClaimModel extends BaseModel {
+public class ClaimModel {
 
     private final ClaimRepository claimRepository;
     private final ClaimantRepository claimantRepository;

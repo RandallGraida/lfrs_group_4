@@ -8,7 +8,7 @@ import org.example.lfrs_group_4_oop.validator.UserValidator;
 /**
  * This model handles user registration, role validation, and ensures data integrity
  */
-public class UserModel extends BaseModel {
+public class UserModel {
 
     public static final String ROLE_ADMIN = "Administrator";
     public static final String ROLE_USER = "Standard User";

@@ -28,13 +28,17 @@ For better organization, FXML files are grouped by domain within the `/fxml` fol
 
 ### 1. Navigation & Global UI
 - **Navigation Bar:** Redesigned with a solid Brand Red background (`#D32F2F`). The PUP logo and primary navigation links (**Dashboard**, **My Reports**, **Report**) are left-aligned. The user's profile avatar is right-aligned and interactive.
+- **Authentication UI:** Features a modernized 50/50 split-pane layout for Login and Signup. 
+    - **Marketing Pane:** Left-aligned section featuring high-contrast branding and descriptive copy.
+    - **Form Pane:** Responsive card-based layout with modern gradients, animated transitions, and inline validation.
+    - **Branding:** Consistent logo placement and professional typography.
 - **Edge-to-Edge Layout:** Header and Footer use negative margins to stretch to the full window width, bypassing root padding.
 - **Active States:** Links automatically highlight when active using the `.active` CSS class.
 - **SceneManager:** Do not load FXML files manually in controllers. Use the `SceneManager` utility for all transitions. It maintains a static `currentUser` session to preserve user context across screens.
 
 ### 2. Form Handling & Data Display
 - **User Profile:** The `Profile.fxml` implements a "View/Edit" lifecycle where fields are read-only by default. Users can toggle "Edit Mode" to modify personal information.
-- **Avatar Management:** The profile picture `ImageView` uses direct interaction via a `StackPane`. Clicking the avatar opens a `ContextMenu` to upload a new picture (via `FileChooser`) or delete the current one, persisting the absolute path to the database immediately.
+- **Avatar Management:** The profile picture `ImageView` uses direct interaction via a `StackPane`. Clicking the avatar opens a `ContextMenu` to upload a new picture (via `FileChooser`) or delete the current one, persisting the absolute path to the database immediately. Uses **deduplicated loading logic** to ensure performance and reliability.
 - **Password Security:** The Profile view includes a dedicated section for secure password updates requiring the current password.
 - **Photo Submission:** Use `javafx.stage.FileChooser` in controllers to allow users to select images. Store the absolute file path in the database.
 - **TableViews & Dashboards:** The main Dashboard and "My Reports" view share a `TableView<ItemDisplayDto>`.

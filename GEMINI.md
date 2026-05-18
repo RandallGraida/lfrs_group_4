@@ -36,10 +36,11 @@ This is a modular JavaFX application developed using Java 24 and Maven. It follo
   - `images/`: UI assets.
 
 ## Development Workflows
-- **Database:** Tables are auto-initialized and seeded on startup via `DatabaseManager`. Use `try-with-resources` for all JDBC calls. All DAOs must use explicit column names in SELECT queries.
+- **Database:** Tables are auto-initialized and seeded on startup via `DatabaseManager`. Includes automated schema verification and seeding to ensure columns like 'title' exist and are populated. Use `try-with-resources` for all JDBC calls. All DAOs must use explicit column names in SELECT queries.
 - **Session Management:** `SceneManager` maintains a static `currentUser` session object. Access via `SceneManager.getCurrentUser()`.
 - **Navigation:** Use `SceneManager` for all view transitions. It handles FXML loading, absolute resource path resolution, and Dependency Injection. Includes a global navigation bar with a solid Red background, left-aligned branding (PUP Logo) and links, and a right-aligned interactive profile avatar.
-- **Profile Management:** Users can view and update their personal/student details via the dedicated Profile page. Transitions between read-only "View" mode and "Edit" mode. Includes support for Avatar management (direct click on picture to upload/delete) and secure Password changes.
+- **Authentication UI:** Modernized Login and Signup screens featuring a professional 50/50 split-pane design. The left side hosts brand-aligned marketing content (left-aligned), while the right side contains a responsive card-based form with modern gradients, inline validation, and animations.
+- **Profile Management:** Users can view and update their personal/student details via the dedicated Profile page. Transitions between read-only "View" mode and "Edit" mode. Includes support for Avatar management (direct click on picture to upload/delete with deduplicated loading logic) and secure Password changes.
 - **Reporting:** Use the dedicated Report page for submitting new items. Submissions default to 'Lost'. Supports photo selection via `FileChooser` and dynamic category population.
 - **Dashboard & My Reports:** Administrators have a comprehensive overview via the Dashboard, including dynamic in-memory overview statistics. The TableView uses `CONSTRAINED_RESIZE_POLICY` for equally proportionate columns. Includes a "Reported By" column that is context-aware and hidden in the "My Reports" view.
 - **Performance:** All Item data retrieval queries use SQL `LEFT JOIN` on the `users` table to fetch reporter names in a single database trip, preventing N+1 query overhead.
@@ -50,6 +51,8 @@ This is a modular JavaFX application developed using Java 24 and Maven. It follo
 
 ## Coding Standards
 - Adhere to standard Java naming conventions (PascalCase for classes, camelCase for methods/variables).
+- Enforce strict static analysis compliance (e.g., SonarQube): keep cognitive complexity low (especially in `initialize` methods), remove unused fields/classes (no empty marker models like `BaseModel`), use deferred string concatenation in logging, and extract duplicated logic.
+- Ensure all entity classes have documented constructors for SonarQube compliance.
 - Use `StringConverter` for clean `ComboBox` object displays.
 - Ensure all FXML files have corresponding controllers in the same package structure.
 - Maintain strict type safety and avoid raw types.

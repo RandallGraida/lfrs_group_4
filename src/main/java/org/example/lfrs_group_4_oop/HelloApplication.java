@@ -2,8 +2,6 @@ package org.example.lfrs_group_4_oop;
 
 import org.example.lfrs_group_4_oop.database.DatabaseManager;
 import javafx.application.Application;
-import javafx.fxml.FXMLLoader;
-import javafx.scene.Scene;
 import javafx.stage.Stage;
 
 import java.io.IOException;
