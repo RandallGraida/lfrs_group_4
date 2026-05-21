@@ -39,55 +39,76 @@
         </HBox>
     </HBox>
 
-    <Label text="Report Lost or Found Item">
-        <font>
-            <Font name="System Bold" size="24.0" />
-        </font>
-    </Label>
+    <VBox alignment="TOP_CENTER" VBox.vgrow="ALWAYS">
+        <VBox styleClass="card" spacing="25.0" maxWidth="800.0" alignment="TOP_CENTER">
+            <Label styleClass="h1" text="Report an Item" />
+            
+            <HBox alignment="CENTER" spacing="0.0">
+                <fx:define>
+                    <ToggleGroup fx:id="reportTypeGroup" />
+                </fx:define>
+                <ToggleButton fx:id="btnLost" text="I Lost an Item" toggleGroup="$reportTypeGroup" selected="true" styleClass="segmented-button, segmented-button-left" />
+                <ToggleButton fx:id="btnFound" text="I Found an Item" toggleGroup="$reportTypeGroup" styleClass="segmented-button, segmented-button-right" />
+            </HBox>
 
-    <Separator />
+            <Separator />
 
-    <GridPane hgap="15.0" vgap="15.0">
-        <columnConstraints>
-            <ColumnConstraints hgrow="NEVER" minWidth="100.0" />
-            <ColumnConstraints hgrow="SOMETIMES" minWidth="200.0" />
-        </columnConstraints>
+            <VBox fx:id="lostItemForm" spacing="20.0" alignment="TOP_LEFT">
+                <GridPane hgap="15.0" vgap="20.0" alignment="CENTER">
+                    <columnConstraints>
+                        <ColumnConstraints hgrow="NEVER" minWidth="150.0" halignment="RIGHT" />
+                        <ColumnConstraints hgrow="ALWAYS" minWidth="400.0" prefWidth="550.0" />
+                    </columnConstraints>
 
-        <Label text="Title:" GridPane.rowIndex="0" />
-        <TextField fx:id="titleField" promptText="Short title for the item" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+                    <Label text="Title:" GridPane.rowIndex="0" style="-fx-font-weight: bold; -fx-text-fill: #475569;" />
+                    <TextField fx:id="titleField" promptText="e.g. Blue Hydro Flask" GridPane.columnIndex="1" GridPane.rowIndex="0" styleClass="text-field" />
 
-        <Label text="Description:" GridPane.rowIndex="1" />
-        <TextField fx:id="descriptionField" promptText="What did you lose or find?" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                    <Label text="Description:" GridPane.rowIndex="1" style="-fx-font-weight: bold; -fx-text-fill: #475569;" GridPane.valignment="TOP">
+                        <GridPane.margin>
+                            <Insets top="12.0" />
+                        </GridPane.margin>
+                    </Label>
+                    <TextArea fx:id="descriptionField" promptText="Provide details (color, brand, marks)" GridPane.columnIndex="1" GridPane.rowIndex="1" styleClass="text-area" prefRowCount="5" minHeight="120.0" wrapText="true" />
 
-        <Label text="Category:" GridPane.rowIndex="2" />
-        <ComboBox fx:id="categoryComboBox" prefWidth="200.0" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+                    <Label text="Category:" GridPane.rowIndex="2" style="-fx-font-weight: bold; -fx-text-fill: #475569;" />
+                    <ComboBox fx:id="categoryComboBox" maxWidth="1.7976931348623157E308" GridPane.columnIndex="1" GridPane.rowIndex="2" styleClass="combo-box" />
 
-        <Label text="Location:" GridPane.rowIndex="3" />
-        <TextField fx:id="locationField" promptText="Where did it happen?" GridPane.columnIndex="1" GridPane.rowIndex="3" />
+                    <Label text="Location:" GridPane.rowIndex="3" style="-fx-font-weight: bold; -fx-text-fill: #475569;" />
+                    <TextField fx:id="locationField" promptText="Where did you last see/find it?" GridPane.columnIndex="1" GridPane.rowIndex="3" styleClass="text-field" />
 
-        <Label text="Photo:" GridPane.rowIndex="4" />
-        <HBox spacing="10.0" alignment="CENTER_LEFT" GridPane.columnIndex="1" GridPane.rowIndex="4">
-            <Button onAction="#onSelectImageClick" text="Upload Photo" />
-            <Label fx:id="imagePathLabel" text="No file selected" textFill="#666666" />
-        </HBox>
-      <rowConstraints>
-         <RowConstraints />
-         <RowConstraints />
-         <RowConstraints />
-         <RowConstraints />
-         <RowConstraints />
-      </rowConstraints>
-    </GridPane>
+                    <Label text="Photo:" GridPane.rowIndex="4" style="-fx-font-weight: bold; -fx-text-fill: #475569;" />
+                    <HBox spacing="10.0" alignment="CENTER_LEFT" GridPane.columnIndex="1" GridPane.rowIndex="4">
+                        <Button onAction="#onSelectImageClick" text="Upload Photo" styleClass="btn-upload" />
+                        <Label fx:id="imagePathLabel" text="No file selected" textFill="#94A3B8" wrapText="true" maxWidth="300.0" />
+                    </HBox>
+                    <rowConstraints>
+                        <RowConstraints />
+                        <RowConstraints />
+                        <RowConstraints />
+                        <RowConstraints />
+                        <RowConstraints />
+                    </rowConstraints>
+                </GridPane>
 
-    <HBox spacing="15.0">
-        <Button onAction="#onSubmitClick" prefWidth="100.0" style="-fx-background-color: #4CAF50; -fx-text-fill: white;" text="Submit" styleClass="button">
-            <font>
-                <Font name="System Bold" size="13.0" />
-            </font></Button>
-        <Button onAction="#onDashboardClick" prefWidth="100.0" text="Cancel" styleClass="button" />
-    </HBox>
+                <HBox spacing="15.0" alignment="CENTER_RIGHT">
+                    <Button onAction="#onDashboardClick" text="Cancel" styleClass="btn-secondary" />
+                    <Button onAction="#onSubmitClick" text="Submit Report" styleClass="btn-primary" />
+                </HBox>
 
-    <Label fx:id="statusLabel" wrapText="true" />
+                <Label fx:id="statusLabel" wrapText="true" alignment="CENTER" maxWidth="1.7976931348623157E308" />
+            </VBox>
+
+            <VBox fx:id="foundItemInstruction" spacing="20.0" visible="false" managed="false" alignment="CENTER">
+                <Label text="Thank You for Your Honesty!" style="-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: -fx-status-found;" />
+                <Label text="To ensure this item is safely returned to its owner, please surrender it directly to the Admin Office." wrapText="true" textAlignment="CENTER" style="-fx-font-size: 16px; -fx-text-fill: -fx-color-text-secondary;" />
+                
+                <HBox spacing="15.0" alignment="CENTER" style="-fx-padding: 20 0 0 0;">
+                    <Button onAction="#onDashboardClick" text="Return to Dashboard" styleClass="btn-secondary" />
+                </HBox>
+            </VBox>
+        </VBox>
+    </VBox>
+
     
     <Region VBox.vgrow="ALWAYS" />
 

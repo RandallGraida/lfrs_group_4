@@ -4,6 +4,7 @@ import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import org.example.lfrs_group_4_oop.entity.Category;
 import org.example.lfrs_group_4_oop.entity.Item;
@@ -36,7 +37,7 @@ class ReportControllerTest {
     private CategoryRepository categoryRepository;
 
     private TextField titleField;
-    private TextField descriptionField;
+    private TextArea descriptionField;
     private ComboBox<Category> categoryComboBox;
     private TextField locationField;
     private Label statusLabel;
@@ -58,7 +59,7 @@ class ReportControllerTest {
         reportController = new ReportController();
 
         titleField = new TextField();
-        descriptionField = new TextField();
+        descriptionField = new TextArea();
         categoryComboBox = new ComboBox<>();
         locationField = new TextField();
         statusLabel = new Label();
