@@ -1,5 +1,6 @@
 package org.example.lfrs_group_4_oop.dao;
 
+import org.example.lfrs_group_4_oop.dto.MonthlyStatusCount;
 import org.example.lfrs_group_4_oop.entity.Item;
 import org.example.lfrs_group_4_oop.exception.DatabaseException;
 import org.example.lfrs_group_4_oop.repository.ItemRepository;
@@ -300,5 +301,42 @@ public class ItemDao extends BaseDao implements ItemRepository {
         }
 
         return item;
+    }
+
+    @Override
+    public List<MonthlyStatusCount> getMonthlyStatusCounts(
+            String currentMonthKey, String previousMonthKey, Integer reporterId) {
+        StringBuilder sql = new StringBuilder(
+                "SELECT strftime('%Y-%m', date_reported) AS month_key, status, COUNT(*) AS count " +
+                "FROM items WHERE strftime('%Y-%m', date_reported) IN (?, ?)");
+        List<Object> params = new ArrayList<>();
+        params.add(currentMonthKey);
+        params.add(previousMonthKey);
+
+        if (reporterId != null) {
+            sql.append(" AND reporter_id = ?");
+            params.add(reporterId);
+        }
+        sql.append(" GROUP BY month_key, status");
+
+        List<MonthlyStatusCount> results = new ArrayList<>();
+        try (Connection conn = getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql.toString())) {
+            for (int i = 0; i < params.size(); i++) {
+                pstmt.setObject(i + 1, params.get(i));
+            }
+            try (ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) {
+                    results.add(new MonthlyStatusCount(
+                            rs.getString("month_key"),
+                            rs.getString("status"),
+                            rs.getLong("count")));
+                }
+            }
+        } catch (SQLException e) {
+            throw new DatabaseException(
+                    "Error fetching monthly status counts: " + e.getMessage(), e);
+        }
+        return results;
     }
 }

@@ -63,6 +63,7 @@
                 <VBox alignment="CENTER_LEFT">
                     <Label text="Total Reports" styleClass="subtitle" />
                     <Label fx:id="totalReportsLabel" text="0" styleClass="metric-number" />
+                    <Label fx:id="totalTrendLabel" text="" styleClass="trend-label" />
                 </VBox>
             </HBox>
 
@@ -73,6 +74,7 @@
                 <VBox alignment="CENTER_LEFT">
                     <Label text="Lost Items" styleClass="subtitle" />
                     <Label fx:id="lostItemsLabel" text="0" styleClass="metric-number" />
+                    <Label fx:id="lostTrendLabel" text="" styleClass="trend-label" />
                 </VBox>
             </HBox>
 
@@ -83,6 +85,7 @@
                 <VBox alignment="CENTER_LEFT">
                     <Label text="Found Items" styleClass="subtitle" />
                     <Label fx:id="foundItemsLabel" text="0" styleClass="metric-number" />
+                    <Label fx:id="foundTrendLabel" text="" styleClass="trend-label" />
                 </VBox>
             </HBox>
 
@@ -93,6 +96,7 @@
                 <VBox alignment="CENTER_LEFT">
                     <Label text="Claimed Items" styleClass="subtitle" />
                     <Label fx:id="claimedLabel" text="0" styleClass="metric-number" />
+                    <Label fx:id="claimedTrendLabel" text="" styleClass="trend-label" />
                 </VBox>
             </HBox>
 
@@ -103,6 +107,7 @@
                 <VBox alignment="CENTER_LEFT">
                     <Label text="Unclaimed Items" styleClass="subtitle" />
                     <Label fx:id="unclaimedLabel" text="0" styleClass="metric-number" />
+                    <Label fx:id="unclaimedTrendLabel" text="" styleClass="trend-label" />
                 </VBox>
             </HBox>
         </FlowPane>
@@ -110,10 +115,22 @@
         <VBox spacing="10.0" style="-fx-padding: 60 0 0 0;">
             <Label text="Item Records" styleClass="h1" style="-fx-text-fill: -fx-brand-red; -fx-font-weight: normal;" />
             <HBox alignment="CENTER_LEFT" spacing="15.0">
-                <TextField fx:id="searchField" promptText="Search description..." prefWidth="300.0" styleClass="text-field" />
-                <Button onAction="#toggleFilterPanel" text="Filter" styleClass="button" />
-                <Button fx:id="searchButton" onAction="#onPerformSearchClick" text="Search" styleClass="button, btn-primary" />
-                <Button onAction="#refreshMetrics" text="Reset" styleClass="button" />
+                <TextField fx:id="searchField" promptText="Search description..." prefWidth="350.0" styleClass="text-field" />
+                <Button onAction="#toggleFilterPanel" text="Filter" styleClass="button, btn-outline">
+                    <graphic>
+                        <SVGPath content="M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z" fill="#64748B" scaleX="0.8" scaleY="0.8" />
+                    </graphic>
+                </Button>
+                <Button fx:id="searchButton" onAction="#onPerformSearchClick" text="Search" styleClass="button, btn-primary">
+                    <graphic>
+                        <SVGPath content="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" fill="white" scaleX="0.8" scaleY="0.8" />
+                    </graphic>
+                </Button>
+                <Button onAction="#refreshMetrics" text="Reset" styleClass="button, btn-reset">
+                    <graphic>
+                        <SVGPath content="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" fill="#94A3B8" scaleX="0.8" scaleY="0.8" />
+                    </graphic>
+                </Button>
             </HBox>
         </VBox>
 
@@ -131,7 +148,11 @@
                 <Label text="Month:" />
                 <ComboBox fx:id="monthFilter" promptText="Any" prefWidth="100.0" styleClass="combo-box" />
                 
-                <Button onAction="#onPerformSearchClick" text="Apply Filters" styleClass="button, btn-primary" />
+                <Button onAction="#onPerformSearchClick" text="Apply Filters" styleClass="button, btn-primary">
+                    <graphic>
+                        <SVGPath content="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" fill="white" scaleX="0.8" scaleY="0.8" />
+                    </graphic>
+                </Button>
             </HBox>
         </VBox>
         

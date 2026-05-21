@@ -5,8 +5,12 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import org.example.lfrs_group_4_oop.SceneManager;
 import org.example.lfrs_group_4_oop.entity.Category;
@@ -32,10 +36,21 @@ public class ReportController {
 
     // UI Field Injections
     @FXML
+    private ToggleGroup reportTypeGroup;
+    @FXML
+    private ToggleButton btnLost;
+    @FXML
+    private ToggleButton btnFound;
+    @FXML
+    private VBox lostItemForm;
+    @FXML
+    private VBox foundItemInstruction;
+
+    @FXML
     private TextField titleField;
 
     @FXML
-    private TextField descriptionField;
+    private TextArea descriptionField;
 
     @FXML
     private ComboBox<Category> categoryComboBox;
@@ -70,6 +85,32 @@ public class ReportController {
     private CategoryRepository categoryRepository;
     private User currentUser;
     private String selectedImagePath;
+
+    @FXML
+    public void initialize() {
+        if (reportTypeGroup != null) {
+            reportTypeGroup.selectedToggleProperty().addListener((obs, oldVal, newVal) -> {
+                // If user clicks currently selected toggle, newVal might be null, 
+                // so we re-select the old value to prevent unselecting both.
+                if (newVal == null) {
+                    oldVal.setSelected(true);
+                    return;
+                }
+                
+                if (newVal == btnFound) {
+                    lostItemForm.setVisible(false);
+                    lostItemForm.setManaged(false);
+                    foundItemInstruction.setVisible(true);
+                    foundItemInstruction.setManaged(true);
+                } else {
+                    lostItemForm.setVisible(true);
+                    lostItemForm.setManaged(true);
+                    foundItemInstruction.setVisible(false);
+                    foundItemInstruction.setManaged(false);
+                }
+            });
+        }
+    }
 
     /**
      * Injects essential dependencies and initializes the form state.
@@ -140,6 +181,11 @@ public class ReportController {
      */
     @FXML
     public void onSubmitClick() {
+        // Guard against submission when in "Found" state (though the button is hidden, it's good practice)
+        if (btnFound != null && btnFound.isSelected()) {
+            return;
+        }
+
         try {
             Item item = new Item();
             item.setTitle(titleField.getText());

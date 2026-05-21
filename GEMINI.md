@@ -26,7 +26,7 @@ This is a modular JavaFX application developed using Java 24 and Maven. It follo
   - `.repository`: Interface-based persistence contracts for loose coupling.
   - `.dao`: Concrete JDBC/SQLite implementations of repositories. Uses `INSERT OR REPLACE` for reliable seeding.
   - `.entity`: POJOs representing database tables. `User` entity includes `studentNo`, `program`, and `section`.
-  - `.dto`: Data Transfer Objects for UI optimization (e.g., `ItemDisplayDto`).
+  - `.dto`: Data Transfer Objects for UI optimization. Includes `ItemDisplayDto`, `MonthlyStatusCount` (group query mapping), `StatusTrend` (trend calculation wrapper), and `TrendMetrics` (MoM metrics record).
   - `.exception`: Custom system exceptions (e.g., `DatabaseException`).
   - `.database`: `DatabaseManager.java` and `lfrs.db`.
 - **Main Application:** `src/main/java/org/example/lfrs_group_4_oop/HelloApplication.java`
@@ -40,14 +40,14 @@ This is a modular JavaFX application developed using Java 24 and Maven. It follo
 - **Session Management:** `SceneManager` maintains a static `currentUser` session object. Access via `SceneManager.getCurrentUser()`.
 - **Navigation:** Use `SceneManager` for all view transitions. It handles FXML loading, absolute resource path resolution, and Dependency Injection. Includes a global navigation bar with a solid Red background, left-aligned branding (PUP Logo) and links, and a right-aligned interactive profile avatar.
 - **Authentication UI:** Modernized Login and Signup screens featuring a professional 50/50 split-pane design. The left side hosts brand-aligned marketing content (left-aligned), while the right side contains a responsive card-based form with modern gradients, inline validation, and animations.
-- **Profile Management:** Users can view and update their personal/student details via the dedicated Profile page. Transitions between read-only "View" mode and "Edit" mode. Includes support for Avatar management (direct click on picture to upload/delete with deduplicated loading logic) and secure Password changes.
-- **Reporting:** Use the dedicated Report page for submitting new items. Submissions default to 'Lost'. Supports photo selection via `FileChooser` and dynamic category population.
-- **Dashboard & My Reports:** Administrators have a comprehensive overview via the Dashboard, including dynamic in-memory overview statistics. The TableView uses `CONSTRAINED_RESIZE_POLICY` for equally proportionate columns. Includes a "Reported By" column that is context-aware and hidden in the "My Reports" view.
-- **Performance:** All Item data retrieval queries use SQL `LEFT JOIN` on the `users` table to fetch reporter names in a single database trip, preventing N+1 query overhead.
+- **Profile Management:** Users can view and update their personal/student details via the dedicated Profile page. Transitions between read-only "View" mode and "Edit" mode. Includes support for Avatar management (direct click on picture to upload/delete with deduplicated loading logic), secure Password changes, inline password strength listener feedback, and micro-animations (fade on success, tactile shake on error).
+- **Reporting:** Use the dedicated Report page for submitting new items. Form supports dual segmented modes ("I Lost an Item" / "I Found an Item") with dynamic toggle-pane transitions. Submissions default to 'Lost'. Supports photo selection via `FileChooser`, dynamic category population, and high-fidelity text-area descriptions.
+- **Dashboard & My Reports:** Administrators have a comprehensive overview via the Dashboard, including dynamic in-memory overview statistics and database-driven Month-over-Month (MoM) trend indicator cards showing percentage changes. The TableView uses `CONSTRAINED_RESIZE_POLICY` for equally proportionate columns. Includes a "Reported By" column that is context-aware and hidden in the "My Reports" view.
+- **Performance:** All Item data retrieval queries use SQL `LEFT JOIN` on the `users` table to fetch reporter names in a single database trip, preventing N+1 query overhead. Trend metrics calculations group counts in a single query via `strftime` for maximum efficiency.
 - **Testing:** 
   - Unit/Data tests in `src/test/java`.
   - Automated E2E simulation in `src/test/java/.../integration/SystemEndToEndSimulationTest.java`.
-  - Use `./mvnw test` to run all verification. All 74 tests pass.
+  - Use `./mvnw test` to run all verification. All 108 tests pass.
 
 ## Coding Standards
 - Adhere to standard Java naming conventions (PascalCase for classes, camelCase for methods/variables).
@@ -57,3 +57,4 @@ This is a modular JavaFX application developed using Java 24 and Maven. It follo
 - Ensure all FXML files have corresponding controllers in the same package structure.
 - Maintain strict type safety and avoid raw types.
 - Utility classes must have private constructors to prevent instantiation.
+

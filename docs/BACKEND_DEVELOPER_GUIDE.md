@@ -21,7 +21,7 @@ The project follows a **Layered Architecture** to ensure separation of concerns 
 - `org.example.lfrs_group_4_oop.model`: Business logic and workflow coordination (e.g., `UserModel.registerUser`, `UserModel.updateProfile`, `UserModel.updatePassword`, `ItemModel.registerItem`). **Note:** Empty marker models (like `BaseModel`) are avoided to comply with static analysis.
 - `org.example.lfrs_group_4_oop.service`: High-level services implemented as **Java 24 Records** (e.g., `ItemMatcherService`, `ItemDataAggregator`, `ReportService`). Uses modern Java Streams (`.toList()`).
 - `org.example.lfrs_group_4_oop.controller`: Bridge logic between UI and models. Maintain low cognitive complexity in `initialize` methods by delegating logic to models or services.
-- `org.example.lfrs_group_4_oop.dto`: Data Transfer Objects optimized for the UI (e.g., `ItemDisplayDto` implemented using the **Builder Pattern**).
+- `org.example.lfrs_group_4_oop.dto`: Data Transfer Objects optimized for the UI. Includes `ItemDisplayDto` (implemented using the **Builder Pattern**), `MonthlyStatusCount` (maps a single database row of month + status count), `StatusTrend` (trend calculation wrapper for percent change and UI styling), and `TrendMetrics` (aggregated MoM container for all stats).
 - `org.example.lfrs_group_4_oop.exception`: Custom exceptions. Use `DatabaseException` to wrap low-level JDBC failures.
 
 ## Key Functional Capabilities
@@ -29,7 +29,7 @@ The project follows a **Layered Architecture** to ensure separation of concerns 
 - **User Roles:** New users default to "Standard User". Manual administrative creation is disabled.
 - **Profile Management:** `UserModel.updateProfile` handles the validation and persistence of user/student details.
 - **Reporting:** `ItemModel.registerItem` handles the business logic for submitting lost/found reports, including category validation. All new submissions default to the 'Lost' status.
-- **Metrics & Overview:** `ReportService` provides dynamic in-memory statistics calculation from filtered item lists, avoiding redundant database `COUNT` queries. Returns `DashboardMetrics` record.
+- **Metrics & Overview:** `ReportService` provides dynamic in-memory statistics calculation from filtered item lists, avoiding redundant database `COUNT` queries. It also computes month-over-month trend metrics using `calculateTrends(Integer reporterId)` which executes a single optimized SQL aggregation query via `ItemRepository.getMonthlyStatusCounts` (grouped by `strftime('%Y-%m', date_reported)`) to prevent N+1 query overhead.
 - **Matching Engine:** `ItemMatcherService` identifies potential matches using keyword analysis and category filtering.
 - **Search Engine:** Keyword-based searching and multi-parameter filtering (including `reporterId` for "My Reports") via `ItemRepository`. Optimized using SQL `LEFT JOIN` on `users` table to retrieve `reporter_name` efficiently.
 

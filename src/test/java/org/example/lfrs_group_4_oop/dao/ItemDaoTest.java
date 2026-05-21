@@ -1,6 +1,7 @@
 package org.example.lfrs_group_4_oop.dao;
 
 import org.example.lfrs_group_4_oop.database.DatabaseManager;
+import org.example.lfrs_group_4_oop.dto.MonthlyStatusCount;
 import org.example.lfrs_group_4_oop.entity.Item;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -8,8 +9,12 @@ import org.junit.jupiter.api.Test;
 import java.sql.Connection;
 import java.sql.Statement;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import static org.junit.jupiter.api.Assertions.*;
 
 public class ItemDaoTest {
@@ -85,5 +90,46 @@ public class ItemDaoTest {
         itemDao.updateStatus(item.getId(), "Claimed");
         Item updated = itemDao.findById(item.getId());
         assertEquals("Claimed", updated.getStatus());
+    }
+
+    @Test
+    public void testGetMonthlyStatusCounts() {
+        YearMonth current = YearMonth.now();
+        YearMonth previous = current.minusMonths(1);
+        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("yyyy-MM");
+        String currentKey = current.format(fmt);
+        String previousKey = previous.format(fmt);
+
+        // Seed items: current month = 2 Lost, 1 Found; previous month = 1 Lost, 1 Found, 1 Claimed
+        saveItemWithDate("Lost", current.atDay(5).atStartOfDay());
+        saveItemWithDate("Lost", current.atDay(10).atStartOfDay());
+        saveItemWithDate("Found", current.atDay(15).atStartOfDay());
+        saveItemWithDate("Lost", previous.atDay(5).atStartOfDay());
+        saveItemWithDate("Found", previous.atDay(10).atStartOfDay());
+        saveItemWithDate("Claimed", previous.atDay(20).atStartOfDay());
+
+        List<MonthlyStatusCount> results = itemDao.getMonthlyStatusCounts(currentKey, previousKey, null);
+        assertFalse(results.isEmpty());
+
+        // Convert to a lookup for easy assertions
+        Map<String, Map<String, Long>> lookup = results.stream()
+                .collect(Collectors.groupingBy(
+                        MonthlyStatusCount::monthKey,
+                        Collectors.toMap(MonthlyStatusCount::status, MonthlyStatusCount::count)));
+
+        // Current month: 2 Lost, 1 Found, 0 Claimed
+        assertEquals(2L, lookup.get(currentKey).get("Lost"));
+        assertEquals(1L, lookup.get(currentKey).get("Found"));
+        assertNull(lookup.get(currentKey).get("Claimed"));
+
+        // Previous month: 1 Lost, 1 Found, 1 Claimed
+        assertEquals(1L, lookup.get(previousKey).get("Lost"));
+        assertEquals(1L, lookup.get(previousKey).get("Found"));
+        assertEquals(1L, lookup.get(previousKey).get("Claimed"));
+    }
+
+    private void saveItemWithDate(String status, LocalDateTime date) {
+        Item item = createItem("Title", "Test item", null, date, status, "TestLoc", null, null);
+        itemDao.save(item);
     }
 }

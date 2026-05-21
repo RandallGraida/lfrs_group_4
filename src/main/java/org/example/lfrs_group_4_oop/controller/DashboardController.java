@@ -9,6 +9,8 @@ import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
 import org.example.lfrs_group_4_oop.SceneManager;
 import org.example.lfrs_group_4_oop.dto.ItemDisplayDto;
+import org.example.lfrs_group_4_oop.dto.StatusTrend;
+import org.example.lfrs_group_4_oop.dto.TrendMetrics;
 import org.example.lfrs_group_4_oop.entity.Category;
 import org.example.lfrs_group_4_oop.entity.Item;
 import org.example.lfrs_group_4_oop.entity.User;
@@ -50,6 +52,21 @@ public class DashboardController {
 
     @FXML
     private Label unclaimedLabel;
+
+    @FXML
+    private Label totalTrendLabel;
+
+    @FXML
+    private Label lostTrendLabel;
+
+    @FXML
+    private Label foundTrendLabel;
+
+    @FXML
+    private Label claimedTrendLabel;
+
+    @FXML
+    private Label unclaimedTrendLabel;
 
     @FXML
     private TableView<ItemDisplayDto> itemTable;
@@ -390,9 +407,37 @@ public class DashboardController {
 
             List<ItemDisplayDto> dtos = itemDataAggregator.aggregateList(items);
             itemTable.setItems(FXCollections.observableArrayList(dtos));
+
+            loadTrends();
         } catch (Exception e) {
             LOGGER.log(java.util.logging.Level.SEVERE, "Error performing search", e);
         }
+    }
+
+    private void loadTrends() {
+        if (reportService == null) return;
+        try {
+            Integer reporterId = isMyReportsView ? currentUser.getId() : null;
+            TrendMetrics trends = reportService.calculateTrends(reporterId);
+            updateTrendUI(trends);
+        } catch (Exception e) {
+            LOGGER.log(java.util.logging.Level.WARNING, "Could not load trend data", e);
+        }
+    }
+
+    private void updateTrendUI(TrendMetrics trends) {
+        applyTrend(totalTrendLabel, trends.totalTrend());
+        applyTrend(lostTrendLabel, trends.lostTrend());
+        applyTrend(foundTrendLabel, trends.foundTrend());
+        applyTrend(claimedTrendLabel, trends.claimedTrend());
+        applyTrend(unclaimedTrendLabel, trends.unclaimedTrend());
+    }
+
+    private void applyTrend(Label label, StatusTrend trend) {
+        if (label == null) return;
+        label.setText(trend.toDisplayString());
+        label.getStyleClass().removeAll("trend-up", "trend-down", "trend-neutral");
+        label.getStyleClass().add(trend.getStyleClass());
     }
 
     @FXML
