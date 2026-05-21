@@ -1,11 +1,18 @@
 package org.example.lfrs_group_4_oop.service;
 
 import org.example.lfrs_group_4_oop.dto.DashboardMetrics;
+import org.example.lfrs_group_4_oop.dto.MonthlyStatusCount;
+import org.example.lfrs_group_4_oop.dto.StatusTrend;
+import org.example.lfrs_group_4_oop.dto.TrendMetrics;
 import org.example.lfrs_group_4_oop.entity.Item;
 import org.example.lfrs_group_4_oop.model.ItemModel;
 import org.example.lfrs_group_4_oop.repository.ItemRepository;
 
+import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * Service for calculating report metrics and overview data.
@@ -89,5 +96,60 @@ public record ReportService(ItemRepository itemRepository) {
         return getItems(reporterId).stream()
                 .filter(item -> status.equalsIgnoreCase(item.getStatus()))
                 .count();
+    }
+
+    private static final DateTimeFormatter YEAR_MONTH_FMT = DateTimeFormatter.ofPattern("yyyy-MM");
+
+    /**
+     * Calculates month-over-month trend metrics using an optimized SQL aggregation query.
+     *
+     * @param reporterId Optional reporter ID for "My Reports" filtering (null for all items).
+     * @return TrendMetrics with percentage changes for all status types.
+     */
+    public TrendMetrics calculateTrends(Integer reporterId) {
+        YearMonth currentMonth = YearMonth.now();
+        YearMonth previousMonth = currentMonth.minusMonths(1);
+        String currentKey = currentMonth.format(YEAR_MONTH_FMT);
+        String previousKey = previousMonth.format(YEAR_MONTH_FMT);
+
+        List<MonthlyStatusCount> counts =
+                itemRepository.getMonthlyStatusCounts(currentKey, previousKey, reporterId);
+
+        // Build lookup: monthKey -> status -> count
+        Map<String, Map<String, Long>> lookup = counts.stream()
+                .collect(Collectors.groupingBy(
+                        MonthlyStatusCount::monthKey,
+                        Collectors.toMap(
+                                MonthlyStatusCount::status,
+                                MonthlyStatusCount::count)));
+
+        Map<String, Long> currentCounts = lookup.getOrDefault(currentKey, Map.of());
+        Map<String, Long> previousCounts = lookup.getOrDefault(previousKey, Map.of());
+
+        StatusTrend lostTrend = buildTrend(currentCounts, previousCounts, ItemModel.STATUS_LOST);
+        StatusTrend foundTrend = buildTrend(currentCounts, previousCounts, ItemModel.STATUS_FOUND);
+        StatusTrend claimedTrend = buildTrend(currentCounts, previousCounts, ItemModel.STATUS_CLAIMED);
+
+        // Total = sum of all statuses for each month
+        long currentTotal = currentCounts.values().stream().mapToLong(Long::longValue).sum();
+        long previousTotal = previousCounts.values().stream().mapToLong(Long::longValue).sum();
+        StatusTrend totalTrend = new StatusTrend(currentTotal, previousTotal,
+                computePercentageChange(currentTotal, previousTotal));
+
+        // Unclaimed mirrors Found
+        return new TrendMetrics(totalTrend, lostTrend, foundTrend, claimedTrend, foundTrend);
+    }
+
+    private StatusTrend buildTrend(Map<String, Long> current, Map<String, Long> previous, String status) {
+        long cur = current.getOrDefault(status, 0L);
+        long prev = previous.getOrDefault(status, 0L);
+        return new StatusTrend(cur, prev, computePercentageChange(cur, prev));
+    }
+
+    private double computePercentageChange(long current, long previous) {
+        if (previous == 0) {
+            return current == 0 ? 0 : Double.NaN;
+        }
+        return ((double) (current - previous) / previous) * 100;
     }
 }
