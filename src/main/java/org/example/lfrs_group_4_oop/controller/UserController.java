@@ -7,6 +7,7 @@ import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.stage.FileChooser;
+import org.example.lfrs_group_4_oop.util.AnimationUtils;
 import org.example.lfrs_group_4_oop.model.UserModel;
 
 import javafx.scene.paint.Color;
@@ -59,6 +60,8 @@ public class UserController {
     private PasswordField newPasswordField;
     @FXML
     private PasswordField confirmPasswordField;
+    @FXML
+    private Label passwordStrengthLabel;
 
     /** Feedback label for status messages. */
     @FXML
@@ -66,6 +69,16 @@ public class UserController {
 
     private UserModel userModel;
     private User currentUser;
+
+    @FXML
+    public void initialize() {
+        if (newPasswordField != null && passwordStrengthLabel != null) {
+            newPasswordField.textProperty().addListener((obs, oldVal, newVal) -> {
+                updatePasswordStrength(newVal);
+            });
+        }
+    }
+
     public void setDependencies(UserModel userModel, User currentUser) {
         this.userModel = userModel;
         this.currentUser = currentUser;
@@ -75,7 +88,7 @@ public class UserController {
             navAvatarContainer.getStyleClass().add("active");
         }
         if (editProfileButton != null) {
-            org.example.lfrs_group_4_oop.util.AnimationUtils.makeTactile(editProfileButton);
+            AnimationUtils.makeTactile(editProfileButton);
         }
     }
 
@@ -161,8 +174,10 @@ public class UserController {
             setEditMode(false);
             userNameHeader.setText(currentUser.getName());
             showStatus("Profile updated successfully!", false);
+            AnimationUtils.applyFadeTransition(userNameHeader);
         } catch (ValidationException e) {
             showStatus(e.getMessage(), true);
+            AnimationUtils.shake(statusLabel);
         } catch (Exception e) {
             showStatus("An unexpected error occurred: " + e.getMessage(), true);
         }
@@ -196,6 +211,7 @@ public class UserController {
                 userModel.updateProfile(currentUser);
                 loadAvatar();
                 showStatus("Avatar updated successfully!", false);
+                AnimationUtils.applyFadeTransition(avatarImageView);
             } catch (Exception e) {
                 showStatus("Error updating avatar: " + e.getMessage(), true);
             }
@@ -226,12 +242,38 @@ public class UserController {
             currentPasswordField.clear();
             newPasswordField.clear();
             confirmPasswordField.clear();
+            passwordStrengthLabel.setVisible(false);
+            passwordStrengthLabel.setManaged(false);
             
             showStatus("Password updated successfully!", false);
         } catch (ValidationException e) {
             showStatus(e.getMessage(), true);
+            AnimationUtils.shake(statusLabel);
         } catch (Exception e) {
             showStatus("Password update error: " + e.getMessage(), true);
+        }
+    }
+
+    private void updatePasswordStrength(String password) {
+        if (password == null || password.isEmpty()) {
+            passwordStrengthLabel.setVisible(false);
+            passwordStrengthLabel.setManaged(false);
+            return;
+        }
+
+        passwordStrengthLabel.setVisible(true);
+        passwordStrengthLabel.setManaged(true);
+        passwordStrengthLabel.getStyleClass().removeAll("strength-weak", "strength-fair", "strength-strong");
+
+        if (password.length() < 6) {
+            passwordStrengthLabel.setText("Strength: Weak");
+            passwordStrengthLabel.getStyleClass().add("strength-weak");
+        } else if (password.length() < 10) {
+            passwordStrengthLabel.setText("Strength: Fair");
+            passwordStrengthLabel.getStyleClass().add("strength-fair");
+        } else {
+            passwordStrengthLabel.setText("Strength: Strong");
+            passwordStrengthLabel.getStyleClass().add("strength-strong");
         }
     }
 
