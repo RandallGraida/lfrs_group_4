@@ -2,6 +2,7 @@ package org.example.lfrs_group_4_oop.util;
 
 import javafx.animation.FadeTransition;
 import javafx.animation.ScaleTransition;
+import javafx.animation.TranslateTransition;
 import javafx.scene.Node;
 import javafx.scene.input.MouseEvent;
 import javafx.util.Duration;
@@ -27,5 +28,15 @@ public class AnimationUtils {
 
         node.addEventHandler(MouseEvent.MOUSE_ENTERED, e -> stEnter.playFromStart());
         node.addEventHandler(MouseEvent.MOUSE_EXITED, e -> stExit.playFromStart());
+    }
+
+    public static void shake(Node node) {
+        TranslateTransition tt = new TranslateTransition(Duration.millis(50), node);
+        tt.setFromX(0);
+        tt.setByX(10);
+        tt.setCycleCount(6);
+        tt.setAutoReverse(true);
+        tt.setOnFinished(e -> node.setTranslateX(0));
+        tt.playFromStart();
     }
 }
