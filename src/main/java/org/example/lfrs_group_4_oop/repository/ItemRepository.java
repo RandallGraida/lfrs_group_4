@@ -1,5 +1,6 @@
 package org.example.lfrs_group_4_oop.repository;
 
+import org.example.lfrs_group_4_oop.dto.MonthlyStatusCount;
 import org.example.lfrs_group_4_oop.entity.Item;
 import java.util.List;
 
@@ -23,4 +24,16 @@ public interface ItemRepository extends BaseRepository<Item> {
     List<Item> searchWithFilters(String keyword, String status, Integer categoryId, Integer year, Integer month, Integer reporterId);
     
     void updateStatus(Integer id, String status);
+
+    /**
+     * Returns item counts grouped by month and status for two specified months.
+     * Uses a single SQL query with GROUP BY for optimal performance.
+     *
+     * @param currentMonthKey  Current month in "YYYY-MM" format.
+     * @param previousMonthKey Previous month in "YYYY-MM" format.
+     * @param reporterId       Optional reporter ID filter (null for all items).
+     * @return List of MonthlyStatusCount rows.
+     */
+    List<MonthlyStatusCount> getMonthlyStatusCounts(
+            String currentMonthKey, String previousMonthKey, Integer reporterId);
 }
