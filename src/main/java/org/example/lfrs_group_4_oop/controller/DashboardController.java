@@ -24,8 +24,11 @@ import java.util.List;
 import java.util.logging.Logger;
 
 /**
- * Controller for the main application dashboard.
- * Provides role-based views for Administrators and Standard Users.
+ * Controller responsible for orchestrating the main lost and found dashboard.
+ * This class coordinates the dashboard interactions, providing role-based views
+ * (context-aware columns and administrative overviews), complex multi-filter
+ * database search queries, Month-over-Month (MoM) trend indicator cards, and a
+ * high-performance client-side TableView pagination toolbar supporting large datasets.
  */
 public class DashboardController {
 
@@ -107,9 +110,11 @@ public class DashboardController {
     @FXML
     @SuppressWarnings("unused")
     private Button navDashboard;
+
     @FXML
     @SuppressWarnings("unused")
     private Button navMyReports;
+
     @FXML
     @SuppressWarnings("unused")
     private Button navReport;
@@ -119,34 +124,59 @@ public class DashboardController {
 
     @FXML
     private ComboBox<Integer> pageSizeComboBox;
+
     @FXML
     private Button firstPageButton;
+
     @FXML
     private Button prevPageButton;
+
     @FXML
     private Label pageLabel;
+
     @FXML
     private Button nextPageButton;
+
     @FXML
     private Button lastPageButton;
+
     @FXML
     private Label totalItemsLabel;
 
     private int currentPage = 1;
+
     private int pageSize = 10;
+
     private int totalPages = 1;
+
     private List<ItemDisplayDto> allFilteredDtos = new java.util.ArrayList<>();
 
     private ReportService reportService;
+
     private ItemRepository itemRepository;
+
     private CategoryRepository categoryRepository;
+
     private ItemDataAggregator itemDataAggregator;
+
     private User currentUser;
+
     private boolean isMyReportsView = false;
 
-    /*
-    * This code represents the user/admin own report in the lost and found.
-    * */
+    /**
+     * Default constructor required for JavaFX FXML Loader instantiation.
+     * Ensures strict SonarQube static compliance by documenting explicitly.
+     */
+    public DashboardController() {
+        // Required default constructor for JavaFX FXML Loader
+    }
+
+    /**
+     * Configures the dashboard mode to display either all reports or only the user's reports.
+     * Toggles welcome containers, contextual columns, and updates global navigation links.
+     *
+     * @param isMyReportsView True to lock view to current user reports, false for admin overview.
+     */
     public void setMyReportsMode(boolean isMyReportsView) {
         this.isMyReportsView = isMyReportsView;
         
@@ -156,7 +186,6 @@ public class DashboardController {
         }
 
         if (isMyReportsView && currentUser != null) {
-            // Label is hidden, but keeping text update for state consistency if ever toggled back
             welcomeLabel.setText("My Reports - " + currentUser.getName() + " (" + currentUser.getRole() + ")");
         }
         
@@ -168,14 +197,15 @@ public class DashboardController {
         refreshMetrics();
     }
 
+    /**
+     * Updates navigation link CSS style classes to reflect the currently active view mode.
+     */
     private void updateNavStyles() {
         if (navDashboard != null && navMyReports != null) {
-            // Clean slate
             navDashboard.getStyleClass().removeAll(STYLE_ACTIVE);
             navMyReports.getStyleClass().removeAll(STYLE_ACTIVE);
             if (navReport != null) navReport.getStyleClass().removeAll(STYLE_ACTIVE);
 
-            // Apply correctly
             if (isMyReportsView) {
                 navMyReports.getStyleClass().add(STYLE_ACTIVE);
             } else {
@@ -184,6 +214,11 @@ public class DashboardController {
         }
     }
 
+    /**
+     * FXML Lifecycle method triggered automatically after FXML nodes are loaded.
+     * Configures navigation tab classes, drop-down filters, double-click row triggers,
+     * and dynamic table cell styling factories.
+     */
     @FXML
     public void initialize() {
         updateNavStyles();
@@ -192,6 +227,9 @@ public class DashboardController {
         configureTableColumns();
     }
 
+    /**
+     * Prepopulates drop-down sizes and registers action listeners for page limits.
+     */
     private void setupFilters() {
         if (statusFilter != null) {
             statusFilter.setItems(FXCollections.observableArrayList("All", "Lost", "Found", "Claimed"));
@@ -214,6 +252,10 @@ public class DashboardController {
         }
     }
 
+    /**
+     * Registers mouse click handlers for TableView rows.
+     * double-clicking an active row opens the item detailed details window.
+     */
     private void setupTableInteraction() {
         if (itemTable != null) {
             itemTable.setRowFactory(tv -> {
@@ -229,6 +271,9 @@ public class DashboardController {
         }
     }
 
+    /**
+     * Configures cell styling factories to customize column renderings (e.g. status badges).
+     */
     private void configureTableColumns() {
         if (titleColumn != null) {
             titleColumn.setCellFactory(_ -> createTitleCell());
@@ -243,6 +288,11 @@ public class DashboardController {
         }
     }
 
+    /**
+     * Creates custom cells with bold text styling for the item title column.
+     *
+     * @return TableCell configured with title style.
+     */
     private TableCell<ItemDisplayDto, String> createTitleCell() {
         return new TableCell<>() {
             @Override
@@ -259,6 +309,11 @@ public class DashboardController {
         };
     }
 
+    /**
+     * Creates custom cells configured with dynamic pill badges for the item status column.
+     *
+     * @return TableCell displaying a colored status badge.
+     */
     private TableCell<ItemDisplayDto, String> createStatusCell() {
         return new TableCell<>() {
             @Override
@@ -278,6 +333,12 @@ public class DashboardController {
         };
     }
 
+    /**
+     * Applies dynamic CSS background fills to status badges based on the item state.
+     *
+     * @param badge  The label representing the status badge.
+     * @param status The string representing the status value (e.g., Lost, Found, Claimed).
+     */
     private void applyStatusBadgeStyle(Label badge, String status) {
         String baseStyle = badge.getStyle();
         if ("Lost".equalsIgnoreCase(status)) {
@@ -291,6 +352,11 @@ public class DashboardController {
         }
     }
 
+    /**
+     * Creates custom cell styling factories for the date column.
+     *
+     * @return TableCell configured with date formatting style.
+     */
     private TableCell<ItemDisplayDto, String> createDateCell() {
         return new TableCell<>() {
             @Override
@@ -308,13 +374,13 @@ public class DashboardController {
     }
 
     /**
-     * Injects dependencies and initializes the dashboard.
+     * Injects dependencies and initializes the active dashboard view.
      * 
-     * @param reportService Service for fetching metrics.
-     * @param itemRepository Repository for fetching raw items.
-     * @param categoryRepository Repository for categories.
-     * @param itemDataAggregator Service for converting items to DTOs.
-     * @param currentUser The currently logged-in user.
+     * @param reportService      Business logic service handles trends and dashboard counts.
+     * @param itemRepository     Repository coordinating database writes and filters.
+     * @param categoryRepository Repository coordinating categories search.
+     * @param itemDataAggregator Aggregator helper creating display DTO elements.
+     * @param currentUser        The currently active session user.
      */
     public void setDependencies(ReportService reportService, 
                                 ItemRepository itemRepository,
@@ -332,10 +398,12 @@ public class DashboardController {
         populateFilters();
     }
 
+    /**
+     * Populates ComboBox filter options (Categories, Years, and Month details) from repositories.
+     */
     private void populateFilters() {
         if (categoryFilter != null && categoryRepository != null) {
             List<Category> categories = categoryRepository.findAll();
-            // Add a dummy "All Categories" option
             Category allCategory = new Category(null, "All Categories");
             categories.addFirst(allCategory);
             categoryFilter.setItems(FXCollections.observableArrayList(categories));
@@ -356,14 +424,14 @@ public class DashboardController {
 
         if (yearFilter != null) {
             int currentYear = Year.now().getValue();
-            yearFilter.getItems().add(null); // Add "Any Year"
+            yearFilter.getItems().add(null);
             for (int i = currentYear; i >= 2000; i--) {
                 yearFilter.getItems().add(i);
             }
         }
 
         if (monthFilter != null) {
-            monthFilter.getItems().add(null); // Add "Any Month"
+            monthFilter.getItems().add(null);
             for (java.time.Month month : java.time.Month.values()) {
                 String name = month.name();
                 monthFilter.getItems().add(name.substring(0, 1).toUpperCase() + name.substring(1).toLowerCase());
@@ -371,16 +439,17 @@ public class DashboardController {
         }
     }
 
+    /**
+     * Sets greeting text and triggers search query refresh.
+     */
     private void setupView() {
         if (currentUser == null) return;
-
         welcomeLabel.setText("Welcome, " + currentUser.getName() + " (" + currentUser.getRole() + ")");
-
         refreshMetrics();
     }
 
     /**
-     * Resets filters and updates the dashboard metrics and item table.
+     * Clears all filters, resets pages, and refreshes database listings.
      */
     @FXML
     public void refreshMetrics() {
@@ -393,6 +462,11 @@ public class DashboardController {
         onPerformSearchClick();
     }
 
+    /**
+     * Overwrites Overview cards counts with updated metric integers.
+     *
+     * @param metrics Container class displaying overview totals.
+     */
     private void updateOverviewUI(org.example.lfrs_group_4_oop.dto.DashboardMetrics metrics) {
         if (totalReportsLabel != null) totalReportsLabel.setText(String.valueOf(metrics.total()));
         if (lostItemsLabel != null) lostItemsLabel.setText(String.valueOf(metrics.lost()));
@@ -401,6 +475,9 @@ public class DashboardController {
         if (unclaimedLabel != null) unclaimedLabel.setText(String.valueOf(metrics.unclaimed()));
     }
 
+    /**
+     * FXML handler that toggles the collapsible filter panel visibility.
+     */
     @FXML
     public void toggleFilterPanel() {
         if (filterPanel != null) {
@@ -410,6 +487,9 @@ public class DashboardController {
         }
     }
 
+    /**
+     * FXML handler that performs active search using keyword inputs and Combo-Box filters.
+     */
     @FXML
     public void onPerformSearchClick() {
         if (itemRepository == null || itemDataAggregator == null || itemTable == null) return;
@@ -450,6 +530,9 @@ public class DashboardController {
         }
     }
 
+    /**
+     * Fetches trends metrics from services.
+     */
     private void loadTrends() {
         if (reportService == null) return;
         try {
@@ -461,6 +544,11 @@ public class DashboardController {
         }
     }
 
+    /**
+     * Updates Trend indicator styling and value labels.
+     *
+     * @param trends The trends metrics object.
+     */
     private void updateTrendUI(TrendMetrics trends) {
         applyTrend(totalTrendLabel, trends.totalTrend());
         applyTrend(lostTrendLabel, trends.lostTrend());
@@ -469,6 +557,12 @@ public class DashboardController {
         applyTrend(unclaimedTrendLabel, trends.unclaimedTrend());
     }
 
+    /**
+     * Applies styling classes to trends tags (e.g. green for upward founds).
+     *
+     * @param label The trend display label.
+     * @param trend The calculated trends indicator metrics wrapper.
+     */
     private void applyTrend(Label label, StatusTrend trend) {
         if (label == null) return;
         label.setText(trend.toDisplayString());
@@ -476,16 +570,25 @@ public class DashboardController {
         label.getStyleClass().add(trend.getStyleClass());
     }
 
+    /**
+     * FXML handler that redirects the user to the active dashboard.
+     */
     @FXML
     public void onDashboardClick() {
         SceneManager.showDashboard(currentUser);
     }
 
+    /**
+     * FXML handler that redirects the user to My Reports view.
+     */
     @FXML
     public void onMyReportsClick() {
         SceneManager.showMyReports();
     }
 
+    /**
+     * FXML handler that opens the report creation panel.
+     */
     @FXML
     public void onReportClick() {
         try {
@@ -500,16 +603,26 @@ public class DashboardController {
         }
     }
 
+    /**
+     * FXML handler that redirects the session to the login screen.
+     */
     @FXML
     protected void onLogoutClick() {
         SceneManager.showLogin();
     }
 
+    /**
+     * FXML handler that opens the Profile view.
+     */
     @FXML
     public void onProfileClick() {
         SceneManager.showProfile();
     }
 
+    /**
+     * Computes the subset page slice based on active pageIndex and populates the TableView.
+     * Toggles enabling states of pagination controls (First, Prev, Next, Last).
+     */
     private void updatePaginatedTable() {
         int fromIndex = (currentPage - 1) * pageSize;
         int toIndex = Math.min(fromIndex + pageSize, allFilteredDtos.size());
@@ -536,6 +649,9 @@ public class DashboardController {
         if (lastPageButton != null) lastPageButton.setDisable(currentPage == totalPages);
     }
 
+    /**
+     * FXML handler that jumps back to the first page in pagination.
+     */
     @FXML
     public void onFirstPageClick() {
         if (currentPage > 1) {
@@ -544,6 +660,9 @@ public class DashboardController {
         }
     }
 
+    /**
+     * FXML handler that decrements page index by 1.
+     */
     @FXML
     public void onPrevPageClick() {
         if (currentPage > 1) {
@@ -552,6 +671,9 @@ public class DashboardController {
         }
     }
 
+    /**
+     * FXML handler that increments page index by 1.
+     */
     @FXML
     public void onNextPageClick() {
         if (currentPage < totalPages) {
@@ -560,6 +682,9 @@ public class DashboardController {
         }
     }
 
+    /**
+     * FXML handler that jumps to the final page in pagination.
+     */
     @FXML
     public void onLastPageClick() {
         if (currentPage < totalPages) {
