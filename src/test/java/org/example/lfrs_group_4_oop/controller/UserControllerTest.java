@@ -105,4 +105,12 @@ public class UserControllerTest {
 
         assertEquals("Name cannot be empty.", statusLabel.getText());
     }
+
+    @Test
+    public void testOnLogoutClick() {
+        try (var mockedSceneManager = mockStatic(org.example.lfrs_group_4_oop.SceneManager.class)) {
+            userController.onLogoutClick();
+            mockedSceneManager.verify(org.example.lfrs_group_4_oop.SceneManager::showLogin);
+        }
+    }
 }
