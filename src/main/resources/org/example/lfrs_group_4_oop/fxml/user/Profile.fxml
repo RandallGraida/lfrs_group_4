@@ -57,7 +57,7 @@
                     <ImageView fx:id="avatarImageView" fitHeight="120.0" fitWidth="120.0" pickOnBounds="true" preserveRatio="true" />
                     
                     <!-- Subtle Dark Overlay for Photo Editing Instructions -->
-                    <VBox alignment="BOTTOM_CENTER" mouseTransparent="true" styleClass="avatar-badge-edit" prefHeight="120.0" prefWidth="120.0" maxHeight="120.0" maxWidth="120.0">
+                    <VBox fx:id="avatarEditBadge" alignment="BOTTOM_CENTER" mouseTransparent="true" styleClass="avatar-badge-edit" prefHeight="120.0" prefWidth="120.0" maxHeight="120.0" maxWidth="120.0">
                         <Label text="Click to edit" styleClass="avatar-badge-text" style="-fx-padding: 0 0 5 0;" />
                     </VBox>
                 </StackPane>

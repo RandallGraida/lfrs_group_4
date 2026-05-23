@@ -13,42 +13,74 @@ import org.example.lfrs_group_4_oop.util.AnimationUtils;
 import org.example.lfrs_group_4_oop.validator.UserValidator;
 import org.example.lfrs_group_4_oop.exception.ValidationException;
 
+/**
+ * Controller responsible for orchestrating the user authentication/login flow.
+ * This class coordinates login input validations (both inline real-time feedback
+ * and form submission checks), password visibility toggling via bi-directional FXML
+ * bindings, split-pane enter transitions, and redirects to the central dashboard
+ * upon successful validation via the {@link UserRepository}.
+ */
 public class LoginController {
 
     @FXML
     private javafx.scene.layout.HBox rootNode;
-    @FXML
+
     private VBox leftPane;
+
     @FXML
     private VBox rightPane;
 
     @FXML
     private TextField emailField;
+
     @FXML
     private Label emailErrorLabel;
 
     @FXML
     private PasswordField passwordField;
+
     @FXML
     private TextField passwordVisibleField;
+
     @FXML
     private Button togglePasswordButton;
+
     @FXML
     private Label passwordErrorLabel;
 
     @FXML
     private Label statusLabel;
-    
+
     @FXML
     private Button loginButton;
 
     private UserRepository userRepository;
+
     private boolean isPasswordVisible = false;
 
+    /**
+     * Default constructor required for JavaFX FXML Loader instantiation.
+     * Ensures strict SonarQube static compliance by documenting explicitly.
+     */
+    public LoginController() {
+        // Required default constructor for JavaFX FXML Loader
+    }
+
+    /**
+     * Injects the required user data repository dependency.
+     *
+     * @param userRepository The user repository service coordinates database credentials verification.
+     */
     public void setDependencies(UserRepository userRepository) {
         this.userRepository = userRepository;
     }
 
+    /**
+     * FXML Lifecycle method triggered automatically after FXML nodes are loaded.
+     * Sets up tactile button scaling, fades in the brand and form cards, registers
+     * bi-directional bindings for plain/masked password syncing, and binds
+     * real-time keystroke text listeners to email and password fields for inline feedback.
+     */
     @FXML
     public void initialize() {
         if (leftPane != null) {
@@ -65,12 +97,12 @@ public class LoginController {
             AnimationUtils.makeTactile(loginButton);
         }
 
-        // Bi-directional binding for password fields
+        // Bi-directional binding syncs plain-text and masked-text password entries seamlessly
         if (passwordField != null && passwordVisibleField != null) {
             passwordVisibleField.textProperty().bindBidirectional(passwordField.textProperty());
         }
 
-        // Inline validation listeners
+        // Binds real-time inline validation triggers to input text properties
         if (emailField != null) {
             emailField.textProperty().addListener((obs, oldV, newV) -> validateEmailInline(newV));
         }
@@ -79,6 +111,11 @@ public class LoginController {
         }
     }
 
+    /**
+     * Triggers inline real-time regex checking on the user's email input.
+     *
+     * @param email The current email text value.
+     */
     private void validateEmailInline(String email) {
         if (emailErrorLabel == null) return;
         try {
@@ -89,6 +126,11 @@ public class LoginController {
         }
     }
 
+    /**
+     * Triggers inline checking on the password length and presence.
+     *
+     * @param password The current password text value.
+     */
     private void validatePasswordInline(String password) {
         if (passwordErrorLabel == null) return;
         if (password == null || password.isEmpty()) {
@@ -100,6 +142,13 @@ public class LoginController {
         }
     }
 
+    /**
+     * Renders validation error highlights on input fields and error tags.
+     *
+     * @param label   The feedback error label.
+     * @param field   The text field containing the invalid input.
+     * @param message The validation error message to display.
+     */
     private void showError(Label label, TextField field, String message) {
         label.setText(message);
         label.setVisible(true);
@@ -109,6 +158,12 @@ public class LoginController {
         }
     }
 
+    /**
+     * Hides error indicators and reverts input field borders to standard styles.
+     *
+     * @param label The feedback error label to clear.
+     * @param field The text field to reset.
+     */
     private void clearError(Label label, TextField field) {
         label.setVisible(false);
         label.setManaged(false);
@@ -117,6 +172,10 @@ public class LoginController {
         }
     }
 
+    /**
+     * FXML action handler triggered when clicking the Show/Hide password toggle.
+     * Switches visibility states between the masked PasswordField and plain-text TextField.
+     */
     @FXML
     protected void onTogglePasswordVisibility() {
         isPasswordVisible = !isPasswordVisible;
@@ -135,6 +194,13 @@ public class LoginController {
         }
     }
 
+    /**
+     * FXML action handler triggered when the user clicks the "Sign In" button.
+     * <p>
+     * Validates input presence, executes database credential comparisons,
+     * updates session contexts, and redirects authenticated users to the dashboard.
+     * </p>
+     */
     @FXML
     protected void onLoginButtonClick() {
         String email = emailField.getText();
@@ -168,6 +234,9 @@ public class LoginController {
         }
     }
 
+    /**
+     * FXML action handler redirecting standard users to the Signup panel.
+     */
     @FXML
     protected void onGoToSignup() {
         SceneManager.showSignup();

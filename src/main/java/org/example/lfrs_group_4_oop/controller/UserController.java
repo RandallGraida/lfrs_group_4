@@ -6,11 +6,10 @@ import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import org.example.lfrs_group_4_oop.util.AnimationUtils;
-import org.example.lfrs_group_4_oop.util.ImageUtils;
 import org.example.lfrs_group_4_oop.model.UserModel;
-
 import javafx.scene.paint.Color;
 import org.example.lfrs_group_4_oop.SceneManager;
 import org.example.lfrs_group_4_oop.entity.User;
@@ -19,58 +18,94 @@ import org.example.lfrs_group_4_oop.exception.ValidationException;
 import java.io.File;
 
 /**
- * Orchestrates user account management and profile updates.
+ * Controller responsible for orchestrating user profile management.
+ * This class coordinates high-fidelity user interactions on the profile screen,
+ * including visual switching between read-only and editable form fields,
+ * real-time profile picture (avatar) uploads and deletions with visual indicators,
+ * password strength evaluation, and secure password updates via the {@link UserModel}.
  */
 public class UserController {
 
     @FXML
     private TextField nameField;
+
     @FXML
     private TextField studentNoField;
+
     @FXML
     private TextField programField;
+
     @FXML
     private TextField sectionField;
+
     @FXML
     private TextField emailField;
+
     @FXML
     private Label roleLabel;
+
     @FXML
     private Label userNameHeader;
+
     @FXML
     private ImageView avatarImageView;
+
     @FXML
     private ImageView headerAvatar;
+
     @FXML
     private StackPane navAvatarContainer;
+
     @FXML
     private Button navDashboard;
+
     @FXML
     private Button navMyReports;
+
     @FXML
     private Button navReport;
+
     @FXML
     private Button editProfileButton;
+
     @FXML
     private HBox editActionsBox;
 
-    // Security Tab Fields
+    @FXML
+    private VBox avatarEditBadge;
+
     @FXML
     private PasswordField currentPasswordField;
+
     @FXML
     private PasswordField newPasswordField;
+
     @FXML
     private PasswordField confirmPasswordField;
+
     @FXML
     private Label passwordStrengthLabel;
 
-    /** Feedback label for status messages. */
     @FXML
     private Label statusLabel;
 
     private UserModel userModel;
+
     private User currentUser;
 
+    /**
+     * Default constructor required for JavaFX FXML instantiation.
+     * Ensures strict SonarQube static compliance by documenting explicitly.
+     */
+    public UserController() {
+        // Required default constructor for JavaFX FXML Loader
+    }
+
+    /**
+     * FXML Lifecycle method triggered automatically after FXML nodes are loaded.
+     * Configures real-time text property listeners on the new password input field
+     * to trigger password complexity validation on each keystroke.
+     */
     @FXML
     public void initialize() {
         if (newPasswordField != null && passwordStrengthLabel != null) {
@@ -80,6 +115,12 @@ public class UserController {
         }
     }
 
+    /**
+     * Injects required business models and user entities.
+     *
+     * @param userModel   The user model holding logical rules for credentials and updates.
+     * @param currentUser The currently authenticated session user.
+     */
     public void setDependencies(UserModel userModel, User currentUser) {
         this.userModel = userModel;
         this.currentUser = currentUser;
@@ -93,6 +134,9 @@ public class UserController {
         }
     }
 
+    /**
+     * Populates all UI input and text elements with the current user's profile details.
+     */
     private void populateFields() {
         if (currentUser != null) {
             if (nameField != null) nameField.setText(currentUser.getName());
@@ -108,15 +152,51 @@ public class UserController {
         }
     }
 
+    /**
+     * Loads the profile picture into the circular display nodes.
+     * If the user has a valid avatar path, it is rendered. Otherwise, a default
+     * placeholder resource avatar is rendered. Additionally, the "Click to edit"
+     * overlay is displayed only if the user is using the default placeholder image.
+     */
     private void loadAvatar() {
         if (avatarImageView != null) {
-            ImageUtils.loadAvatar(avatarImageView, currentUser);
-        }
-        if (headerAvatar != null) {
-            ImageUtils.loadAvatar(headerAvatar, currentUser);
+            Image image = null;
+            boolean hasUploadedAvatar = currentUser.getAvatarPath() != null && !currentUser.getAvatarPath().isEmpty();
+            
+            if (hasUploadedAvatar) {
+                File file = new File(currentUser.getAvatarPath());
+                if (file.exists()) {
+                    image = new Image(file.toURI().toString());
+                } else {
+                    hasUploadedAvatar = false; // Fall back to placeholder if file was deleted externally
+                }
+            }
+            
+            if (image == null) {
+                java.io.InputStream resource = getClass().getResourceAsStream("/org/example/lfrs_group_4_oop/images/placeholder-avatar.png");
+                if (resource != null) {
+                    image = new Image(resource);
+                }
+            }
+
+            avatarImageView.setImage(image);
+            if (headerAvatar != null) {
+                headerAvatar.setImage(image);
+            }
+            
+            // Toggle the click to edit instruction overlay based on avatar upload state
+            if (avatarEditBadge != null) {
+                avatarEditBadge.setVisible(!hasUploadedAvatar);
+                avatarEditBadge.setManaged(!hasUploadedAvatar);
+            }
         }
     }
 
+    /**
+     * Configures the editability of personal detail input fields.
+     *
+     * @param isEditing True to enable typing and show edit actions, false to read-only lock.
+     */
     private void setEditMode(boolean isEditing) {
         if (nameField != null) nameField.setEditable(isEditing);
         if (studentNoField != null) studentNoField.setEditable(isEditing);
@@ -134,11 +214,19 @@ public class UserController {
         }
     }
 
+    /**
+     * FXML handler triggered when the user clicks the "Edit Profile" button.
+     * Enables text field inputs.
+     */
     @FXML
     public void onEditClick() {
         setEditMode(true);
     }
 
+    /**
+     * FXML handler triggered when the user cancels profile editing.
+     * Reverts any typed changes and locks the inputs.
+     */
     @FXML
     public void onCancelClick() {
         populateFields();
@@ -146,6 +234,10 @@ public class UserController {
         showStatus("", false);
     }
 
+    /**
+     * FXML handler triggered when the user clicks "Save Changes".
+     * Validates inputs, persists profile modifications, and triggers a clean fade transition.
+     */
     @FXML
     public void onSaveClick() {
         try {
@@ -169,6 +261,12 @@ public class UserController {
         }
     }
 
+    /**
+     * FXML mouse handler that renders the avatar options context menu.
+     * Gives the user the choice to upload a new profile picture or remove their custom picture.
+     *
+     * @param event The mouse click trigger event.
+     */
     @FXML
     public void onAvatarClick(javafx.scene.input.MouseEvent event) {
         ContextMenu contextMenu = new ContextMenu();
@@ -183,6 +281,10 @@ public class UserController {
         contextMenu.show(avatarImageView, event.getScreenX(), event.getScreenY());
     }
 
+    /**
+     * Handles local photo selection via a FileChooser dialog.
+     * Persists the path and updates the profile image view instantly.
+     */
     private void handleUploadPicture() {
         FileChooser fileChooser = new FileChooser();
         fileChooser.setTitle("Select Profile Picture");
@@ -204,6 +306,9 @@ public class UserController {
         }
     }
 
+    /**
+     * Deletes the user's custom profile picture path, reverting it to the default placeholder.
+     */
     private void handleDeletePicture() {
         try {
             currentUser.setAvatarPath(null);
@@ -215,6 +320,10 @@ public class UserController {
         }
     }
 
+    /**
+     * FXML handler triggered when the user updates their account password.
+     * Clears all fields upon successful validation.
+     */
     @FXML
     public void onUpdatePasswordClick() {
         try {
@@ -228,8 +337,10 @@ public class UserController {
             currentPasswordField.clear();
             newPasswordField.clear();
             confirmPasswordField.clear();
-            passwordStrengthLabel.setVisible(false);
-            passwordStrengthLabel.setManaged(false);
+            if (passwordStrengthLabel != null) {
+                passwordStrengthLabel.setVisible(false);
+                passwordStrengthLabel.setManaged(false);
+            }
             
             showStatus("Password updated successfully!", false);
         } catch (ValidationException e) {
@@ -240,56 +351,89 @@ public class UserController {
         }
     }
 
+    /**
+     * Performs real-time evaluations on password complexity as the user types.
+     * Modifies the text and styling class of the strength badge dynamically.
+     *
+     * @param password The raw password text currently entered.
+     */
     private void updatePasswordStrength(String password) {
         if (password == null || password.isEmpty()) {
-            passwordStrengthLabel.setVisible(false);
-            passwordStrengthLabel.setManaged(false);
+            if (passwordStrengthLabel != null) {
+                passwordStrengthLabel.setVisible(false);
+                passwordStrengthLabel.setManaged(false);
+            }
             return;
         }
 
-        passwordStrengthLabel.setVisible(true);
-        passwordStrengthLabel.setManaged(true);
-        passwordStrengthLabel.getStyleClass().removeAll("strength-weak", "strength-fair", "strength-strong");
+        if (passwordStrengthLabel != null) {
+            passwordStrengthLabel.setVisible(true);
+            passwordStrengthLabel.setManaged(true);
+            passwordStrengthLabel.getStyleClass().removeAll("strength-weak", "strength-fair", "strength-strong");
 
-        if (password.length() < 6) {
-            passwordStrengthLabel.setText("Strength: Weak");
-            passwordStrengthLabel.getStyleClass().add("strength-weak");
-        } else if (password.length() < 10) {
-            passwordStrengthLabel.setText("Strength: Fair");
-            passwordStrengthLabel.getStyleClass().add("strength-fair");
-        } else {
-            passwordStrengthLabel.setText("Strength: Strong");
-            passwordStrengthLabel.getStyleClass().add("strength-strong");
+            if (password.length() < 6) {
+                passwordStrengthLabel.setText("Strength: Weak");
+                passwordStrengthLabel.getStyleClass().add("strength-weak");
+            } else if (password.length() < 10) {
+                passwordStrengthLabel.setText("Strength: Fair");
+                passwordStrengthLabel.getStyleClass().add("strength-fair");
+            } else {
+                passwordStrengthLabel.setText("Strength: Strong");
+                passwordStrengthLabel.getStyleClass().add("strength-strong");
+            }
         }
     }
 
+    /**
+     * Redirects the user session to the central dashboard screen.
+     */
     @FXML
     private void onDashboardClick() {
         SceneManager.showDashboard();
     }
 
+    /**
+     * Redirects the user session to the My Reports page.
+     */
     @FXML
     private void onMyReportsClick() {
         SceneManager.showMyReports();
     }
 
+    /**
+     * Redirects the user session to the report submission page.
+     */
     @FXML
     private void onReportClick() {
         SceneManager.showReport();
     }
 
+    /**
+     * Refreshes and displays the user profile screen.
+     */
     @FXML
     private void onProfileClick() {
         SceneManager.showProfile();
     }
 
+    /**
+     * Logs out the user session and redirects to the Login screen.
+     */
     @FXML
     public void onLogoutClick() {
         SceneManager.showLogin();
     }
 
+    /**
+     * Renders feedback messages on the screen with corresponding status colors.
+     *
+     * @param message The feedback message content to display.
+     * @param isError True to render text in red (error), false to render in green (success).
+     */
     private void showStatus(String message, boolean isError) {
-        statusLabel.setText(message);
-        statusLabel.setTextFill(isError ? Color.RED : Color.GREEN);
+        if (statusLabel != null) {
+            statusLabel.setText(message);
+            statusLabel.setTextFill(isError ? Color.RED : Color.GREEN);
+        }
     }
 }

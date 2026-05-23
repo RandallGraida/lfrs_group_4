@@ -34,7 +34,8 @@ For better organization, FXML files are grouped by domain within the `/fxml` fol
     - **Branding:** Consistent logo placement and professional typography.
 - **Edge-to-Edge Layout:** Header and Footer use negative margins to stretch to the full window width, bypassing root padding.
 - **Active States:** Links automatically highlight when active using the `.active` CSS class.
-- **SceneManager:** Do not load FXML files manually in controllers. Use the `SceneManager` utility for all transitions. It maintains a static `currentUser` session to preserve user context across screens.
+- **SceneManager:** Do not load FXML files manually in controllers. Use the `SceneManager` utility for all transitions. It maintains a static `currentUser` session to preserve user context across screens. It also provides a global **Log Out** transition which securely clears the session (`currentUser = null`) and routes the user back to the Login view.
+- **Log Out Button:** Styled as a clean red-themed `.btn-outline` button in the profile card header. Hovering over it applies a smooth, tactile background highlighted red state while clicking terminates the active session.
 
 ### 2. Form Handling & Data Display
 - **User Profile:** The `Profile.fxml` implements a "View/Edit" lifecycle where fields are read-only by default. Users can toggle "Edit Mode" to modify personal information. Updates trigger high-fidelity fade transitions upon success, and a tactile shake animation (`AnimationUtils.shake`) on the status feedback label upon validation errors.
@@ -46,6 +47,11 @@ For better organization, FXML files are grouped by domain within the `/fxml` fol
     - **Proportions:** Uses `CONSTRAINED_RESIZE_POLICY` to ensure all columns fill the width equally (25% each in global view, 33% each in "My Reports").
     - **Contextual UI:** The "Reported By" column is programmatically hidden in the "My Reports" view to prevent redundancy.
     - **Filters:** Includes a dedicated "Apply Filters" button within the filter panel for immediate dataset updates, styled with vector SVG path icons for filter/search/reset.
+    - **Pagination Toolbar:** Incorporates a beautiful, high-performance in-memory pagination toolbar at the bottom of the TableView. Displays:
+        - 'Items per page' drop-down selector (10 (default), 25, 50, 100 choices).
+        - Boundary-aware navigation controls (`<<`, `<`, `>`, `>>`) that automatically enable/disable based on page position.
+        - Page descriptor (`Page X of Y`) and total records indicator (`Total Records: Z`).
+        - Global overview metrics cards continue to aggregate global filtered data in-memory for complete consistency.
 - **Overview Statistics & MoM Trends:** The Dashboard metrics (Total, Lost, etc.) update dynamically in-memory based on the current filtered search results. They are supplemented by database-driven **Month-over-Month (MoM) Trend Labels** (`totalTrendLabel`, etc.) that show percentage differences vs the prior month. Trend styling is context-aware: `.trend-up` (green with ↑), `.trend-down` (red with ↓), and `.trend-neutral` (gray with —).
 - **Item Details:** The `ItemDetail.fxml` displays specific information. It dynamically renders contextual instructions ("How to claim" vs "If found") based on item status and conditionally renders status update controls for Administrators.
 - **ComboBox Customization:** Use `StringConverter` to ensure `ComboBox` elements display human-readable names (e.g., Category Name) instead of internal entity strings.

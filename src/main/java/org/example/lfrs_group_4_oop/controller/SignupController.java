@@ -13,36 +13,51 @@ import org.example.lfrs_group_4_oop.util.AnimationUtils;
 import org.example.lfrs_group_4_oop.validator.UserValidator;
 import org.example.lfrs_group_4_oop.exception.ValidationException;
 
+/**
+ * Controller responsible for orchestrating the user account registration flow.
+ * This class coordinates the signup inputs (name, email, password strength, student number,
+ * program, and section), registers real-time validation listeners on field values,
+ * maintains password text synchronization via bi-directional FXML bindings,
+ * and calls the {@link UserModel} to persist new credentials into SQLite.
+ */
 public class SignupController {
 
     @FXML
     private javafx.scene.layout.HBox rootNode;
+
     @FXML
     private VBox leftPane;
+
     @FXML
     private VBox rightPane;
 
     @FXML
     private TextField nameField;
+
     @FXML
     private Label nameErrorLabel;
 
     @FXML
     private TextField emailField;
+
     @FXML
     private Label emailErrorLabel;
 
     @FXML
     private PasswordField passwordField;
+
     @FXML
     private TextField passwordVisibleField;
+
     @FXML
     private Button togglePasswordButton;
+
     @FXML
     private Label passwordErrorLabel;
 
     @FXML
     private TextField studentNoField;
+
     @FXML
     private Label studentNoErrorLabel;
 
@@ -59,12 +74,32 @@ public class SignupController {
     private Button signupButton;
 
     private UserModel userModel;
+
     private boolean isPasswordVisible = false;
 
+    /**
+     * Default constructor required for JavaFX FXML Loader instantiation.
+     * Ensures strict SonarQube static compliance by documenting explicitly.
+     */
+    public SignupController() {
+        // Required default constructor for JavaFX FXML Loader
+    }
+
+    /**
+     * Injects the required user business model dependency.
+     *
+     * @param userModel The user model coordinates register policies and validations.
+     */
     public void setDependencies(UserModel userModel) {
         this.userModel = userModel;
     }
 
+    /**
+     * FXML Lifecycle method triggered automatically after FXML nodes are loaded.
+     * Configures enter fade transitions, registers password bi-directional bindings,
+     * and maps text property listeners to name, email, password, and student number
+     * inputs to deliver instant, keystroke-by-keystroke validation feedback.
+     */
     @FXML
     public void initialize() {
         if (leftPane != null) {
@@ -81,10 +116,12 @@ public class SignupController {
             AnimationUtils.makeTactile(signupButton);
         }
 
+        // Synchronizes inputs between secure PasswordField and visible TextField
         if (passwordField != null && passwordVisibleField != null) {
             passwordVisibleField.textProperty().bindBidirectional(passwordField.textProperty());
         }
 
+        // Binds real-time inline validators to input changes
         if (nameField != null) {
             nameField.textProperty().addListener((obs, oldV, newV) -> validateNameInline(newV));
         }
@@ -99,6 +136,11 @@ public class SignupController {
         }
     }
 
+    /**
+     * Checks name field value presence.
+     *
+     * @param name The current full name value.
+     */
     private void validateNameInline(String name) {
         if (nameErrorLabel == null) return;
         if (name == null || name.trim().isEmpty()) {
@@ -108,6 +150,11 @@ public class SignupController {
         }
     }
 
+    /**
+     * Triggers inline real-time regex checking on the user's email input.
+     *
+     * @param email The current email text value.
+     */
     private void validateEmailInline(String email) {
         if (emailErrorLabel == null) return;
         try {
@@ -118,6 +165,11 @@ public class SignupController {
         }
     }
 
+    /**
+     * Triggers inline password complexity analysis on the typed password.
+     *
+     * @param password The current password text value.
+     */
     private void validatePasswordInline(String password) {
         if (passwordErrorLabel == null) return;
         try {
@@ -130,6 +182,11 @@ public class SignupController {
         }
     }
 
+    /**
+     * Checks student number input presence.
+     *
+     * @param studentNo The current student number text.
+     */
     private void validateStudentNoInline(String studentNo) {
         if (studentNoErrorLabel == null) return;
         if (studentNo == null || studentNo.trim().isEmpty()) {
@@ -139,6 +196,13 @@ public class SignupController {
         }
     }
 
+    /**
+     * Renders red border highlights on text fields and exposes error tags.
+     *
+     * @param label   The feedback error label.
+     * @param field   The text field containing the invalid input.
+     * @param message The validation error message to display.
+     */
     private void showError(Label label, TextField field, String message) {
         label.setText(message);
         label.setVisible(true);
@@ -148,6 +212,12 @@ public class SignupController {
         }
     }
 
+    /**
+     * Hides error indicators and reverts input field borders to standard styles.
+     *
+     * @param label The feedback error label to clear.
+     * @param field The text field to reset.
+     */
     private void clearError(Label label, TextField field) {
         label.setVisible(false);
         label.setManaged(false);
@@ -156,6 +226,10 @@ public class SignupController {
         }
     }
 
+    /**
+     * FXML action handler triggered when clicking the Show/Hide password toggle.
+     * Switches visibility states between the masked PasswordField and plain-text TextField.
+     */
     @FXML
     protected void onTogglePasswordVisibility() {
         isPasswordVisible = !isPasswordVisible;
@@ -174,9 +248,16 @@ public class SignupController {
         }
     }
 
+    /**
+     * FXML action handler triggered when the user clicks the "Sign Up" button.
+     * <p>
+     * Re-runs all field validation checks. If valid, builds a new {@link User} entity,
+     * registers it via {@link UserModel}, and prints a green success confirmation status.
+     * </p>
+     */
     @FXML
     protected void onSignupButtonClick() {
-        // Trigger all validations
+        // Trigger all validations explicitly
         validateNameInline(nameField.getText());
         validateEmailInline(emailField.getText());
         validatePasswordInline(passwordField.getText());
@@ -209,6 +290,9 @@ public class SignupController {
         }
     }
 
+    /**
+     * FXML action handler that redirects the user back to the login screen.
+     */
     @FXML
     protected void onBackToLoginClick() {
         SceneManager.showLogin();

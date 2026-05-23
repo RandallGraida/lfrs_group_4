@@ -8,10 +8,29 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * SQLite implementation of the ClaimantRepository.
+ * Concrete JDBC SQLite implementation of the {@link ClaimantRepository} interface.
+ * This class coordinates database transactions for claimants (individuals receiving claimed items),
+ * using explicit SQL column projections, try-with-resources parameter mappings,
+ * and wrapping low-level sql exceptions into {@link DatabaseException} wrappers.
  */
 public class ClaimantDao extends BaseDao implements ClaimantRepository {
 
+    /**
+     * Default constructor required for instantiation.
+     */
+    public ClaimantDao() {
+        super();
+    }
+
+    /**
+     * Saves a new claimant record into the SQLite database.
+     * <p>
+     * Automatically retrieves and binds the generated auto-increment primary key ID to the entity.
+     * </p>
+     *
+     * @param claimant The claimant entity containing name and ID number to save.
+     * @throws DatabaseException If a database write error occurs.
+     */
     @Override
     public void save(Claimant claimant) {
         String sql = "INSERT INTO claimants (name, id_number) VALUES (?, ?)";
@@ -32,6 +51,12 @@ public class ClaimantDao extends BaseDao implements ClaimantRepository {
         }
     }
 
+    /**
+     * Updates an existing claimant record in the database.
+     *
+     * @param claimant The claimant entity to update, identified by its primary key ID.
+     * @throws DatabaseException If a database error occurs.
+     */
     @Override
     public void update(Claimant claimant) {
         String sql = "UPDATE claimants SET name = ?, id_number = ? WHERE id = ?";
@@ -47,7 +72,13 @@ public class ClaimantDao extends BaseDao implements ClaimantRepository {
         }
     }
 
-    // This code is for testing purposes only as it will not be implemented in the production.
+    /**
+     * Deletes a claimant record by its primary key ID.
+     * Primary usage locked to test cleanup scripts.
+     *
+     * @param id The primary key ID of the claimant to delete.
+     * @throws DatabaseException If a database error occurs.
+     */
     @Override
     public void delete(Integer id) {
         String sql = "DELETE FROM claimants WHERE id = ?";
@@ -60,6 +91,13 @@ public class ClaimantDao extends BaseDao implements ClaimantRepository {
         }
     }
 
+    /**
+     * Retrieves a claimant record by its primary key ID.
+     *
+     * @param id The primary key ID of the claimant.
+     * @return The populated {@link Claimant} entity, or {@code null} if no matching record exists.
+     * @throws DatabaseException If a database error occurs.
+     */
     @Override
     public Claimant findById(Integer id) {
         String sql = "SELECT id, name, id_number FROM claimants WHERE id = ?";
@@ -78,6 +116,12 @@ public class ClaimantDao extends BaseDao implements ClaimantRepository {
         return null;
     }
 
+    /**
+     * Lists all claimant records persisted in the database.
+     *
+     * @return A list containing all {@link Claimant} entities, or an empty list if no claimants exist.
+     * @throws DatabaseException If a database error occurs.
+     */
     @Override
     public List<Claimant> findAll() {
         List<Claimant> claimants = new ArrayList<>();
@@ -95,6 +139,13 @@ public class ClaimantDao extends BaseDao implements ClaimantRepository {
         return claimants;
     }
 
+    /**
+     * Retrieves a claimant record by their exact unique ID number (e.g. Student ID or Employee ID).
+     *
+     * @param idNumber The unique identification number of the claimant.
+     * @return The populated {@link Claimant} entity, or {@code null} if no matching record exists.
+     * @throws DatabaseException If a database error occurs.
+     */
     @Override
     public Claimant findByIdNumber(String idNumber) {
         String sql = "SELECT id, name, id_number FROM claimants WHERE id_number = ?";
@@ -113,6 +164,13 @@ public class ClaimantDao extends BaseDao implements ClaimantRepository {
         return null;
     }
 
+    /**
+     * Maps the active row of a database {@link ResultSet} to a new {@link Claimant} POJO.
+     *
+     * @param rs The ResultSet cursors.
+     * @return The mapped {@link Claimant} entity.
+     * @throws SQLException If an error occurs while accessing ResultSet columns.
+     */
     private Claimant mapResultSetToClaimant(ResultSet rs) throws SQLException {
         Claimant claimant = new Claimant();
         claimant.setId(rs.getInt("id"));
