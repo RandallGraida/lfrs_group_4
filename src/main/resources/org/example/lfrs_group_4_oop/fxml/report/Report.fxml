@@ -8,11 +8,12 @@
 <?import javafx.scene.image.Image?>
 <?import javafx.scene.shape.Circle?>
 
-<VBox prefHeight="600.0" prefWidth="800.0" spacing="20.0" stylesheets="@../../styles/styles.css" styleClass="root" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.example.lfrs_group_4_oop.controller.ReportController">
+<VBox prefHeight="650.0" prefWidth="850.0" spacing="20.0" stylesheets="@../../styles/styles.css" styleClass="root" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.example.lfrs_group_4_oop.controller.ReportController">
     <padding>
         <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
     </padding>
 
+    <!-- Header / Navigation Bar -->
     <HBox alignment="CENTER_LEFT" styleClass="nav-bar" spacing="15.0">
         <VBox.margin>
             <Insets top="-20.0" left="-20.0" right="-20.0" />
@@ -39,11 +40,13 @@
         </HBox>
     </HBox>
 
+    <!-- Main Content Form Section -->
     <VBox alignment="TOP_CENTER" VBox.vgrow="ALWAYS">
         <VBox styleClass="card" spacing="25.0" maxWidth="800.0" alignment="TOP_CENTER">
             <Label styleClass="h1" text="Report an Item" />
             
-            <HBox alignment="CENTER" spacing="0.0">
+            <!-- Segmented Toggle Buttons for Mode Selection -->
+            <HBox alignment="CENTER" spacing="0.0" style="-fx-padding: 0 0 10 0;">
                 <fx:define>
                     <ToggleGroup fx:id="reportTypeGroup" />
                 </fx:define>
@@ -53,63 +56,84 @@
 
             <Separator />
 
+            <!-- Lost Item Submission Form (Stacked Inputs) -->
             <VBox fx:id="lostItemForm" spacing="20.0" alignment="TOP_LEFT">
-                <GridPane hgap="15.0" vgap="20.0" alignment="CENTER">
+                <GridPane hgap="20.0" vgap="18.0" alignment="TOP_CENTER">
                     <columnConstraints>
-                        <ColumnConstraints hgrow="NEVER" minWidth="150.0" halignment="RIGHT" />
-                        <ColumnConstraints hgrow="ALWAYS" minWidth="400.0" prefWidth="550.0" />
+                        <ColumnConstraints hgrow="SOMETIMES" percentWidth="50.0" />
+                        <ColumnConstraints hgrow="SOMETIMES" percentWidth="50.0" />
                     </columnConstraints>
 
-                    <Label text="Title:" GridPane.rowIndex="0" style="-fx-font-weight: bold; -fx-text-fill: #475569;" />
-                    <TextField fx:id="titleField" promptText="e.g. Blue Hydro Flask" GridPane.columnIndex="1" GridPane.rowIndex="0" styleClass="text-field" />
+                    <!-- Title Form Group -->
+                    <VBox spacing="6.0" GridPane.columnIndex="0" GridPane.rowIndex="0" GridPane.columnSpan="2">
+                        <Label text="ITEM TITLE" styleClass="form-group-label" />
+                        <TextField fx:id="titleField" promptText="e.g. Blue Hydro Flask water bottle" styleClass="text-field" />
+                    </VBox>
 
-                    <Label text="Description:" GridPane.rowIndex="1" style="-fx-font-weight: bold; -fx-text-fill: #475569;" GridPane.valignment="TOP">
-                        <GridPane.margin>
-                            <Insets top="12.0" />
-                        </GridPane.margin>
-                    </Label>
-                    <TextArea fx:id="descriptionField" promptText="Provide details (color, brand, marks)" GridPane.columnIndex="1" GridPane.rowIndex="1" styleClass="text-area" prefRowCount="5" minHeight="120.0" wrapText="true" />
+                    <!-- Category Form Group -->
+                    <VBox spacing="6.0" GridPane.columnIndex="0" GridPane.rowIndex="1">
+                        <Label text="CATEGORY" styleClass="form-group-label" />
+                        <ComboBox fx:id="categoryComboBox" maxWidth="1.7976931348623157E308" styleClass="combo-box" />
+                    </VBox>
 
-                    <Label text="Category:" GridPane.rowIndex="2" style="-fx-font-weight: bold; -fx-text-fill: #475569;" />
-                    <ComboBox fx:id="categoryComboBox" maxWidth="1.7976931348623157E308" GridPane.columnIndex="1" GridPane.rowIndex="2" styleClass="combo-box" />
+                    <!-- Location Form Group -->
+                    <VBox spacing="6.0" GridPane.columnIndex="1" GridPane.rowIndex="1">
+                        <Label text="LAST KNOWN LOCATION" styleClass="form-group-label" />
+                        <TextField fx:id="locationField" promptText="e.g. PUP Main Library 3rd Floor" styleClass="text-field" />
+                    </VBox>
 
-                    <Label text="Location:" GridPane.rowIndex="3" style="-fx-font-weight: bold; -fx-text-fill: #475569;" />
-                    <TextField fx:id="locationField" promptText="Where did you last see/find it?" GridPane.columnIndex="1" GridPane.rowIndex="3" styleClass="text-field" />
+                    <!-- Description Form Group -->
+                    <VBox spacing="6.0" GridPane.columnIndex="0" GridPane.rowIndex="2" GridPane.columnSpan="2">
+                        <Label text="DETAILED DESCRIPTION" styleClass="form-group-label" />
+                        <TextArea fx:id="descriptionField" promptText="Describe unique colors, brand, stickers, keychains, scratches..." styleClass="text-area" prefRowCount="4" minHeight="100.0" wrapText="true" />
+                    </VBox>
 
-                    <Label text="Photo:" GridPane.rowIndex="4" style="-fx-font-weight: bold; -fx-text-fill: #475569;" />
-                    <HBox spacing="10.0" alignment="CENTER_LEFT" GridPane.columnIndex="1" GridPane.rowIndex="4">
-                        <Button onAction="#onSelectImageClick" text="Upload Photo" styleClass="btn-upload" />
-                        <Label fx:id="imagePathLabel" text="No file selected" textFill="#94A3B8" wrapText="true" maxWidth="300.0" />
-                    </HBox>
-                    <rowConstraints>
-                        <RowConstraints />
-                        <RowConstraints />
-                        <RowConstraints />
-                        <RowConstraints />
-                        <RowConstraints />
-                    </rowConstraints>
+                    <!-- Upload Photo Drag & Drop Styled Zone -->
+                    <VBox spacing="6.0" GridPane.columnIndex="0" GridPane.rowIndex="3" GridPane.columnSpan="2">
+                        <Label text="ATTACH PHOTO (OPTIONAL)" styleClass="form-group-label" />
+                        <VBox onMouseClicked="#onSelectImageClick" styleClass="upload-drop-zone" spacing="12.0">
+                            <Label text="📷" styleClass="upload-drop-zone-icon" />
+                            <VBox alignment="CENTER" spacing="4.0">
+                                <Label text="Click to browse image files" styleClass="upload-drop-zone-text" />
+                                <Label text="Supports PNG, JPG, or JPEG" styleClass="upload-drop-zone-subtext" />
+                            </VBox>
+                            <Label fx:id="imagePathLabel" text="No file selected" textFill="#94A3B8" wrapText="true" style="-fx-font-weight: bold; -fx-font-size: 12px;" />
+                        </VBox>
+                    </VBox>
+               <rowConstraints>
+                  <RowConstraints />
+                  <RowConstraints />
+                  <RowConstraints />
+                  <RowConstraints />
+               </rowConstraints>
                 </GridPane>
 
-                <HBox spacing="15.0" alignment="CENTER_RIGHT">
-                    <Button onAction="#onDashboardClick" text="Cancel" styleClass="btn-secondary" />
-                    <Button onAction="#onSubmitClick" text="Submit Report" styleClass="btn-primary" />
+                <!-- Form Action Buttons -->
+                <HBox spacing="15.0" alignment="CENTER_RIGHT" style="-fx-padding: 15 0 0 0;">
+                    <Button onAction="#onDashboardClick" text="Cancel" styleClass="btn-secondary" prefWidth="105.0" />
+                    <Button onAction="#onSubmitClick" text="Submit Report" styleClass="btn-primary" prefWidth="165.0" />
                 </HBox>
 
-                <Label fx:id="statusLabel" wrapText="true" alignment="CENTER" maxWidth="1.7976931348623157E308" />
+                <!-- Global Action Status Messaging -->
+                <Label fx:id="statusLabel" wrapText="true" alignment="CENTER" maxWidth="1.7976931348623157E308" style="-fx-font-weight: bold; -fx-font-size: 13px;" />
             </VBox>
 
-            <VBox fx:id="foundItemInstruction" spacing="20.0" visible="false" managed="false" alignment="CENTER">
-                <Label text="Thank You for Your Honesty!" style="-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: -fx-status-found;" />
-                <Label text="To ensure this item is safely returned to its owner, please surrender it directly to the Admin Office." wrapText="true" textAlignment="CENTER" style="-fx-font-size: 16px; -fx-text-fill: -fx-color-text-secondary;" />
+            <!-- Found Item Instruction Success Card -->
+            <VBox fx:id="foundItemInstruction" spacing="25.0" visible="false" managed="false" alignment="CENTER" styleClass="alert-card-success">
+                <Label text="Thank You for Your Honesty! 🌟" styleClass="alert-card-success-title" />
                 
-                <HBox spacing="15.0" alignment="CENTER" style="-fx-padding: 20 0 0 0;">
-                    <Button onAction="#onDashboardClick" text="Return to Dashboard" styleClass="btn-secondary" />
+                <VBox alignment="CENTER" spacing="10.0">
+                    <Label text="To ensure this item is safely reunited with its owner, please surrender it directly to the PUP Administrative Office." wrapText="true" textAlignment="CENTER" styleClass="alert-card-success-desc" />
+                    <Label text="Our team will immediately catalog it and look for matching lost reports." wrapText="true" textAlignment="CENTER" style="-fx-text-fill: #276749; -fx-font-size: 13px;" />
+                </VBox>
+                
+                <HBox spacing="15.0" alignment="CENTER" style="-fx-padding: 15 0 0 0;">
+                    <Button onAction="#onDashboardClick" text="Return to Dashboard" styleClass="btn-primary" style="-fx-background-color: #388E3C; -fx-text-fill: white; -fx-padding: 12 24;" />
                 </HBox>
             </VBox>
         </VBox>
     </VBox>
 
-    
     <Region VBox.vgrow="ALWAYS" />
 
     <!-- Footer -->

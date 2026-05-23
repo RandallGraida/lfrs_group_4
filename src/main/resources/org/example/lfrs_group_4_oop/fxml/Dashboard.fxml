@@ -178,6 +178,31 @@
                 </TableColumn>
             </columns>
         </TableView>
+        
+        <!-- Pagination Controls Toolbar -->
+        <HBox alignment="CENTER" spacing="15.0" style="-fx-padding: 15 0 0 0;">
+            <!-- Left-aligned controls (Items per page selector) -->
+            <HBox alignment="CENTER_LEFT" spacing="8.0" HBox.hgrow="ALWAYS">
+                <Label text="Items per page:" style="-fx-font-size: 13px; -fx-text-fill: -fx-color-text-secondary;" />
+                <ComboBox fx:id="pageSizeComboBox" prefWidth="80.0" styleClass="combo-box" />
+            </HBox>
+            
+            <!-- Center-aligned controls (Navigation buttons and Page status) -->
+            <HBox alignment="CENTER" spacing="8.0">
+                <Button fx:id="firstPageButton" onAction="#onFirstPageClick" text="&lt;&lt;" styleClass="btn-outline" style="-fx-padding: 6 12; -fx-font-size: 13px;" />
+                <Button fx:id="prevPageButton" onAction="#onPrevPageClick" text="&lt;" styleClass="btn-outline" style="-fx-padding: 6 12; -fx-font-size: 13px;" />
+                
+                <Label fx:id="pageLabel" text="Page 1 of 1" style="-fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: -fx-color-text-primary; -fx-padding: 0 12 0 12;" />
+                
+                <Button fx:id="nextPageButton" onAction="#onNextPageClick" text="&gt;" styleClass="btn-outline" style="-fx-padding: 6 12; -fx-font-size: 13px;" />
+                <Button fx:id="lastPageButton" onAction="#onLastPageClick" text="&gt;&gt;" styleClass="btn-outline" style="-fx-padding: 6 12; -fx-font-size: 13px;" />
+            </HBox>
+            
+            <!-- Right-aligned controls (Total items count) -->
+            <HBox alignment="CENTER_RIGHT" HBox.hgrow="ALWAYS">
+                <Label fx:id="totalItemsLabel" text="Total Records: 0" style="-fx-font-size: 13px; -fx-text-fill: -fx-color-text-secondary; -fx-font-weight: bold;" />
+            </HBox>
+        </HBox>
     </VBox>
 
     <!-- Footer -->

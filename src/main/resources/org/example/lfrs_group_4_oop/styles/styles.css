@@ -50,15 +50,25 @@
 
 .nav-avatar-container {
     -fx-cursor: hand;
-    -fx-background-color: transparent;
-    -fx-background-radius: 20px;
-    -fx-padding: 0;
+    -fx-background-color: rgba(255, 255, 255, 0.12);
+    -fx-background-radius: 25px;
+    -fx-border-color: rgba(255, 255, 255, 0.45);
+    -fx-border-width: 1.5;
+    -fx-border-radius: 25px;
+    -fx-padding: 2px;
+}
+
+.nav-avatar-container:hover {
+    -fx-background-color: rgba(255, 255, 255, 0.28);
+    -fx-border-color: rgba(255, 255, 255, 0.95);
 }
 
 .nav-avatar-container.active {
-    -fx-border-color: white;
-    -fx-border-width: 2;
-    -fx-border-radius: 20px;
+    -fx-background-color: rgba(255, 255, 255, 0.4);
+    -fx-border-color: #FFFFFF;
+    -fx-border-width: 2.0;
+    -fx-border-radius: 25px;
+    -fx-background-radius: 25px;
 }
 
 .avatar-container {
@@ -424,4 +434,132 @@
 
 .scroll-pane .viewport {
     -fx-background-color: transparent;
+}
+
+/* --- Premium TabPane Redesign --- */
+.tab-pane {
+    -fx-tab-min-height: 42px;
+    -fx-background-color: transparent;
+}
+.tab-pane:focused {
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+}
+.tab-pane .tab-header-area {
+    -fx-background-color: transparent;
+    -fx-padding: 0 0 15 0;
+}
+.tab-pane .tab-header-background {
+    -fx-background-color: transparent;
+}
+.tab-pane .tab {
+    -fx-background-color: #E2E8F0;
+    -fx-background-radius: 20px;
+    -fx-background-insets: 0 6 0 6;
+    -fx-padding: 8 20;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.03), 4, 0, 0, 1);
+}
+.tab-pane .tab:hover {
+    -fx-background-color: #CBD5E1;
+}
+.tab-pane .tab:selected {
+    -fx-background-color: -fx-brand-red;
+    -fx-effect: dropshadow(three-pass-box, rgba(211,47,47,0.25), 8, 0, 0, 3);
+}
+.tab-pane .tab:focused {
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+    -fx-background-color: #E2E8F0;
+    -fx-background-insets: 0 6 0 6;
+}
+.tab-pane .tab:selected:focused {
+    -fx-background-color: -fx-brand-red;
+}
+.tab-pane .tab:selected .tab-label {
+    -fx-text-fill: white;
+}
+.tab-pane .tab .tab-label {
+    -fx-text-fill: #475569;
+    -fx-font-weight: bold;
+    -fx-font-size: 14px;
+}
+
+/* --- Profile Cover Banner & Redesign --- */
+.profile-cover-banner {
+    -fx-background-color: linear-gradient(to right, #475569, #334155, #1E293B);
+    -fx-background-radius: 12px 12px 0 0;
+    -fx-min-height: 120px;
+    -fx-max-height: 120px;
+    -fx-pref-height: 120px;
+}
+
+.avatar-badge-edit {
+    -fx-background-color: rgba(0, 0, 0, 0.6);
+    -fx-padding: 4 0;
+    -fx-alignment: center;
+}
+
+.avatar-badge-text {
+    -fx-text-fill: white;
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+}
+
+/* --- Form Stacked Inputs Layout --- */
+.form-group-label {
+    -fx-text-fill: #475569;
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+    -fx-padding: 0 0 2 0;
+}
+
+/* --- Modern Upload Zone --- */
+.upload-drop-zone {
+    -fx-background-color: #F8FAFC;
+    -fx-border-color: #CBD5E1;
+    -fx-border-width: 2px;
+    -fx-border-style: dashed;
+    -fx-border-radius: 12px;
+    -fx-background-radius: 12px;
+    -fx-padding: 25;
+    -fx-alignment: center;
+    -fx-cursor: hand;
+}
+.upload-drop-zone:hover {
+    -fx-background-color: #FFF5F5;
+    -fx-border-color: -fx-brand-red;
+}
+.upload-drop-zone-icon {
+    -fx-font-size: 28px;
+    -fx-text-fill: -fx-brand-red;
+    -fx-font-weight: bold;
+}
+.upload-drop-zone-text {
+    -fx-font-size: 14px;
+    -fx-text-fill: #475569;
+    -fx-font-weight: bold;
+}
+.upload-drop-zone-subtext {
+    -fx-font-size: 11px;
+    -fx-text-fill: #94A3B8;
+}
+
+/* --- Beautiful Success Alert Card --- */
+.alert-card-success {
+    -fx-background-color: #F0FFF4;
+    -fx-border-color: #C6F6D5;
+    -fx-border-width: 1.5px;
+    -fx-border-radius: 12px;
+    -fx-background-radius: 12px;
+    -fx-padding: 30;
+}
+.alert-card-success-title {
+    -fx-text-fill: #22543D;
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+}
+.alert-card-success-desc {
+    -fx-text-fill: #2F855A;
+    -fx-font-size: 15px;
 }

@@ -8,6 +8,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.stage.FileChooser;
 import org.example.lfrs_group_4_oop.util.AnimationUtils;
+import org.example.lfrs_group_4_oop.util.ImageUtils;
 import org.example.lfrs_group_4_oop.model.UserModel;
 
 import javafx.scene.paint.Color;
@@ -109,25 +110,10 @@ public class UserController {
 
     private void loadAvatar() {
         if (avatarImageView != null) {
-            Image image = null;
-            if (currentUser.getAvatarPath() != null && !currentUser.getAvatarPath().isEmpty()) {
-                File file = new File(currentUser.getAvatarPath());
-                if (file.exists()) {
-                    image = new Image(file.toURI().toString());
-                }
-            }
-            
-            if (image == null) {
-                java.io.InputStream resource = getClass().getResourceAsStream("/org/example/lfrs_group_4_oop/images/placeholder-avatar.png");
-                if (resource != null) {
-                    image = new Image(resource);
-                }
-            }
-
-            avatarImageView.setImage(image);
-            if (headerAvatar != null) {
-                headerAvatar.setImage(image);
-            }
+            ImageUtils.loadAvatar(avatarImageView, currentUser);
+        }
+        if (headerAvatar != null) {
+            ImageUtils.loadAvatar(headerAvatar, currentUser);
         }
     }
 
@@ -295,6 +281,11 @@ public class UserController {
     @FXML
     private void onProfileClick() {
         SceneManager.showProfile();
+    }
+
+    @FXML
+    public void onLogoutClick() {
+        SceneManager.showLogin();
     }
 
     private void showStatus(String message, boolean isError) {

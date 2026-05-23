@@ -117,6 +117,26 @@ public class DashboardController {
     @FXML
     private ImageView headerAvatar;
 
+    @FXML
+    private ComboBox<Integer> pageSizeComboBox;
+    @FXML
+    private Button firstPageButton;
+    @FXML
+    private Button prevPageButton;
+    @FXML
+    private Label pageLabel;
+    @FXML
+    private Button nextPageButton;
+    @FXML
+    private Button lastPageButton;
+    @FXML
+    private Label totalItemsLabel;
+
+    private int currentPage = 1;
+    private int pageSize = 10;
+    private int totalPages = 1;
+    private List<ItemDisplayDto> allFilteredDtos = new java.util.ArrayList<>();
+
     private ReportService reportService;
     private ItemRepository itemRepository;
     private CategoryRepository categoryRepository;
@@ -175,6 +195,18 @@ public class DashboardController {
     private void setupFilters() {
         if (statusFilter != null) {
             statusFilter.setItems(FXCollections.observableArrayList("All", "Lost", "Found", "Claimed"));
+        }
+        
+        if (pageSizeComboBox != null) {
+            pageSizeComboBox.setItems(FXCollections.observableArrayList(10, 25, 50, 100));
+            pageSizeComboBox.setValue(10);
+            pageSizeComboBox.setOnAction(_ -> {
+                pageSize = pageSizeComboBox.getValue();
+                totalPages = (int) Math.ceil((double) allFilteredDtos.size() / pageSize);
+                if (totalPages == 0) totalPages = 1;
+                currentPage = 1;
+                updatePaginatedTable();
+            });
         }
         
         if (searchButton != null) {
@@ -406,7 +438,11 @@ public class DashboardController {
             }
 
             List<ItemDisplayDto> dtos = itemDataAggregator.aggregateList(items);
-            itemTable.setItems(FXCollections.observableArrayList(dtos));
+            allFilteredDtos = dtos;
+            totalPages = (int) Math.ceil((double) allFilteredDtos.size() / pageSize);
+            if (totalPages == 0) totalPages = 1;
+            currentPage = 1;
+            updatePaginatedTable();
 
             loadTrends();
         } catch (Exception e) {
@@ -472,5 +508,63 @@ public class DashboardController {
     @FXML
     public void onProfileClick() {
         SceneManager.showProfile();
+    }
+
+    private void updatePaginatedTable() {
+        int fromIndex = (currentPage - 1) * pageSize;
+        int toIndex = Math.min(fromIndex + pageSize, allFilteredDtos.size());
+        
+        List<ItemDisplayDto> pageItems;
+        if (fromIndex < allFilteredDtos.size()) {
+            pageItems = allFilteredDtos.subList(fromIndex, toIndex);
+        } else {
+            pageItems = java.util.Collections.emptyList();
+        }
+        
+        itemTable.setItems(FXCollections.observableArrayList(pageItems));
+        
+        if (pageLabel != null) {
+            pageLabel.setText(String.format("Page %d of %d", currentPage, totalPages));
+        }
+        if (totalItemsLabel != null) {
+            totalItemsLabel.setText("Total Records: " + allFilteredDtos.size());
+        }
+        
+        if (firstPageButton != null) firstPageButton.setDisable(currentPage == 1);
+        if (prevPageButton != null) prevPageButton.setDisable(currentPage == 1);
+        if (nextPageButton != null) nextPageButton.setDisable(currentPage == totalPages);
+        if (lastPageButton != null) lastPageButton.setDisable(currentPage == totalPages);
+    }
+
+    @FXML
+    public void onFirstPageClick() {
+        if (currentPage > 1) {
+            currentPage = 1;
+            updatePaginatedTable();
+        }
+    }
+
+    @FXML
+    public void onPrevPageClick() {
+        if (currentPage > 1) {
+            currentPage--;
+            updatePaginatedTable();
+        }
+    }
+
+    @FXML
+    public void onNextPageClick() {
+        if (currentPage < totalPages) {
+            currentPage++;
+            updatePaginatedTable();
+        }
+    }
+
+    @FXML
+    public void onLastPageClick() {
+        if (currentPage < totalPages) {
+            currentPage = totalPages;
+            updatePaginatedTable();
+        }
     }
 }
