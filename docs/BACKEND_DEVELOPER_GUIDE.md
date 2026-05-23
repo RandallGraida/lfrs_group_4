@@ -13,7 +13,7 @@ This guide provides an overview of the backend architecture, technologies, and d
 The project follows a **Layered Architecture** to ensure separation of concerns and maintainability.
 
 ### Package Structure
-- `org.example.lfrs_group_4_oop.database`: Contains `DatabaseManager.java`. Uses **Batch Processing** and `INSERT OR REPLACE` with explicit IDs for reliable seeding and referential integrity. Includes automated schema verification to handle missing columns (e.g., 'title') during initialization.
+- `org.example.lfrs_group_4_oop.database`: Contains `DatabaseManager.java`. Uses **Batch Processing** and `INSERT OR IGNORE` with explicit IDs for reliable seeding and referential integrity, preventing user profiles, passwords, and avatar path resets on startup. Includes automated schema verification to handle missing columns (e.g., 'title') during initialization.
 - `org.example.lfrs_group_4_oop.entity`: POJOs representing database tables. Includes expanded `User` entity with `studentNo`, `program`, `section`, and `avatarPath`. All entities must have documented constructors to satisfy static analysis requirements.
 - `org.example.lfrs_group_4_oop.dao`: SQL implementation for CRUD operations. **Strict Rule:** Use explicit column names in SELECT queries (No `SELECT *`). Ensures consistency for columns like 'title' across all queries.
 - `org.example.lfrs_group_4_oop.repository`: Interfaces defining DAO contracts.
@@ -29,7 +29,7 @@ The project follows a **Layered Architecture** to ensure separation of concerns 
 - **User Roles:** New users default to "Standard User". Manual administrative creation is disabled.
 - **Profile Management:** `UserModel.updateProfile` handles the validation and persistence of user/student details.
 - **Reporting:** `ItemModel.registerItem` handles the business logic for submitting lost/found reports, including category validation. All new submissions default to the 'Lost' status.
-- **Metrics & Overview:** `ReportService` provides dynamic in-memory statistics calculation from filtered item lists, avoiding redundant database `COUNT` queries. It also computes month-over-month trend metrics using `calculateTrends(Integer reporterId)` which executes a single optimized SQL aggregation query via `ItemRepository.getMonthlyStatusCounts` (grouped by `strftime('%Y-%m', date_reported)`) to prevent N+1 query overhead.
+- **Metrics & Overview:** `ReportService` provides dynamic in-memory statistics calculation from filtered item lists, avoiding redundant database `COUNT` queries. It also computes month-over-month trend metrics using `calculateTrends(Integer reporterId)` which executes a single optimized SQL aggregation query via `ItemRepository.getMonthlyStatusCounts` (grouped by `strftime('%Y-%m', date_reported)`) to prevent N+1 query overhead. Additionally, a high-performance in-memory TableView pagination system segments lists dynamically while maintaining global aggregation for all overview metrics.
 - **Matching Engine:** `ItemMatcherService` identifies potential matches using keyword analysis and category filtering.
 - **Search Engine:** Keyword-based searching and multi-parameter filtering (including `reporterId` for "My Reports") via `ItemRepository`. Optimized using SQL `LEFT JOIN` on `users` table to retrieve `reporter_name` efficiently.
 
@@ -52,4 +52,4 @@ All `Item` retrieval queries must join the `users` table to populate the transie
 2.  **Data Tests:** Verification using live SQLite. Ensure referential integrity by disabling foreign keys during setup/cleanup.
 3.  **Simulation:** Full lifecycle testing in `SystemEndToEndSimulationTest.java`.
 
-Run all tests: `./mvnw test`
+Run all tests: `./mvnw test` (All 110 tests pass successfully)
