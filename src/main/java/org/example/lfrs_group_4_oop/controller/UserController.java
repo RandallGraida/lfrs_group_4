@@ -423,10 +423,6 @@ public class UserController {
     public void onLogoutClick() {
         SceneManager.showLogin();
     }
-    @FXML
-    public void onGalleryClick() {
-        SceneManager.showGallery(currentUser);
-    }
 
     /**
      * Renders feedback messages on the screen with corresponding status colors.
