@@ -338,4 +338,9 @@ public class ReportController {
     public void onProfileClick() {
         SceneManager.showProfile();
     }
+    @FXML
+    public void onGalleryClick() {
+        SceneManager.showGallery(currentUser); // Passing 'currentUser' ensures the nav bar avatar stays loaded!
+    }
+
 }
