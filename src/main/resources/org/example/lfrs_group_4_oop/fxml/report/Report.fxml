@@ -20,6 +20,8 @@
             <Button fx:id="navDashboard" onAction="#onDashboardClick" text="Dashboard" styleClass="nav-link" />
             <Button fx:id="navMyReports" onAction="#onMyReportsClick" text="My Reports" styleClass="nav-link" />
             <Button fx:id="navReport" onAction="#onReportClick" text="Report" styleClass="nav-link, active" />
+            <Button fx:id="navGallery" onAction="#onGalleryClick" text="Gallery" styleClass="nav-link" />
+
 
             <Region HBox.hgrow="ALWAYS" />
 
