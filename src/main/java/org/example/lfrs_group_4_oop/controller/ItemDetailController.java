@@ -195,11 +195,6 @@ public class ItemDetailController {
     }
 
     @FXML
-    public void onGalleryClick() {
-        SceneManager.showGallery(currentUser); // Passing 'currentUser' ensures the nav bar avatar stays loaded!
-    }
-
-    @FXML
     public void onProfileClick() {
         SceneManager.showProfile();
     }
