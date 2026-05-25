@@ -25,6 +25,13 @@ import org.example.lfrs_group_4_oop.service.ReportService;
 import java.io.IOException;
 import java.util.logging.Logger;
 
+/**gabs
+ *
+ */
+import org.example.lfrs_group_4_oop.dto.ItemDisplayDto;
+import org.example.lfrs_group_4_oop.controller.GalleryController;
+import org.example.lfrs_group_4_oop.controller.ItemDetailController;
+
 /**
  * Manages scene switching and dependency injection for the application.
  */
@@ -140,21 +147,31 @@ public class SceneManager {
         }
     }
 
-    public static void showItemDetail(org.example.lfrs_group_4_oop.dto.ItemDisplayDto item) {
+    public static void showItemDetails(ItemDisplayDto itemDto, User user) {
         try {
-            FXMLLoader loader = new FXMLLoader(SceneManager.class.getResource("/org/example/lfrs_group_4_oop/fxml/item/ItemDetail.fxml"));
+            LOGGER.info("SceneManager.showItemDetails() called for item ID: " + itemDto.getId());
+            java.net.URL fxmlUrl = SceneManager.class.getResource("/org/example/lfrs_group_4_oop/fxml/item/ItemDetail.fxml"); // Adjust path if needed!
+            if (fxmlUrl == null) {
+                throw new IOException("Cannot find FXML resource for Item Detail View");
+            }
+
+            FXMLLoader loader = new FXMLLoader(fxmlUrl);
             Parent root = loader.load();
-            
-            org.example.lfrs_group_4_oop.controller.ItemDetailController controller = loader.getController();
-            controller.setDependencies(itemRepository, currentUser);
-            controller.setItem(item);
-            
+
+            ItemDetailController controller = loader.getController();
+            if (controller == null) {
+                throw new IllegalStateException("ItemDetailController is null after loading FXML");
+            }
+
+            // Set up dependencies and inject the targeted item data cleanly
+            controller.setDependencies(itemRepository, user);
+            controller.setItem(itemDto);
+
             switchScene(root, "LFRS - Item Details");
         } catch (Exception e) {
-            handleError("Item Detail Load Error", e);
+            handleError("Item Detail View Load Error", e);
         }
     }
-
     public static void showReport() {
         try {
             LOGGER.info("SceneManager.showReport() called.");
@@ -201,6 +218,36 @@ public class SceneManager {
         }
     }
 
+    public static void showGallery(User user) {
+        try {
+            LOGGER.info("SceneManager.showGallery() called.");
+            if (primaryStage == null) {
+                throw new IllegalStateException("primaryStage is null");
+            }
+
+            java.net.URL fxmlUrl = SceneManager.class.getResource("/org/example/lfrs_group_4_oop/fxml/gallery/Gallery.fxml");
+            if (fxmlUrl == null) {
+                throw new IOException("Cannot find FXML resource: /org/example/lfrs_group_4_oop/fxml/gallery/Gallery.fxml");
+            }
+
+            FXMLLoader loader = new FXMLLoader(fxmlUrl);
+            Parent root = loader.load();
+
+            GalleryController controller = loader.getController();
+            if (controller == null) {
+                throw new IllegalStateException("GalleryController is null after loading FXML");
+            }
+
+            // Pass repositories and model dependencies down natively
+            ItemModel itemModel = new ItemModel(itemRepository, categoryRepository);
+            controller.setDependencies(itemModel, itemRepository, user);
+
+            switchScene(root, "LFRS - Photo Gallery");
+            LOGGER.info("Gallery scene shown successfully.");
+        } catch (Exception e) {
+            handleError("Gallery Page Load Error", e);
+        }
+    }
     private static void handleError(String title, Exception e) {
         LOGGER.log(java.util.logging.Level.SEVERE, e, () -> title + ": " + e.getMessage());
 
