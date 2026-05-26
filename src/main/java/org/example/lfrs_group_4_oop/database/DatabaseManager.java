@@ -35,14 +35,67 @@ public class DatabaseManager {
     }
 
     /**
-     * Establishes a connection to the SQLite database.
-     * Enforces foreign key constraints for data integrity.
+     * Converts a database connection URI from standard Render/Supabase format
+     * (postgres://user:pass@host:port/db) to a JDBC-compatible URL.
+     */
+    private static String convertPostgresUriToJdbc(String uriStr) {
+        if (uriStr.startsWith("postgres://") || uriStr.startsWith("postgresql://")) {
+            try {
+                java.net.URI uri = new java.net.URI(uriStr);
+                String userInfo = uri.getUserInfo();
+                String host = uri.getHost();
+                int port = uri.getPort();
+                if (port == -1) port = 5432;
+                String path = uri.getPath();
+
+                StringBuilder jdbc = new StringBuilder("jdbc:postgresql://");
+                jdbc.append(host).append(":").append(port).append(path);
+
+                boolean hasParams = false;
+                if (userInfo != null && userInfo.contains(":")) {
+                    String[] parts = userInfo.split(":", 2);
+                    jdbc.append("?user=").append(parts[0]).append("&password=").append(parts[1]);
+                    hasParams = true;
+                }
+
+                if (hasParams) {
+                    jdbc.append("&sslmode=require");
+                } else {
+                    jdbc.append("?sslmode=require");
+                }
+                return jdbc.toString();
+            } catch (Exception e) {
+                LOGGER.log(Level.WARNING, "Failed to parse DATABASE_URL URI, using basic string replacement", e);
+                String replaced = uriStr.replace("postgres://", "jdbc:postgresql://").replace("postgresql://", "jdbc:postgresql://");
+                if (!replaced.contains("sslmode=")) {
+                    replaced += replaced.contains("?") ? "&sslmode=require" : "?sslmode=require";
+                }
+                return replaced;
+            }
+        }
+        return uriStr;
+    }
+
+    /**
+     * Establishes a connection to the database.
+     * Supports both SQLite (local) and PostgreSQL/Supabase (cloud).
      * @return A Connection object.
      * @throws SQLException if a database access error occurs.
      */
     public static Connection getConnection() throws SQLException {
+        String envUrl = System.getenv("DATABASE_URL");
+        if (envUrl != null && !envUrl.trim().isEmpty()) {
+            try {
+                Class.forName("org.postgresql.Driver");
+            } catch (ClassNotFoundException e) {
+                LOGGER.log(Level.WARNING, "PostgreSQL driver class not found", e);
+            }
+            String jdbcUrl = convertPostgresUriToJdbc(envUrl);
+            return DriverManager.getConnection(jdbcUrl);
+        }
+
         Connection conn = DriverManager.getConnection(DATABASE_URL);
-        // Enable Foreign Key enforcement for this connection
+        // Enable Foreign Key enforcement for this SQLite connection
         try (Statement stmt = conn.createStatement()) {
             stmt.execute("PRAGMA foreign_keys = ON;");
         }
@@ -50,9 +103,15 @@ public class DatabaseManager {
     }
 
     /**
-     * Initializes the database by creating necessary tables if they do not exist.
+     * Initializes the database by creating necessary tables if they do not exist (SQLite only).
      */
     public static void initializeDatabase() {
+        String envUrl = System.getenv("DATABASE_URL");
+        if (envUrl != null && !envUrl.trim().isEmpty()) {
+            LOGGER.info("Cloud Database mode (PostgreSQL/Supabase) detected. Skipping local SQLite table creation and seeding.");
+            return;
+        }
+
         try (Connection conn = getConnection();
              Statement stmt = conn.createStatement()) {
 
@@ -71,10 +130,10 @@ public class DatabaseManager {
             ensureItemsTitleColumnExists(conn);
             ensureUsersAvatarColumnExists(conn);
 
-            LOGGER.info("Database initialized and seeded successfully.");
+            LOGGER.info("Local SQLite database initialized and seeded successfully.");
 
         } catch (SQLException e) {
-            LOGGER.log(Level.SEVERE, "Error initializing database", e);
+            LOGGER.log(Level.SEVERE, "Error initializing SQLite database", e);
         }
     }
 

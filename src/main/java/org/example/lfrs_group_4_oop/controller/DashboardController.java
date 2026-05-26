@@ -263,7 +263,7 @@ public class DashboardController {
                 row.setOnMouseClicked(event -> {
                     if (event.getClickCount() == 2 && (!row.isEmpty())) {
                         ItemDisplayDto rowData = row.getItem();
-                        SceneManager.showItemDetail(rowData);
+                        SceneManager.showItemDetails(rowData, currentUser);
                     }
                 });
                 return row;
