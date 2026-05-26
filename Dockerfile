@@ -18,7 +18,7 @@ RUN ./mvnw dependency:go-offline || true
 COPY src/ src/
 
 # Build the JPro release package
-RUN ./mvnw clean jpro:release
+RUN ./mvnw clean one.jpro:jpro-maven-plugin:release
 
 # ==============================================================================
 # STAGE 2: Create the lightweight runtime container
