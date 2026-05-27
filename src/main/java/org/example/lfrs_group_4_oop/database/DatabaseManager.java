@@ -166,10 +166,32 @@ public class DatabaseManager {
             // Generate 5 years of historical data
             seedHistoricalItems(conn);
 
+            // Sync PostgreSQL serial sequences to prevent duplicate key constraint violations on auto-generated primary keys
+            if (conn.getMetaData().getDatabaseProductName().toLowerCase().contains("postgresql")) {
+                syncPostgresSequences(stmt);
+            }
+
             LOGGER.info("Database initialized and seeded successfully.");
 
         } catch (SQLException e) {
             LOGGER.log(Level.SEVERE, "Error initializing database", e);
+        }
+    }
+
+    private static void syncPostgresSequences(Statement stmt) throws SQLException {
+        String[] sequenceSyncs = {
+            "SELECT setval('users_id_seq', COALESCE((SELECT MAX(id) FROM users), 1));",
+            "SELECT setval('categories_id_seq', COALESCE((SELECT MAX(id) FROM categories), 1));",
+            "SELECT setval('items_id_seq', COALESCE((SELECT MAX(id) FROM items), 1));",
+            "SELECT setval('claimants_id_seq', COALESCE((SELECT MAX(id) FROM claimants), 1));",
+            "SELECT setval('claims_id_seq', COALESCE((SELECT MAX(id) FROM claims), 1));"
+        };
+        for (String sql : sequenceSyncs) {
+            try {
+                stmt.execute(sql);
+            } catch (SQLException e) {
+                LOGGER.warning("Could not sync sequence: " + e.getMessage());
+            }
         }
     }
 
