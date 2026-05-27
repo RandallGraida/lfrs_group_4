@@ -263,7 +263,8 @@ public class DashboardController {
                 row.setOnMouseClicked(event -> {
                     if (event.getClickCount() == 2 && (!row.isEmpty())) {
                         ItemDisplayDto rowData = row.getItem();
-                        SceneManager.showItemDetail(rowData);
+                        // CHANGED 'selectedItem' to 'rowData'
+                        SceneManager.showItemDetails(rowData, currentUser);
                     }
                 });
                 return row;
@@ -586,6 +587,12 @@ public class DashboardController {
         SceneManager.showMyReports();
     }
 
+    @FXML
+    public void onGalleryClick() {
+        SceneManager.showGallery(currentUser); // Passing 'currentUser' ensures the nav bar avatar stays loaded!
+    }
+
+
     /**
      * FXML handler that opens the report creation panel.
      */
@@ -601,6 +608,11 @@ public class DashboardController {
             alert.setContentText(e.getMessage());
             alert.showAndWait();
         }
+    }
+
+    @FXML
+    public void onMapClick() {
+        SceneManager.showMap(currentUser);
     }
 
     /**

@@ -20,25 +20,26 @@ public class ItemDisplayDto {
     private final String location;
     private final String displayDate;
     private final String reporterName;
+    private final String zoneName; // Add 'final' here
 
-    private static final DateTimeFormatter DISPLAY_FORMATTER = 
+    private static final DateTimeFormatter DISPLAY_FORMATTER =
             DateTimeFormatter.ofPattern("MMM dd, yyyy", Locale.ENGLISH);
 
-    /**
-     * Constructs a new ItemDisplayDto using a Builder.
-     */
     private ItemDisplayDto(Builder builder) {
         this.id = builder.id;
-        this.title = builder.title;
-        this.description = builder.description;
+        this.title = (builder.title != null && !builder.title.trim().isEmpty()) ? builder.title : "Untitled Item";
+        this.description = (builder.description != null) ? builder.description : "No description provided.";
         this.imagePath = builder.imagePath;
-        this.categoryName = builder.categoryName;
+        this.categoryName = (builder.categoryName != null) ? builder.categoryName : "Uncategorized";
         this.status = builder.status;
-        this.location = builder.location;
-        this.displayDate = (builder.rawDate != null) ? builder.rawDate.format(DISPLAY_FORMATTER) : "N/A";
-        this.reporterName = builder.reporterName;
-    }
 
+        // Fallbacks for locations so old test entries don't throw null errors
+        this.location = (builder.location != null) ? builder.location : "Unknown Location";
+        this.zoneName = (builder.zoneName != null) ? builder.zoneName : "ALL_ZONES";
+
+        this.displayDate = (builder.rawDate != null) ? builder.rawDate.format(DISPLAY_FORMATTER) : "N/A";
+        this.reporterName = (builder.reporterName != null) ? builder.reporterName : "Anonymous";
+    }
     public static class Builder {
         private Integer id;
         private String title;
@@ -47,6 +48,7 @@ public class ItemDisplayDto {
         private String categoryName;
         private String status;
         private String location;
+        private String zoneName; // Add field
         private LocalDateTime rawDate;
         private String reporterName;
 
@@ -59,6 +61,12 @@ public class ItemDisplayDto {
         public Builder location(String location) { this.location = location; return this; }
         public Builder rawDate(LocalDateTime rawDate) { this.rawDate = rawDate; return this; }
         public Builder reporterName(String reporterName) { this.reporterName = reporterName; return this; }
+
+        // CORRECTED BUILDER METHOD
+        public Builder zoneName(String zoneName) {
+            this.zoneName = zoneName;
+            return this; // RETURN THIS!
+        }
 
         public ItemDisplayDto build() {
             return new ItemDisplayDto(this);
@@ -100,6 +108,8 @@ public class ItemDisplayDto {
     public String getReporterName() {
         return reporterName;
     }
+
+    public String getZoneName() { return zoneName; }
 
     @Override
     public String toString() {

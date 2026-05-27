@@ -15,8 +15,6 @@ import org.example.lfrs_group_4_oop.repository.ItemRepository;
  * is being returned to its rightful owner.
  */
 @SuppressWarnings("unused")
-@org.springframework.web.bind.annotation.RestController
-@org.springframework.web.bind.annotation.RequestMapping("/api/claims")
 public class ClaimController {
 
     @FXML
@@ -32,31 +30,6 @@ public class ClaimController {
     private ClaimModel claimModel;
     private ClaimantRepository claimantRepository;
     private ItemRepository itemRepository;
-
-    // No-arg constructor for JavaFX
-    public ClaimController() {
-    }
-
-    // Autowired constructor for Spring Boot dependency injection
-    @org.springframework.beans.factory.annotation.Autowired
-    public ClaimController(ClaimModel claimModel, ItemRepository itemRepository) {
-        this.claimModel = claimModel;
-        this.itemRepository = itemRepository;
-    }
-
-    @org.springframework.web.bind.annotation.PostMapping
-    public org.springframework.http.ResponseEntity<Void> processClaim(@org.springframework.web.bind.annotation.RequestBody org.example.lfrs_group_4_oop.dto.ClaimSubmissionDto submission) {
-        try {
-            Item item = itemRepository.findById(submission.claim().getItemId());
-            if (item != null) {
-                claimModel.processClaim(item, submission.claimant(), submission.claim());
-                return org.springframework.http.ResponseEntity.status(org.springframework.http.HttpStatus.CREATED).build();
-            }
-            return org.springframework.http.ResponseEntity.notFound().build();
-        } catch (Exception _) {
-            return org.springframework.http.ResponseEntity.badRequest().build();
-        }
-    }
 
     /**
      * @param claimModel The domain model responsible for claim-related business logic.

@@ -20,8 +20,6 @@ import org.example.lfrs_group_4_oop.exception.ValidationException;
  * bindings, split-pane enter transitions, and redirects to the central dashboard
  * upon successful validation via the {@link UserRepository}.
  */
-@org.springframework.web.bind.annotation.RestController
-@org.springframework.web.bind.annotation.RequestMapping("/api/auth")
 public class LoginController {
 
     @FXML
@@ -57,7 +55,6 @@ public class LoginController {
     private Button loginButton;
 
     private UserRepository userRepository;
-    private org.example.lfrs_group_4_oop.model.UserModel userModel;
 
     private boolean isPasswordVisible = false;
 
@@ -68,39 +65,6 @@ public class LoginController {
     public LoginController() {
         // Required default constructor for JavaFX FXML Loader
     }
-
-    /**
-     * Autowired constructor for Spring Boot backend dependency injection.
-     */
-    @org.springframework.beans.factory.annotation.Autowired
-    public LoginController(org.example.lfrs_group_4_oop.model.UserModel userModel) {
-        this.userModel = userModel;
-    }
-
-    @org.springframework.web.bind.annotation.PostMapping("/login")
-    public org.springframework.http.ResponseEntity<User> login(@org.springframework.web.bind.annotation.RequestBody LoginRequest request) {
-        try {
-            User user = userModel.authenticate(request.email());
-            if (user != null && user.getPassword().equals(request.password())) {
-                return org.springframework.http.ResponseEntity.ok(user);
-            }
-            return org.springframework.http.ResponseEntity.status(401).build();
-        } catch (Exception _) {
-            return org.springframework.http.ResponseEntity.status(401).build();
-        }
-    }
-
-    @org.springframework.web.bind.annotation.PostMapping("/signup")
-    public org.springframework.http.ResponseEntity<User> signup(@org.springframework.web.bind.annotation.RequestBody User user) {
-        try {
-            userModel.registerUser(user);
-            return org.springframework.http.ResponseEntity.ok(user);
-        } catch (Exception _) {
-            return org.springframework.http.ResponseEntity.badRequest().build();
-        }
-    }
-
-    public record LoginRequest(String email, String password) {}
 
     /**
      * Injects the required user data repository dependency.

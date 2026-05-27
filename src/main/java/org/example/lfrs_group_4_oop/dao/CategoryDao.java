@@ -7,8 +7,6 @@ import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.springframework.stereotype.Repository;
-
 /**
  * Concrete JDBC SQLite implementation of the {@link CategoryRepository} interface.
  * This class handles transactional database persistence for item categories,
@@ -16,7 +14,6 @@ import org.springframework.stereotype.Repository;
  * structured JDBC try-with-resources blocks to guarantee connection/statement closing,
  * and wrapping underlying {@link SQLException} errors into system {@link DatabaseException}s.
  */
-@Repository
 public class CategoryDao extends BaseDao implements CategoryRepository {
 
     /**
@@ -35,9 +32,6 @@ public class CategoryDao extends BaseDao implements CategoryRepository {
      */
     @Override
     public void save(Category category) {
-        if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
-            return;
-        }
         String sql = "INSERT INTO categories (category_name) VALUES (?)";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
@@ -63,9 +57,6 @@ public class CategoryDao extends BaseDao implements CategoryRepository {
      */
     @Override
     public void update(Category category) {
-        if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
-            return;
-        }
         String sql = "UPDATE categories SET category_name = ? WHERE id = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -87,9 +78,6 @@ public class CategoryDao extends BaseDao implements CategoryRepository {
      */
     @Override
     public void delete(Integer id) {
-        if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
-            return;
-        }
         String sql = "DELETE FROM categories WHERE id = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -109,12 +97,6 @@ public class CategoryDao extends BaseDao implements CategoryRepository {
      */
     @Override
     public Category findById(Integer id) {
-        if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
-            return findAll().stream()
-                    .filter(c -> c.getId().equals(id))
-                    .findFirst()
-                    .orElse(null);
-        }
         String sql = "SELECT id, category_name FROM categories WHERE id = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -139,9 +121,6 @@ public class CategoryDao extends BaseDao implements CategoryRepository {
      */
     @Override
     public List<Category> findAll() {
-        if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
-            return org.example.lfrs_group_4_oop.util.HttpClientUtils.getList("/api/categories", Category.class);
-        }
         List<Category> categories = new ArrayList<>();
         String sql = "SELECT id, category_name FROM categories";
         try (Connection conn = getConnection();
@@ -166,12 +145,6 @@ public class CategoryDao extends BaseDao implements CategoryRepository {
      */
     @Override
     public Category findByCategoryName(String categoryName) {
-        if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
-            return findAll().stream()
-                    .filter(c -> c.getCategoryName().equalsIgnoreCase(categoryName))
-                    .findFirst()
-                    .orElse(null);
-        }
         String sql = "SELECT id, category_name FROM categories WHERE category_name = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {

@@ -24,7 +24,9 @@
         <Button onAction="#onDashboardClick" text="Dashboard" styleClass="nav-link" />
         <Button onAction="#onMyReportsClick" text="My Reports" styleClass="nav-link" />
         <Button onAction="#onReportClick" text="Report" styleClass="nav-link" />
-        
+        <Button onAction="#onGalleryClick" text="Gallery" styleClass="nav-link" />
+        <Button onAction="#onMapClick" style="-fx-background-color: transparent; -fx-text-fill: #E2E8F0; -fx-font-size: 14px; -fx-cursor: hand;" text="Campus Map" />
+
         <Region HBox.hgrow="ALWAYS" />
 
         <HBox alignment="CENTER_RIGHT" spacing="15.0" style="-fx-padding: 0 15;">
