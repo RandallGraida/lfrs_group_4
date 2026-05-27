@@ -10,6 +10,8 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.stereotype.Repository;
+
 /**
  * Data Access Object (DAO) implementation for the {@link ItemRepository}.
  * This class provides SQLite-specific database operations for {@link Item} entities.
@@ -19,6 +21,7 @@ import java.util.List;
  * Thread Safety: The methods use local {@link Connection} objects retrieved via the 
  * {@link BaseDao#getConnection()} method, making individual method invocations thread-safe.
  */
+@Repository
 public class ItemDao extends BaseDao implements ItemRepository {
 
     private static final DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
@@ -37,6 +40,13 @@ public class ItemDao extends BaseDao implements ItemRepository {
      */
     @Override
     public void save(Item item) {
+        if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
+            Item saved = org.example.lfrs_group_4_oop.util.HttpClientUtils.post("/api/items", item, Item.class);
+            if (saved != null) {
+                item.setId(saved.getId());
+            }
+            return;
+        }
         String sql = "INSERT INTO items (title, description, image_path, date_reported, status, location, category_id, reporter_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
@@ -72,6 +82,10 @@ public class ItemDao extends BaseDao implements ItemRepository {
      */
     @Override
     public void update(Item item) {
+        if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
+            org.example.lfrs_group_4_oop.util.HttpClientUtils.put("/api/items", item, Item.class);
+            return;
+        }
         String sql = "UPDATE items SET title = ?, description = ?, image_path = ?, date_reported = ?, status = ?, location = ?, category_id = ?, reporter_id = ? WHERE id = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -101,6 +115,9 @@ public class ItemDao extends BaseDao implements ItemRepository {
      */
     @Override
     public void delete(Integer id) {
+        if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
+            return;
+        }
         String sql = "DELETE FROM items WHERE id = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -120,6 +137,9 @@ public class ItemDao extends BaseDao implements ItemRepository {
      */
     @Override
     public Item findById(Integer id) {
+        if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
+            return org.example.lfrs_group_4_oop.util.HttpClientUtils.get("/api/items/" + id, Item.class);
+        }
         String sql = BASE_SELECT + " WHERE items.id = ?";
         List<Item> results = executeQuery(sql, id);
         return results.isEmpty() ? null : results.getFirst();
@@ -133,6 +153,9 @@ public class ItemDao extends BaseDao implements ItemRepository {
      */
     @Override
     public List<Item> findAll() {
+        if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
+            return org.example.lfrs_group_4_oop.util.HttpClientUtils.getList("/api/items", Item.class);
+        }
         return executeQuery(BASE_SELECT);
     }
 
@@ -147,6 +170,10 @@ public class ItemDao extends BaseDao implements ItemRepository {
      */
     @Override
     public List<Item> searchByDescription(String keyword) {
+        if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
+            String encoded = java.net.URLEncoder.encode(keyword, java.nio.charset.StandardCharsets.UTF_8);
+            return org.example.lfrs_group_4_oop.util.HttpClientUtils.getList("/api/items?keyword=" + encoded, Item.class);
+        }
         String sql = BASE_SELECT + " WHERE items.description LIKE ?";
         return executeQuery(sql, "%" + keyword + "%");
     }
@@ -160,6 +187,9 @@ public class ItemDao extends BaseDao implements ItemRepository {
      */
     @Override
     public List<Item> findByStatus(String status) {
+        if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
+            return org.example.lfrs_group_4_oop.util.HttpClientUtils.getList("/api/items?status=" + status, Item.class);
+        }
         String sql = BASE_SELECT + " WHERE items.status = ?";
         return executeQuery(sql, status);
     }
@@ -181,6 +211,28 @@ public class ItemDao extends BaseDao implements ItemRepository {
      */
     @Override
     public List<Item> searchWithFilters(String keyword, String status, Integer categoryId, Integer year, Integer month, Integer reporterId) {
+        if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
+            StringBuilder query = new StringBuilder("/api/items?");
+            if (keyword != null && !keyword.isBlank()) {
+                query.append("keyword=").append(java.net.URLEncoder.encode(keyword, java.nio.charset.StandardCharsets.UTF_8)).append("&");
+            }
+            if (status != null && !status.isBlank() && !"All".equalsIgnoreCase(status)) {
+                query.append("status=").append(status).append("&");
+            }
+            if (categoryId != null) {
+                query.append("categoryId=").append(categoryId).append("&");
+            }
+            if (year != null) {
+                query.append("year=").append(year).append("&");
+            }
+            if (month != null) {
+                query.append("month=").append(month).append("&");
+            }
+            if (reporterId != null) {
+                query.append("reporterId=").append(reporterId).append("&");
+            }
+            return org.example.lfrs_group_4_oop.util.HttpClientUtils.getList(query.toString(), Item.class);
+        }
         StringBuilder sql = new StringBuilder(BASE_SELECT).append(" WHERE 1=1");
         List<Object> params = new ArrayList<>();
 
@@ -197,12 +249,21 @@ public class ItemDao extends BaseDao implements ItemRepository {
             sql.append(" AND items.category_id = ?");
             params.add(categoryId);
         }
+        boolean isPg = isPostgres();
         if (year != null) {
-            sql.append(" AND strftime('%Y', items.date_reported) = ?");
+            if (isPg) {
+                sql.append(" AND to_char(items.date_reported, 'YYYY') = ?");
+            } else {
+                sql.append(" AND strftime('%Y', items.date_reported) = ?");
+            }
             params.add(String.valueOf(year));
         }
         if (month != null) {
-            sql.append(" AND strftime('%m', items.date_reported) = ?");
+            if (isPg) {
+                sql.append(" AND to_char(items.date_reported, 'MM') = ?");
+            } else {
+                sql.append(" AND strftime('%m', items.date_reported) = ?");
+            }
             params.add(String.format("%02d", month));
         }
         if (reporterId != null) {
@@ -247,6 +308,9 @@ public class ItemDao extends BaseDao implements ItemRepository {
      */
     @Override
     public void updateStatus(Integer id, String status) {
+        if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
+            return;
+        }
         String sql = "UPDATE items SET status = ? WHERE id = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -306,9 +370,25 @@ public class ItemDao extends BaseDao implements ItemRepository {
     @Override
     public List<MonthlyStatusCount> getMonthlyStatusCounts(
             String currentMonthKey, String previousMonthKey, Integer reporterId) {
+        if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
+            List<Item> items = searchWithFilters(null, null, null, null, null, reporterId);
+            List<MonthlyStatusCount> counts = new ArrayList<>();
+
+            counts.add(new MonthlyStatusCount(currentMonthKey, "Lost", countForMonthAndStatus(items, currentMonthKey, "Lost")));
+            counts.add(new MonthlyStatusCount(currentMonthKey, "Found", countForMonthAndStatus(items, currentMonthKey, "Found")));
+            counts.add(new MonthlyStatusCount(currentMonthKey, "Claimed", countForMonthAndStatus(items, currentMonthKey, "Claimed")));
+
+            counts.add(new MonthlyStatusCount(previousMonthKey, "Lost", countForMonthAndStatus(items, previousMonthKey, "Lost")));
+            counts.add(new MonthlyStatusCount(previousMonthKey, "Found", countForMonthAndStatus(items, previousMonthKey, "Found")));
+            counts.add(new MonthlyStatusCount(previousMonthKey, "Claimed", countForMonthAndStatus(items, previousMonthKey, "Claimed")));
+
+            return counts;
+        }
+        boolean isPg = isPostgres();
+        String dateFunc = isPg ? "to_char(date_reported, 'YYYY-MM')" : "strftime('%Y-%m', date_reported)";
         StringBuilder sql = new StringBuilder(
-                "SELECT strftime('%Y-%m', date_reported) AS month_key, status, COUNT(*) AS count " +
-                "FROM items WHERE strftime('%Y-%m', date_reported) IN (?, ?)");
+                "SELECT " + dateFunc + " AS month_key, status, COUNT(*) AS count " +
+                "FROM items WHERE " + dateFunc + " IN (?, ?)");
         List<Object> params = new ArrayList<>();
         params.add(currentMonthKey);
         params.add(previousMonthKey);
@@ -328,9 +408,9 @@ public class ItemDao extends BaseDao implements ItemRepository {
             try (ResultSet rs = pstmt.executeQuery()) {
                 while (rs.next()) {
                     results.add(new MonthlyStatusCount(
-                            rs.getString("month_key"),
-                            rs.getString("status"),
-                            rs.getLong("count")));
+                             rs.getString("month_key"),
+                             rs.getString("status"),
+                             rs.getLong("count")));
                 }
             }
         } catch (SQLException e) {
@@ -338,5 +418,25 @@ public class ItemDao extends BaseDao implements ItemRepository {
                     "Error fetching monthly status counts: " + e.getMessage(), e);
         }
         return results;
+    }
+
+    private long countForMonthAndStatus(List<Item> items, String monthKey, String status) {
+        return items.stream()
+                .filter(i -> status.equalsIgnoreCase(i.getStatus()))
+                .filter(i -> i.getDateReported() != null && matchMonthKey(i.getDateReported(), monthKey))
+                .count();
+    }
+
+    private boolean matchMonthKey(LocalDateTime date, String monthKey) {
+        String formatted = date.format(DateTimeFormatter.ofPattern("yyyy-MM"));
+        return formatted.equals(monthKey);
+    }
+
+    private boolean isPostgres() {
+        try (Connection conn = getConnection()) {
+            return conn.getMetaData().getDatabaseProductName().equalsIgnoreCase("PostgreSQL");
+        } catch (SQLException e) {
+            return false;
+        }
     }
 }

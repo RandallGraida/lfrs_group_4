@@ -7,13 +7,24 @@ import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.stereotype.Repository;
+
 /**
  * Concrete JDBC SQLite implementation of the {@link ClaimantRepository} interface.
  * This class coordinates database transactions for claimants (individuals receiving claimed items),
  * using explicit SQL column projections, try-with-resources parameter mappings,
  * and wrapping low-level sql exceptions into {@link DatabaseException} wrappers.
  */
+@Repository
 public class ClaimantDao extends BaseDao implements ClaimantRepository {
+
+    private static final ThreadLocal<Claimant> currentClaimant = new ThreadLocal<>();
+
+    public static Claimant getAndClearThreadLocalClaimant() {
+        Claimant claimant = currentClaimant.get();
+        currentClaimant.remove();
+        return claimant;
+    }
 
     /**
      * Default constructor required for instantiation.
@@ -33,6 +44,10 @@ public class ClaimantDao extends BaseDao implements ClaimantRepository {
      */
     @Override
     public void save(Claimant claimant) {
+        if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
+            currentClaimant.set(claimant);
+            return;
+        }
         String sql = "INSERT INTO claimants (name, id_number) VALUES (?, ?)";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
@@ -59,6 +74,9 @@ public class ClaimantDao extends BaseDao implements ClaimantRepository {
      */
     @Override
     public void update(Claimant claimant) {
+        if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
+            return;
+        }
         String sql = "UPDATE claimants SET name = ?, id_number = ? WHERE id = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -81,6 +99,9 @@ public class ClaimantDao extends BaseDao implements ClaimantRepository {
      */
     @Override
     public void delete(Integer id) {
+        if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
+            return;
+        }
         String sql = "DELETE FROM claimants WHERE id = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -100,6 +121,9 @@ public class ClaimantDao extends BaseDao implements ClaimantRepository {
      */
     @Override
     public Claimant findById(Integer id) {
+        if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
+            return null;
+        }
         String sql = "SELECT id, name, id_number FROM claimants WHERE id = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -124,6 +148,9 @@ public class ClaimantDao extends BaseDao implements ClaimantRepository {
      */
     @Override
     public List<Claimant> findAll() {
+        if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
+            return List.of();
+        }
         List<Claimant> claimants = new ArrayList<>();
         String sql = "SELECT id, name, id_number FROM claimants";
         try (Connection conn = getConnection();
@@ -148,6 +175,9 @@ public class ClaimantDao extends BaseDao implements ClaimantRepository {
      */
     @Override
     public Claimant findByIdNumber(String idNumber) {
+        if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
+            return null;
+        }
         String sql = "SELECT id, name, id_number FROM claimants WHERE id_number = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
