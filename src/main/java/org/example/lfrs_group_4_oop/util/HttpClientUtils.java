@@ -25,11 +25,16 @@ public final class HttpClientUtils {
     private static final ObjectMapper mapper = new ObjectMapper()
             .registerModule(new JavaTimeModule());
 
+    private static Boolean isOfflineCached = null;
+
     private HttpClientUtils() {
         // Utility class
     }
 
     public static boolean isServerOffline() {
+        if (isOfflineCached != null) {
+            return isOfflineCached;
+        }
         try {
             java.net.URL url = new java.net.URL(BASE_URL + "/api/categories");
             java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
@@ -38,8 +43,10 @@ public final class HttpClientUtils {
             conn.setReadTimeout(4000);
             conn.connect();
             conn.getResponseCode();
+            isOfflineCached = false;
             return false;
         } catch (Exception e) {
+            isOfflineCached = true;
             return true;
         }
     }

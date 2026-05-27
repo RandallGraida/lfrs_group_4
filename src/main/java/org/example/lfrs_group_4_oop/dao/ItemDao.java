@@ -339,9 +339,9 @@ public class ItemDao extends BaseDao implements ItemRepository {
         item.setDescription(rs.getString("description"));
         item.setImagePath(rs.getString("image_path"));
         
-        String dateStr = rs.getString("date_reported");
-        if (dateStr != null) {
-            item.setDateReported(LocalDateTime.parse(dateStr, formatter));
+        java.sql.Timestamp ts = rs.getTimestamp("date_reported");
+        if (ts != null) {
+            item.setDateReported(ts.toLocalDateTime());
         }
         
         item.setStatus(rs.getString("status"));
