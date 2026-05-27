@@ -38,9 +38,10 @@ public class SceneManager {
 
     private static Stage primaryStage;
     private static User currentUser;
-    private static final UserRepository userRepository = new UserDao();
-    private static final ItemRepository itemRepository = new ItemDao();
-    private static final CategoryRepository categoryRepository = new CategoryDao();
+
+    private static final UserRepository userRepository = new org.example.lfrs_group_4_oop.dao.UserDao();
+    private static final ItemRepository itemRepository = new org.example.lfrs_group_4_oop.dao.ItemDao();
+    private static final CategoryRepository categoryRepository = new org.example.lfrs_group_4_oop.dao.CategoryDao();
     private static final UserModel userModel = new UserModel(userRepository);
     private static final ReportService reportService = new ReportService(itemRepository);
     private static final ItemDataAggregator itemDataAggregator = new ItemDataAggregator(categoryRepository);
