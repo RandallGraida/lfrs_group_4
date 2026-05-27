@@ -52,7 +52,7 @@ public final class HttpClientUtils {
     }
 
     public static boolean isHttpMode() {
-        return "true".equalsIgnoreCase(System.getProperty("LFRS_CLIENT_MODE")) && !isServerOffline();
+        return "true".equalsIgnoreCase(System.getProperty("LFRS_CLIENT_MODE"));
     }
 
     /**
