@@ -5,9 +5,12 @@ import org.example.lfrs_group_4_oop.exception.ValidationException;
 import org.example.lfrs_group_4_oop.repository.UserRepository;
 import org.example.lfrs_group_4_oop.validator.UserValidator;
 
+import org.springframework.stereotype.Component;
+
 /**
  * This model handles user registration, role validation, and ensures data integrity
  */
+@Component
 public class UserModel {
 
     public static final String ROLE_ADMIN = "Administrator";

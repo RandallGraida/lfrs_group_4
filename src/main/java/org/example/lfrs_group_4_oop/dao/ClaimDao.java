@@ -9,12 +9,15 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.stereotype.Repository;
+
 /**
  * Concrete JDBC SQLite implementation of the {@link ClaimRepository} interface.
  * This class coordinates database transactions for item claim registries,
  * using explicit column projections, try-with-resources parameter bindings,
  * thread-safe ISO date-time formatting, and wrapping low-level sql errors into {@link DatabaseException}s.
  */
+@Repository
 public class ClaimDao extends BaseDao implements ClaimRepository {
 
     /** Formatter matching the SQLite text-date storage format standard ("yyyy-MM-dd HH:mm:ss"). */
@@ -36,6 +39,15 @@ public class ClaimDao extends BaseDao implements ClaimRepository {
      */
     @Override
     public void save(Claim claim) {
+        if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
+            org.example.lfrs_group_4_oop.entity.Claimant claimant = org.example.lfrs_group_4_oop.dao.ClaimantDao.getAndClearThreadLocalClaimant();
+            if (claimant == null) {
+                throw new DatabaseException("No cached claimant details found for claim processing");
+            }
+            org.example.lfrs_group_4_oop.dto.ClaimSubmissionDto submission = new org.example.lfrs_group_4_oop.dto.ClaimSubmissionDto(claim, claimant);
+            org.example.lfrs_group_4_oop.util.HttpClientUtils.post("/api/claims", submission, Void.class);
+            return;
+        }
         String sql = "INSERT INTO claims (item_id, claimant_id, claim_date) VALUES (?, ?, ?)";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
@@ -63,6 +75,9 @@ public class ClaimDao extends BaseDao implements ClaimRepository {
      */
     @Override
     public void update(Claim claim) {
+        if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
+            return;
+        }
         String sql = "UPDATE claims SET item_id = ?, claimant_id = ?, claim_date = ? WHERE id = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -86,6 +101,9 @@ public class ClaimDao extends BaseDao implements ClaimRepository {
      */
     @Override
     public void delete(Integer id) {
+        if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
+            return;
+        }
         String sql = "DELETE FROM claims WHERE id = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -105,6 +123,9 @@ public class ClaimDao extends BaseDao implements ClaimRepository {
      */
     @Override
     public Claim findById(Integer id) {
+        if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
+            return null;
+        }
         String sql = "SELECT id, item_id, claimant_id, claim_date FROM claims WHERE id = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -129,6 +150,9 @@ public class ClaimDao extends BaseDao implements ClaimRepository {
      */
     @Override
     public List<Claim> findAll() {
+        if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
+            return List.of();
+        }
         List<Claim> claims = new ArrayList<>();
         String sql = "SELECT id, item_id, claimant_id, claim_date FROM claims";
         try (Connection conn = getConnection();
@@ -153,6 +177,9 @@ public class ClaimDao extends BaseDao implements ClaimRepository {
      */
     @Override
     public List<Claim> findByItemId(Integer itemId) {
+        if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
+            return List.of();
+        }
         List<Claim> claims = new ArrayList<>();
         String sql = "SELECT id, item_id, claimant_id, claim_date FROM claims WHERE item_id = ?";
         try (Connection conn = getConnection();

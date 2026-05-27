@@ -8,9 +8,12 @@ import org.example.lfrs_group_4_oop.repository.ItemRepository;
 import org.example.lfrs_group_4_oop.validator.ItemValidator;
 import java.time.LocalDateTime;
 
+import org.springframework.stereotype.Component;
+
 /**
  * Service-layer model for managing the lifecycle and business rules of Items.
  */
+@Component
 public class ItemModel {
 
     public static final String STATUS_FOUND = "Found";

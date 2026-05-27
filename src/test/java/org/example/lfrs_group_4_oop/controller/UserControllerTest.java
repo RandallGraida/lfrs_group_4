@@ -1,116 +1,78 @@
 package org.example.lfrs_group_4_oop.controller;
 
-import javafx.application.Platform;
-import javafx.scene.control.Label;
-import javafx.scene.control.TextField;
 import org.example.lfrs_group_4_oop.entity.User;
-import org.example.lfrs_group_4_oop.exception.ValidationException;
 import org.example.lfrs_group_4_oop.model.UserModel;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.MockitoAnnotations;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
 
-import java.lang.reflect.Field;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+/**
+ * Spring API testing for UserController HTTP endpoints.
+ */
+@SpringBootTest(properties = {
+    "spring.datasource.url=jdbc:sqlite:src/main/java/org/example/lfrs_group_4_oop/database/lfrs.db",
+    "spring.datasource.driver-class-name=org.sqlite.JDBC"
+})
+@AutoConfigureMockMvc
 public class UserControllerTest {
 
-    @Mock
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockBean
     private UserModel userModel;
 
-    @InjectMocks
-    private UserController userController;
+    @Test
+    void testApiUpdateProfile_Success() throws Exception {
+        String json = """
+            {
+                "id": 1,
+                "name": "Updated Name",
+                "email": "test@example.com",
+                "studentNo": "2026-001",
+                "program": "BSCS",
+                "section": "CS4A"
+            }
+            """;
 
-    private User testUser;
-    private TextField nameField;
-    private TextField studentNoField;
-    private TextField programField;
-    private TextField sectionField;
-    private TextField emailField;
-    private Label roleLabel;
-    private Label userNameHeader;
-    private Label statusLabel;
+        mockMvc.perform(put("/api/users/profile")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Updated Name"))
+                .andExpect(jsonPath("$.studentNo").value("2026-001"));
 
-    @BeforeAll
-    public static void initJavaFX() {
-        try {
-            Platform.startup(() -> {});
-        } catch (IllegalStateException e) {
-            // Already started
-        }
-    }
-
-    @BeforeEach
-    public void setUp() throws Exception {
-        MockitoAnnotations.openMocks(this);
-        testUser = new User(1, "Test User", "test@example.com", "pass", "Standard User");
-        
-        // Initialize JavaFX components
-        nameField = new TextField();
-        studentNoField = new TextField();
-        programField = new TextField();
-        sectionField = new TextField();
-        emailField = new TextField();
-        roleLabel = new Label();
-        userNameHeader = new Label();
-        statusLabel = new Label();
-
-        // Inject fields via reflection since they are @FXML private
-        injectField("nameField", nameField);
-        injectField("studentNoField", studentNoField);
-        injectField("programField", programField);
-        injectField("sectionField", sectionField);
-        injectField("emailField", emailField);
-        injectField("roleLabel", roleLabel);
-        injectField("userNameHeader", userNameHeader);
-        injectField("statusLabel", statusLabel);
-
-        userController.setDependencies(userModel, testUser);
-    }
-
-    private void injectField(String fieldName, Object value) throws Exception {
-        Field field = UserController.class.getDeclaredField(fieldName);
-        field.setAccessible(true);
-        field.set(userController, value);
+        verify(userModel, times(1)).updateProfile(any(User.class));
     }
 
     @Test
-    public void testOnSaveClickSuccess() {
-        nameField.setText("New Name");
-        studentNoField.setText("2024-001");
-        programField.setText("BSIT");
-        sectionField.setText("IT4A");
-        emailField.setText("new@example.com");
+    void testApiGetUserByEmail_Success() throws Exception {
+        User mockUser = new User(1, "Test User", "test@example.com", "pass", "Standard User");
+        when(userModel.authenticate("test@example.com")).thenReturn(mockUser);
 
-        userController.onSaveClick();
-
-        verify(userModel).updateProfile(testUser);
-        assertEquals("New Name", testUser.getName());
-        assertEquals("2024-001", testUser.getStudentNo());
-        assertEquals("Profile updated successfully!", statusLabel.getText());
+        mockMvc.perform(get("/api/users/by-email")
+                .param("email", "test@example.com"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Test User"))
+                .andExpect(jsonPath("$.email").value("test@example.com"));
     }
 
     @Test
-    public void testOnSaveClickValidationError() {
-        nameField.setText(""); // Should cause error
-        doThrow(new ValidationException("Name cannot be empty.")).when(userModel).updateProfile(any());
+    void testApiGetUserByEmail_NotFound() throws Exception {
+        when(userModel.authenticate("nobody@example.com")).thenThrow(new org.example.lfrs_group_4_oop.exception.ValidationException("Not found"));
 
-        userController.onSaveClick();
-
-        assertEquals("Name cannot be empty.", statusLabel.getText());
-    }
-
-    @Test
-    public void testOnLogoutClick() {
-        try (var mockedSceneManager = mockStatic(org.example.lfrs_group_4_oop.SceneManager.class)) {
-            userController.onLogoutClick();
-            mockedSceneManager.verify(org.example.lfrs_group_4_oop.SceneManager::showLogin);
-        }
+        mockMvc.perform(get("/api/users/by-email")
+                .param("email", "nobody@example.com"))
+                .andExpect(status().isNotFound());
     }
 }

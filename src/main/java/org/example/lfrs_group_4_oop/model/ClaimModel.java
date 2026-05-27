@@ -10,11 +10,14 @@ import org.example.lfrs_group_4_oop.repository.ClaimantRepository;
 import org.example.lfrs_group_4_oop.repository.ItemRepository;
 import org.example.lfrs_group_4_oop.validator.ClaimValidator;
 
+import org.springframework.stereotype.Component;
+
 /**
  * This model handles the coordination between claimants, items, and claim records.
  * It ensures that claims are processed as business operations, maintaining
  * consistency across multiple database entities.
  */
+@Component
 public class ClaimModel {
 
     private final ClaimRepository claimRepository;

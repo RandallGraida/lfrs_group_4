@@ -7,9 +7,12 @@ import org.example.lfrs_group_4_oop.repository.ItemRepository;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.stereotype.Service;
+
 /**
  * Service for matching lost items with found items based on description and category.
  */
+@Service
 public record ItemMatcherService(ItemRepository itemRepository) {
 
     /**
