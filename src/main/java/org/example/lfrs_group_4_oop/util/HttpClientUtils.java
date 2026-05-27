@@ -34,8 +34,8 @@ public final class HttpClientUtils {
             java.net.URL url = new java.net.URL(BASE_URL + "/api/categories");
             java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
             conn.setRequestMethod("GET");
-            conn.setConnectTimeout(500); // 500ms
-            conn.setReadTimeout(500);
+            conn.setConnectTimeout(4000); // 4000ms for remote cloud database
+            conn.setReadTimeout(4000);
             conn.connect();
             conn.getResponseCode();
             return false;
