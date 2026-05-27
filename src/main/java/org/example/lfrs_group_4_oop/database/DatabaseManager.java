@@ -153,6 +153,26 @@ public class DatabaseManager {
         try (Connection conn = getConnection();
              Statement stmt = conn.createStatement()) {
 
+            // Smart Self-Healing: If a previous seeding attempt crashed midway (leaving less than standard seeds)
+            // automatically drop and cleanly rebuild all tables.
+            boolean needsForceRecreate = false;
+            try (ResultSet rs = stmt.executeQuery("SELECT COUNT(*) FROM users")) {
+                if (rs.next() && rs.getInt(1) < 5) {
+                    needsForceRecreate = true;
+                }
+            } catch (Exception e) {
+                // Table doesn't exist yet, which is fine and will trigger standard creation
+            }
+
+            if (needsForceRecreate) {
+                LOGGER.info("Detected partial or incomplete database seed. Force dropping and recreating tables cleanly...");
+                stmt.execute("DROP TABLE IF EXISTS claims CASCADE;");
+                stmt.execute("DROP TABLE IF EXISTS claimants CASCADE;");
+                stmt.execute("DROP TABLE IF EXISTS items CASCADE;");
+                stmt.execute("DROP TABLE IF EXISTS categories CASCADE;");
+                stmt.execute("DROP TABLE IF EXISTS users CASCADE;");
+            }
+
             createTables(stmt);
             stmt.executeBatch();
 
