@@ -25,13 +25,13 @@ import java.util.List;
 
 /**
  * Controller responsible for managing the Report Item view.
- * <p>
  * This class handles user interactions for submitting new lost item reports. 
  * It manages form inputs, image selection via a file chooser, populates categories 
  * dynamically from the database, and processes the final submission by persisting 
  * the newly created {@link Item} entity through the {@link ItemModel}.
- * </p>
  */
+@org.springframework.web.bind.annotation.RestController
+@org.springframework.web.bind.annotation.RequestMapping("/api/reports")
 public class ReportController {
 
     // UI Field Injections
@@ -85,6 +85,28 @@ public class ReportController {
     private CategoryRepository categoryRepository;
     private User currentUser;
     private String selectedImagePath;
+    private org.example.lfrs_group_4_oop.service.ReportService reportService;
+
+    // No-arg constructor for JavaFX
+    public ReportController() {
+    }
+
+    // Autowired constructor for Spring Boot dependency injection
+    @org.springframework.beans.factory.annotation.Autowired
+    public ReportController(org.example.lfrs_group_4_oop.service.ReportService reportService) {
+        this.reportService = reportService;
+    }
+
+    @org.springframework.web.bind.annotation.GetMapping("/trends")
+    public org.springframework.http.ResponseEntity<org.example.lfrs_group_4_oop.dto.TrendMetrics> getTrends(
+            @org.springframework.web.bind.annotation.RequestParam(required = false) Integer reporterId) {
+        try {
+            org.example.lfrs_group_4_oop.dto.TrendMetrics trends = reportService.calculateTrends(reporterId);
+            return org.springframework.http.ResponseEntity.ok(trends);
+        } catch (Exception _) {
+            return org.springframework.http.ResponseEntity.badRequest().build();
+        }
+    }
 
     @FXML
     public void initialize() {
@@ -149,7 +171,7 @@ public class ReportController {
         List<Category> categories = categoryRepository.findAll();
         categoryComboBox.setItems(FXCollections.observableArrayList(categories));
         if (!categories.isEmpty()) {
-            categoryComboBox.setValue(categories.get(0));
+            categoryComboBox.setValue(categories.getFirst());
         }
     }
 

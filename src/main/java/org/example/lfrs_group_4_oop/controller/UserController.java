@@ -24,6 +24,8 @@ import java.io.File;
  * real-time profile picture (avatar) uploads and deletions with visual indicators,
  * password strength evaluation, and secure password updates via the {@link UserModel}.
  */
+@org.springframework.web.bind.annotation.RestController
+@org.springframework.web.bind.annotation.RequestMapping("/api/users")
 public class UserController {
 
     @FXML
@@ -102,6 +104,34 @@ public class UserController {
     }
 
     /**
+     * Autowired constructor for Spring Boot backend dependency injection.
+     */
+    @org.springframework.beans.factory.annotation.Autowired
+    public UserController(UserModel userModel) {
+        this.userModel = userModel;
+    }
+
+    @org.springframework.web.bind.annotation.PutMapping("/profile")
+    public org.springframework.http.ResponseEntity<User> updateProfile(@org.springframework.web.bind.annotation.RequestBody User user) {
+        try {
+            userModel.updateProfile(user);
+            return org.springframework.http.ResponseEntity.ok(user);
+        } catch (Exception _) {
+            return org.springframework.http.ResponseEntity.badRequest().build();
+        }
+    }
+
+    @org.springframework.web.bind.annotation.GetMapping("/by-email")
+    public org.springframework.http.ResponseEntity<User> getUserByEmail(@org.springframework.web.bind.annotation.RequestParam String email) {
+        try {
+            User user = userModel.authenticate(email);
+            return org.springframework.http.ResponseEntity.ok(user);
+        } catch (Exception _) {
+            return org.springframework.http.ResponseEntity.notFound().build();
+        }
+    }
+
+    /**
      * FXML Lifecycle method triggered automatically after FXML nodes are loaded.
      * Configures real-time text property listeners on the new password input field
      * to trigger password complexity validation on each keystroke.
@@ -139,14 +169,14 @@ public class UserController {
      */
     private void populateFields() {
         if (currentUser != null) {
-            if (nameField != null) nameField.setText(currentUser.getName());
-            if (studentNoField != null) studentNoField.setText(currentUser.getStudentNo());
-            if (programField != null) programField.setText(currentUser.getProgram());
-            if (sectionField != null) sectionField.setText(currentUser.getSection());
-            if (emailField != null) emailField.setText(currentUser.getEmail());
+            setFieldText(nameField, currentUser.getName());
+            setFieldText(studentNoField, currentUser.getStudentNo());
+            setFieldText(programField, currentUser.getProgram());
+            setFieldText(sectionField, currentUser.getSection());
+            setFieldText(emailField, currentUser.getEmail());
             
-            if (roleLabel != null) roleLabel.setText(currentUser.getRole());
-            if (userNameHeader != null) userNameHeader.setText(currentUser.getName());
+            setLabelText(roleLabel, currentUser.getRole());
+            setLabelText(userNameHeader, currentUser.getName());
             
             loadAvatar();
         }
@@ -198,11 +228,11 @@ public class UserController {
      * @param isEditing True to enable typing and show edit actions, false to read-only lock.
      */
     private void setEditMode(boolean isEditing) {
-        if (nameField != null) nameField.setEditable(isEditing);
-        if (studentNoField != null) studentNoField.setEditable(isEditing);
-        if (programField != null) programField.setEditable(isEditing);
-        if (sectionField != null) sectionField.setEditable(isEditing);
-        if (emailField != null) emailField.setEditable(isEditing);
+        setFieldEditable(nameField, isEditing);
+        setFieldEditable(studentNoField, isEditing);
+        setFieldEditable(programField, isEditing);
+        setFieldEditable(sectionField, isEditing);
+        setFieldEditable(emailField, isEditing);
 
         if (editProfileButton != null) {
             editProfileButton.setVisible(!isEditing);
@@ -253,11 +283,11 @@ public class UserController {
             userNameHeader.setText(currentUser.getName());
             showStatus("Profile updated successfully!", false);
             AnimationUtils.applyFadeTransition(userNameHeader);
-        } catch (ValidationException e) {
-            showStatus(e.getMessage(), true);
+        } catch (ValidationException ex) {
+            showStatus(ex.getMessage(), true);
             AnimationUtils.shake(statusLabel);
-        } catch (Exception e) {
-            showStatus("An unexpected error occurred: " + e.getMessage(), true);
+        } catch (Exception ex) {
+            showStatus("An unexpected error occurred: " + ex.getMessage(), true);
         }
     }
 
@@ -300,8 +330,8 @@ public class UserController {
                 loadAvatar();
                 showStatus("Avatar updated successfully!", false);
                 AnimationUtils.applyFadeTransition(avatarImageView);
-            } catch (Exception e) {
-                showStatus("Error updating avatar: " + e.getMessage(), true);
+            } catch (Exception ex) {
+                showStatus("Error updating avatar: " + ex.getMessage(), true);
             }
         }
     }
@@ -315,8 +345,8 @@ public class UserController {
             userModel.updateProfile(currentUser);
             loadAvatar();
             showStatus("Avatar deleted.", false);
-        } catch (Exception e) {
-            showStatus("Error deleting avatar: " + e.getMessage(), true);
+        } catch (Exception ex) {
+            showStatus("Error deleting avatar: " + ex.getMessage(), true);
         }
     }
 
@@ -343,11 +373,11 @@ public class UserController {
             }
             
             showStatus("Password updated successfully!", false);
-        } catch (ValidationException e) {
-            showStatus(e.getMessage(), true);
+        } catch (ValidationException ex) {
+            showStatus(ex.getMessage(), true);
             AnimationUtils.shake(statusLabel);
-        } catch (Exception e) {
-            showStatus("Password update error: " + e.getMessage(), true);
+        } catch (Exception ex) {
+            showStatus("Password update error: " + ex.getMessage(), true);
         }
     }
 
@@ -434,6 +464,24 @@ public class UserController {
         if (statusLabel != null) {
             statusLabel.setText(message);
             statusLabel.setTextFill(isError ? Color.RED : Color.GREEN);
+        }
+    }
+
+    private void setFieldEditable(TextField field, boolean isEditing) {
+        if (field != null) {
+            field.setEditable(isEditing);
+        }
+    }
+
+    private void setFieldText(TextField field, String text) {
+        if (field != null) {
+            field.setText(text);
+        }
+    }
+
+    private void setLabelText(Label label, String text) {
+        if (label != null) {
+            label.setText(text);
         }
     }
 }
