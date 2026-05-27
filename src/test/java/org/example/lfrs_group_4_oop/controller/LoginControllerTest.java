@@ -1,150 +1,90 @@
 package org.example.lfrs_group_4_oop.controller;
 
-import javafx.application.Platform;
-import javafx.scene.control.Label;
-import javafx.scene.control.PasswordField;
-import javafx.scene.control.TextField;
-import javafx.stage.Stage;
-import org.example.lfrs_group_4_oop.SceneManager;
 import org.example.lfrs_group_4_oop.entity.User;
-import org.example.lfrs_group_4_oop.repository.UserRepository;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.BeforeEach;
+import org.example.lfrs_group_4_oop.model.UserModel;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
 
-import java.lang.reflect.Field;
-import java.util.concurrent.CountDownLatch;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Frontend Logic tests for LoginController.
- * Verifies that UI interactions correctly read input and update status labels.
+ * Spring API testing for LoginController HTTP endpoints.
  */
-@ExtendWith(MockitoExtension.class)
+@SpringBootTest(properties = {
+    "spring.datasource.url=jdbc:sqlite:src/main/java/org/example/lfrs_group_4_oop/database/lfrs.db",
+    "spring.datasource.driver-class-name=org.sqlite.JDBC"
+})
+@AutoConfigureMockMvc
 public class LoginControllerTest {
 
-    private LoginController loginController;
+    @Autowired
+    private MockMvc mockMvc;
 
-    @Mock
-    private UserRepository userRepository;
+    @MockBean
+    private UserModel userModel;
 
-    @Mock
-    private Stage mockStage;
+    @Test
+    void testApiLogin_Success() throws Exception {
+        User mockUser = new User(1, "Test User", "test@example.com", "password123", UserModel.ROLE_USER);
+        when(userModel.authenticate("test@example.com")).thenReturn(mockUser);
 
-    private TextField emailField;
-    private PasswordField passwordField;
-    private Label statusLabel;
+        String json = """
+            {
+                "email": "test@example.com",
+                "password": "password123"
+            }
+            """;
 
-    @BeforeAll
-    static void initJavaFX() throws InterruptedException {
-        CountDownLatch latch = new CountDownLatch(1);
-        try {
-            Platform.startup(latch::countDown);
-        } catch (IllegalStateException e) {
-            latch.countDown();
-        }
-        latch.await();
-    }
-
-    @BeforeEach
-    void setUp() throws Exception {
-        SceneManager.setStage(mockStage);
-        loginController = new LoginController();
-        loginController.setDependencies(userRepository);
-
-        emailField = new TextField();
-        passwordField = new PasswordField();
-        statusLabel = new Label();
-
-        setPrivateField(loginController, "emailField", emailField);
-        setPrivateField(loginController, "passwordField", passwordField);
-        setPrivateField(loginController, "statusLabel", statusLabel);
-    }
-
-    private void setPrivateField(Object object, String fieldName, Object value) throws Exception {
-        Field field = object.getClass().getDeclaredField(fieldName);
-        field.setAccessible(true);
-        field.set(object, value);
+        mockMvc.perform(post("/api/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Test User"))
+                .andExpect(jsonPath("$.email").value("test@example.com"));
     }
 
     @Test
-    void testOnLoginButtonClick_Success() {
-        // Arrange
-        emailField.setText("test@example.com");
-        passwordField.setText("password123");
-        User mockUser = new User();
-        mockUser.setName("Test User");
-        mockUser.setPassword("password123");
-        when(userRepository.findByEmail("test@example.com")).thenReturn(mockUser);
+    void testApiLogin_InvalidPassword() throws Exception {
+        User mockUser = new User(1, "Test User", "test@example.com", "password123", UserModel.ROLE_USER);
+        when(userModel.authenticate("test@example.com")).thenReturn(mockUser);
 
-        // Act
-        loginController.onLoginButtonClick();
+        String json = """
+            {
+                "email": "test@example.com",
+                "password": "wrongPassword"
+            }
+            """;
 
-        // Assert
-        assertEquals("Login successful! Welcome, Test User", statusLabel.getText());
+        mockMvc.perform(post("/api/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
-    void testOnLoginButtonClick_InvalidPassword() {
-        // Arrange
-        emailField.setText("test@example.com");
-        passwordField.setText("wrongPassword");
-        User mockUser = new User();
-        mockUser.setName("Test User");
-        mockUser.setPassword("password123");
-        when(userRepository.findByEmail("test@example.com")).thenReturn(mockUser);
+    void testApiSignup_Success() throws Exception {
+        String json = """
+            {
+                "name": "New User",
+                "email": "new@example.com",
+                "password": "pass",
+                "role": "Standard User"
+            }
+            """;
 
-        // Act
-        loginController.onLoginButtonClick();
+        mockMvc.perform(post("/api/auth/signup")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json))
+                .andExpect(status().isOk());
 
-        // Assert
-        assertEquals("Invalid password.", statusLabel.getText());
-    }
-
-    @Test
-    void testOnLoginButtonClick_UserNotFound() {
-        // Arrange
-        emailField.setText("nonexistent@example.com");
-        passwordField.setText("anyPassword");
-        when(userRepository.findByEmail("nonexistent@example.com")).thenReturn(null);
-
-        // Act
-        loginController.onLoginButtonClick();
-
-        // Assert
-        assertEquals("User not found.", statusLabel.getText());
-    }
-
-    @Test
-    void testOnLoginButtonClick_EmptyEmail() {
-        // Arrange
-        emailField.setText("");
-        passwordField.setText("password123");
-
-        // Act
-        loginController.onLoginButtonClick();
-
-        // Assert
-        assertEquals("Please enter an email.", statusLabel.getText());
-        verifyNoInteractions(userRepository);
-    }
-
-    @Test
-    void testOnLoginButtonClick_EmptyPassword() {
-        // Arrange
-        emailField.setText("test@example.com");
-        passwordField.setText("");
-
-        // Act
-        loginController.onLoginButtonClick();
-
-        // Assert
-        assertEquals("Please enter a password.", statusLabel.getText());
-        verifyNoInteractions(userRepository);
+        verify(userModel, times(1)).registerUser(any(User.class));
     }
 }

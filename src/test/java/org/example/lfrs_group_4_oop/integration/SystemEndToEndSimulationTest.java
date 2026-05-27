@@ -18,36 +18,36 @@ import static org.junit.jupiter.api.Assertions.*;
  * Simulated End-to-End Test for the Lost and Found Reporting System.
  * Exercises all backend layers from Persistence to Service logic.
  */
+@org.springframework.boot.test.context.SpringBootTest(properties = {
+    "spring.datasource.url=jdbc:sqlite:src/main/java/org/example/lfrs_group_4_oop/database/lfrs.db",
+    "spring.datasource.driver-class-name=org.sqlite.JDBC"
+})
 public class SystemEndToEndSimulationTest {
 
-    private static UserRepository userRepository;
-    private static ItemRepository itemRepository;
-    private static CategoryRepository categoryRepository;
-    private static ClaimantRepository claimantRepository;
-    private static ClaimRepository claimRepository;
+    @org.springframework.beans.factory.annotation.Autowired
+    private UserRepository userRepository;
+    @org.springframework.beans.factory.annotation.Autowired
+    private ItemRepository itemRepository;
+    @org.springframework.beans.factory.annotation.Autowired
+    private CategoryRepository categoryRepository;
+    @org.springframework.beans.factory.annotation.Autowired
+    private ClaimantRepository claimantRepository;
+    @org.springframework.beans.factory.annotation.Autowired
+    private ClaimRepository claimRepository;
 
-    private static UserModel userModel;
-    private static ItemModel itemModel;
-    private static ClaimModel claimModel;
-    private static ItemMatcherService matcherService;
+    @org.springframework.beans.factory.annotation.Autowired
+    private UserModel userModel;
+    @org.springframework.beans.factory.annotation.Autowired
+    private ItemModel itemModel;
+    @org.springframework.beans.factory.annotation.Autowired
+    private ClaimModel claimModel;
+    @org.springframework.beans.factory.annotation.Autowired
+    private ItemMatcherService matcherService;
 
-    @BeforeAll
-    public static void setup() {
+    @org.junit.jupiter.api.BeforeEach
+    public void setup() {
         System.out.println("\n=== Starting End-to-End System Simulation ===\n");
         DatabaseManager.initializeDatabase();
-
-        // Initialize DAOs
-        userRepository = new UserDao();
-        itemRepository = new ItemDao();
-        categoryRepository = new CategoryDao();
-        claimantRepository = new ClaimantDao();
-        claimRepository = new ClaimDao();
-
-        // Initialize Models & Services
-        userModel = new UserModel(userRepository);
-        itemModel = new ItemModel(itemRepository, categoryRepository);
-        claimModel = new ClaimModel(claimRepository, claimantRepository, itemRepository);
-        matcherService = new ItemMatcherService(itemRepository);
     }
 
     @Test

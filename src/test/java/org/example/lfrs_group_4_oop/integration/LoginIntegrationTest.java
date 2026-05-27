@@ -13,16 +13,21 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * rehabilitated LoginIntegrationTest focusing on backend authentication workflows.
  */
+@org.springframework.boot.test.context.SpringBootTest(properties = {
+    "spring.datasource.url=jdbc:sqlite:src/main/java/org/example/lfrs_group_4_oop/database/lfrs.db",
+    "spring.datasource.driver-class-name=org.sqlite.JDBC"
+})
 class LoginIntegrationTest {
 
-    private static UserRepository userRepository;
-    private static UserModel userModel;
+    @org.springframework.beans.factory.annotation.Autowired
+    private UserRepository userRepository;
 
-    @BeforeAll
-    static void setup() {
-        DatabaseManager.initializeDatabase();
-        userRepository = new UserDao();
-        userModel = new UserModel(userRepository);
+    @org.springframework.beans.factory.annotation.Autowired
+    private UserModel userModel;
+
+    @org.junit.jupiter.api.BeforeEach
+    void setup() {
+        org.example.lfrs_group_4_oop.database.DatabaseManager.initializeDatabase();
     }
 
     @Test
