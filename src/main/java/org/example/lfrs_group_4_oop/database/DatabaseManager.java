@@ -163,6 +163,11 @@ public class DatabaseManager {
             seedOriginalClaim(stmt);
             stmt.executeBatch();
 
+            // Sync PostgreSQL serial sequences after original seed to prevent sequence mismatch during historical seeding
+            if (conn.getMetaData().getDatabaseProductName().toLowerCase().contains("postgresql")) {
+                syncPostgresSequences(stmt);
+            }
+
             // Generate 5 years of historical data
             seedHistoricalItems(conn);
 
