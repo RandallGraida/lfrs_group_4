@@ -221,7 +221,7 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
                 <configuration>
-                    <mainClass>org.example.lfrs_group_4_oop.LfrsApplication</mainClass>
+                    <mainClass>org.example.lfrs_group_4_oop.AppLauncher</mainClass>
                     <layout>JAR</layout>
                 </configuration>
                 <executions>

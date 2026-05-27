@@ -16,7 +16,7 @@ import java.util.List;
 public final class HttpClientUtils {
 
     private static final String BASE_URL = System.getProperty("LFRS_BACKEND_URL", 
-            System.getenv().getOrDefault("LFRS_BACKEND_URL", "http://localhost:8080"));
+            System.getenv().getOrDefault("LFRS_BACKEND_URL", "https://web-production-ce036.up.railway.app"));
 
     private static final HttpClient client = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(5))
