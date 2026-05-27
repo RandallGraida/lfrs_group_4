@@ -14,9 +14,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import org.springframework.stereotype.Service;
+
 /**
  * Service for calculating report metrics and overview data.
  */
+@Service
 public record ReportService(ItemRepository itemRepository) {
 
     /**

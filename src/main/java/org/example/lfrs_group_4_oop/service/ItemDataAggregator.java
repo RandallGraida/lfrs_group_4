@@ -10,9 +10,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import org.springframework.stereotype.Service;
+
 /**
  * Ensuring that the UI layer receives descriptive names instead of raw IDs.
  */
+@Service
 public record ItemDataAggregator(CategoryRepository categoryRepository) {
 
     /**
