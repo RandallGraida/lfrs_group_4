@@ -3,6 +3,7 @@ package org.example.lfrs_group_4_oop.controller;
 import javafx.application.Platform;
 import javafx.collections.ObservableList;
 import javafx.scene.control.*;
+import org.example.lfrs_group_4_oop.dto.DashboardMetrics;
 import org.example.lfrs_group_4_oop.dto.ItemSearchCriteria;
 import org.example.lfrs_group_4_oop.dto.ItemDisplayDto;
 import org.example.lfrs_group_4_oop.entity.Item;
@@ -177,7 +178,8 @@ public class DashboardControllerPaginationTest {
             mockItems.add(item);
         }
 
-        when(itemRepository.countWithFilters(any(ItemSearchCriteria.class))).thenReturn(25L);
+        when(itemRepository.countMetricsWithFilters(any(ItemSearchCriteria.class)))
+                .thenReturn(new DashboardMetrics(25, 25, 0, 0, 0));
         when(itemRepository.searchWithFilters(any(ItemSearchCriteria.class), anyInt(), anyInt()))
                 .thenAnswer(invocation -> {
                     int page = invocation.getArgument(1);
@@ -264,5 +266,45 @@ public class DashboardControllerPaginationTest {
         assertTrue(nextPageButton.isDisable());
         assertTrue(lastPageButton.isDisable());
         assertEquals(25, itemTable.getItems().size());
+    }
+
+    @Test
+    void pageNavigation_ReusesFilterLevelMetricsCache() throws Exception {
+        User user = new User();
+        user.setRole("Standard User");
+
+        List<Item> mockItems = new ArrayList<>();
+        for (int i = 1; i <= 12; i++) {
+            Item item = new Item();
+            item.setId(i);
+            item.setTitle("Item " + i);
+            item.setDescription("Desc " + i);
+            item.setStatus("Lost");
+            item.setLocation("Lab");
+            item.setDateReported(LocalDateTime.now());
+            mockItems.add(item);
+        }
+
+        when(itemRepository.countMetricsWithFilters(any(ItemSearchCriteria.class)))
+                .thenReturn(new DashboardMetrics(12, 12, 0, 0, 0));
+        when(itemRepository.searchWithFilters(any(ItemSearchCriteria.class), anyInt(), anyInt()))
+                .thenAnswer(invocation -> {
+                    int page = invocation.getArgument(1);
+                    int size = invocation.getArgument(2);
+                    int fromIndex = Math.min((page - 1) * size, mockItems.size());
+                    int toIndex = Math.min(fromIndex + size, mockItems.size());
+                    return mockItems.subList(fromIndex, toIndex);
+                });
+
+        dashboardController.initialize();
+        dashboardController.setDependencies(reportService, itemRepository, categoryRepository, itemDataAggregator, user);
+        waitForFx(() -> itemTable.getItems().size() == 10);
+
+        dashboardController.onNextPageClick();
+        waitForFx(() -> "Page 2 of 2".equals(pageLabel.getText()));
+
+        verify(itemRepository, times(1)).countMetricsWithFilters(any(ItemSearchCriteria.class));
+        verify(itemRepository).searchWithFilters(any(ItemSearchCriteria.class), eq(1), eq(10));
+        verify(itemRepository).searchWithFilters(any(ItemSearchCriteria.class), eq(2), eq(10));
     }
 }

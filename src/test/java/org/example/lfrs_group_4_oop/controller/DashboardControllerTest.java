@@ -4,6 +4,7 @@ import javafx.application.Platform;
 import javafx.collections.ObservableList;
 import javafx.scene.control.*;
 import javafx.scene.layout.VBox;
+import org.example.lfrs_group_4_oop.dto.DashboardMetrics;
 import org.example.lfrs_group_4_oop.dto.ItemSearchCriteria;
 import org.example.lfrs_group_4_oop.dto.ItemDisplayDto;
 import org.example.lfrs_group_4_oop.entity.Category;
@@ -108,7 +109,8 @@ public class DashboardControllerTest {
         org.example.lfrs_group_4_oop.util.ClientCacheService.invalidateDashboardPages();
         org.example.lfrs_group_4_oop.util.ClientCacheService.invalidateCategories();
         lenient().when(categoryRepository.findAll()).thenReturn(Collections.emptyList());
-        lenient().when(itemRepository.countWithFilters(any(ItemSearchCriteria.class))).thenReturn(0L);
+        lenient().when(itemRepository.countMetricsWithFilters(any(ItemSearchCriteria.class)))
+                .thenReturn(new DashboardMetrics(0, 0, 0, 0, 0));
     }
 
     private void setPrivateField(Object object, String fieldName, Object value) throws Exception {
@@ -139,7 +141,8 @@ public class DashboardControllerTest {
         adminUser.setRole("Administrator");
 
         when(itemRepository.searchWithFilters(any(ItemSearchCriteria.class), eq(1), eq(10))).thenReturn(Collections.emptyList());
-        when(itemRepository.countWithFilters(any(ItemSearchCriteria.class))).thenReturn(10L);
+        when(itemRepository.countMetricsWithFilters(any(ItemSearchCriteria.class)))
+                .thenReturn(new DashboardMetrics(10, 4, 3, 2, 3));
 
         // Act
         dashboardController.setDependencies(reportService, itemRepository, categoryRepository, itemDataAggregator, adminUser);
@@ -158,7 +161,8 @@ public class DashboardControllerTest {
         standardUser.setRole("Standard User");
 
         when(itemRepository.searchWithFilters(any(ItemSearchCriteria.class), eq(1), eq(10))).thenReturn(Collections.emptyList());
-        when(itemRepository.countWithFilters(any(ItemSearchCriteria.class))).thenReturn(5L);
+        when(itemRepository.countMetricsWithFilters(any(ItemSearchCriteria.class)))
+                .thenReturn(new DashboardMetrics(5, 2, 2, 1, 2));
 
         // Act
         dashboardController.setDependencies(reportService, itemRepository, categoryRepository, itemDataAggregator, standardUser);
@@ -195,7 +199,8 @@ public class DashboardControllerTest {
                 .build();
         
         when(itemRepository.searchWithFilters(any(ItemSearchCriteria.class), eq(1), eq(10))).thenReturn(items);
-        when(itemRepository.countWithFilters(any(ItemSearchCriteria.class))).thenReturn(1L);
+        when(itemRepository.countMetricsWithFilters(any(ItemSearchCriteria.class)))
+                .thenReturn(new DashboardMetrics(1, 1, 0, 0, 0));
 
         dashboardController.setDependencies(reportService, itemRepository, categoryRepository, itemDataAggregator, user);
 
@@ -208,6 +213,11 @@ public class DashboardControllerTest {
         // Assert
         assertEquals(1, itemTable.getItems().size());
         assertEquals("Phone", itemTable.getItems().get(0).getDescription());
+        assertEquals("1", totalReportsLabel.getText());
+        assertEquals("1", lostItemsLabel.getText());
+        assertEquals("0", foundItemsLabel.getText());
+        assertEquals("0", claimedLabel.getText());
+        assertEquals("0", unclaimedLabel.getText());
         verify(itemRepository, org.mockito.Mockito.atLeastOnce())
                 .searchWithFilters(argThat(criteria ->
                         "Phone".equals(criteria.keyword()) && "Lost".equals(criteria.status())), eq(1), eq(10));
@@ -236,7 +246,8 @@ public class DashboardControllerTest {
         List<ItemDisplayDto> dtos = List.of(dto);
 
         when(itemRepository.searchWithFilters(any(ItemSearchCriteria.class), eq(1), eq(10))).thenReturn(items);
-        when(itemRepository.countWithFilters(any(ItemSearchCriteria.class))).thenReturn(1L);
+        when(itemRepository.countMetricsWithFilters(any(ItemSearchCriteria.class)))
+                .thenReturn(new DashboardMetrics(1, 1, 0, 0, 0));
 
         // Act
         dashboardController.setDependencies(reportService, itemRepository, categoryRepository, itemDataAggregator, adminUser);
