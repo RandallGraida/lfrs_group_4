@@ -134,12 +134,14 @@ public class ItemController {
     }
 
     @org.springframework.web.bind.annotation.PostMapping("/items")
-    public org.springframework.http.ResponseEntity<Item> registerItem(@org.springframework.web.bind.annotation.RequestBody Item item) {
+    public org.springframework.http.ResponseEntity<?> registerItem(@org.springframework.web.bind.annotation.RequestBody Item item) {
         try {
             itemModel.registerItem(item);
             return org.springframework.http.ResponseEntity.ok(item);
-        } catch (Exception _) {
-            return org.springframework.http.ResponseEntity.badRequest().build();
+        } catch (Exception e) {
+            System.err.println("Error registering item: " + e.getMessage());
+            e.printStackTrace();
+            return org.springframework.http.ResponseEntity.badRequest().body("Failed to register item: " + e.getMessage());
         }
     }
 

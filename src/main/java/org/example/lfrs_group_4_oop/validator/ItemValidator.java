@@ -31,7 +31,8 @@ public class ItemValidator {
         if (date == null) {
             throw new ValidationException("Report date is required.");
         }
-        if (date.isAfter(LocalDateTime.now())) {
+        // Allow up to 5 minutes clock skew tolerance
+        if (date.isAfter(LocalDateTime.now().plusMinutes(5))) {
             throw new ValidationException("Report date cannot be in the future.");
         }
     }

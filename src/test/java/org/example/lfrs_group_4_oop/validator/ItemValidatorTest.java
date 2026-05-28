@@ -27,6 +27,7 @@ public class ItemValidatorTest {
     public void testValidateReportDate() {
         assertDoesNotThrow(() -> ItemValidator.validateReportDate(LocalDateTime.now()));
         assertDoesNotThrow(() -> ItemValidator.validateReportDate(LocalDateTime.now().minusDays(1)));
+        assertDoesNotThrow(() -> ItemValidator.validateReportDate(LocalDateTime.now().plusMinutes(2))); // within 5 min tolerance
         assertThrows(ValidationException.class, () -> ItemValidator.validateReportDate(LocalDateTime.now().plusDays(1)));
         assertThrows(ValidationException.class, () -> ItemValidator.validateReportDate(null));
     }
