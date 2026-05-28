@@ -8,6 +8,8 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
 import org.example.lfrs_group_4_oop.SceneManager;
+import org.example.lfrs_group_4_oop.dto.DashboardMetrics;
+import org.example.lfrs_group_4_oop.dto.DashboardQueryState;
 import org.example.lfrs_group_4_oop.dto.ItemDisplayDto;
 import org.example.lfrs_group_4_oop.dto.StatusTrend;
 import org.example.lfrs_group_4_oop.dto.TrendMetrics;
@@ -18,9 +20,15 @@ import org.example.lfrs_group_4_oop.repository.CategoryRepository;
 import org.example.lfrs_group_4_oop.repository.ItemRepository;
 import org.example.lfrs_group_4_oop.service.ItemDataAggregator;
 import org.example.lfrs_group_4_oop.service.ReportService;
+import org.example.lfrs_group_4_oop.util.ClientCacheService;
+import org.example.lfrs_group_4_oop.util.FxAsync;
 
 import java.time.Year;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.stream.Collectors;
 import java.util.logging.Logger;
 
 /**
@@ -149,7 +157,11 @@ public class DashboardController {
 
     private int totalPages = 1;
 
-    private List<ItemDisplayDto> allFilteredDtos = new java.util.ArrayList<>();
+    private long totalItems = 0;
+
+    private final AtomicLong latestSearchToken = new AtomicLong();
+
+    private DashboardQueryState activeQueryState;
 
     private ReportService reportService;
 
@@ -240,10 +252,7 @@ public class DashboardController {
             pageSizeComboBox.setValue(10);
             pageSizeComboBox.setOnAction(_ -> {
                 pageSize = pageSizeComboBox.getValue();
-                totalPages = (int) Math.ceil((double) allFilteredDtos.size() / pageSize);
-                if (totalPages == 0) totalPages = 1;
-                currentPage = 1;
-                updatePaginatedTable();
+                loadDashboardPage(1);
             });
         }
         
@@ -394,8 +403,8 @@ public class DashboardController {
         this.currentUser = currentUser;
 
         org.example.lfrs_group_4_oop.util.ImageUtils.loadHeaderAvatar(headerAvatar, currentUser);
-        setupView();
         populateFilters();
+        setupView();
     }
 
     /**
@@ -403,11 +412,6 @@ public class DashboardController {
      */
     private void populateFilters() {
         if (categoryFilter != null && categoryRepository != null) {
-            List<Category> categories = categoryRepository.findAll();
-            Category allCategory = new Category(null, "All Categories");
-            categories.addFirst(allCategory);
-            categoryFilter.setItems(FXCollections.observableArrayList(categories));
-            
             categoryFilter.setConverter(new StringConverter<>() {
                 @Override
                 public String toString(Category object) {
@@ -419,7 +423,17 @@ public class DashboardController {
                     return null;
                 }
             });
-            categoryFilter.getSelectionModel().selectFirst();
+            FxAsync.onFxSuccess(
+                    FxAsync.supply(() -> {
+                        List<Category> categories = new java.util.ArrayList<>(
+                                ClientCacheService.getCategories(categoryRepository));
+                        categories.addFirst(new Category(null, "All Categories"));
+                        return categories;
+                    }),
+                    categories -> {
+                        categoryFilter.setItems(FXCollections.observableArrayList(categories));
+                        categoryFilter.getSelectionModel().selectFirst();
+                    });
         }
 
         if (yearFilter != null) {
@@ -492,56 +506,7 @@ public class DashboardController {
      */
     @FXML
     public void onPerformSearchClick() {
-        if (itemRepository == null || itemDataAggregator == null || itemTable == null) return;
-
-        String keyword = searchField.getText();
-        String selectedStatus = statusFilter != null ? statusFilter.getValue() : null;
-        
-        Integer categoryId = null;
-        if (categoryFilter != null && categoryFilter.getValue() != null && categoryFilter.getValue().getId() != null) {
-            categoryId = categoryFilter.getValue().getId();
-        }
-
-        Integer year = yearFilter != null ? yearFilter.getValue() : null;
-        Integer month = null;
-        if (monthFilter != null && monthFilter.getValue() != null) {
-            month = java.time.Month.valueOf(monthFilter.getValue().toUpperCase()).getValue();
-        }
-
-        try {
-            Integer reporterId = isMyReportsView ? currentUser.getId() : null;
-            List<Item> items = itemRepository.searchWithFilters(keyword, selectedStatus, categoryId, year, month, reporterId);
-            
-            if (reportService != null) {
-                org.example.lfrs_group_4_oop.dto.DashboardMetrics metrics = reportService.calculateMetrics(items);
-                updateOverviewUI(metrics);
-            }
-
-            List<ItemDisplayDto> dtos = itemDataAggregator.aggregateList(items);
-            allFilteredDtos = dtos;
-            totalPages = (int) Math.ceil((double) allFilteredDtos.size() / pageSize);
-            if (totalPages == 0) totalPages = 1;
-            currentPage = 1;
-            updatePaginatedTable();
-
-            loadTrends();
-        } catch (Exception e) {
-            LOGGER.log(java.util.logging.Level.SEVERE, "Error performing search", e);
-        }
-    }
-
-    /**
-     * Fetches trends metrics from services.
-     */
-    private void loadTrends() {
-        if (reportService == null) return;
-        try {
-            Integer reporterId = isMyReportsView ? currentUser.getId() : null;
-            TrendMetrics trends = reportService.calculateTrends(reporterId);
-            updateTrendUI(trends);
-        } catch (Exception e) {
-            LOGGER.log(java.util.logging.Level.WARNING, "Could not load trend data", e);
-        }
+        loadDashboardPage(1);
     }
 
     /**
@@ -624,29 +589,13 @@ public class DashboardController {
      * Toggles enabling states of pagination controls (First, Prev, Next, Last).
      */
     private void updatePaginatedTable() {
-        int fromIndex = (currentPage - 1) * pageSize;
-        int toIndex = Math.min(fromIndex + pageSize, allFilteredDtos.size());
-        
-        List<ItemDisplayDto> pageItems;
-        if (fromIndex < allFilteredDtos.size()) {
-            pageItems = allFilteredDtos.subList(fromIndex, toIndex);
-        } else {
-            pageItems = java.util.Collections.emptyList();
-        }
-        
-        itemTable.setItems(FXCollections.observableArrayList(pageItems));
-        
         if (pageLabel != null) {
             pageLabel.setText(String.format("Page %d of %d", currentPage, totalPages));
         }
         if (totalItemsLabel != null) {
-            totalItemsLabel.setText("Total Records: " + allFilteredDtos.size());
+            totalItemsLabel.setText("Total Records: " + totalItems);
         }
-        
-        if (firstPageButton != null) firstPageButton.setDisable(currentPage == 1);
-        if (prevPageButton != null) prevPageButton.setDisable(currentPage == 1);
-        if (nextPageButton != null) nextPageButton.setDisable(currentPage == totalPages);
-        if (lastPageButton != null) lastPageButton.setDisable(currentPage == totalPages);
+        updatePaginationControls(false);
     }
 
     /**
@@ -655,8 +604,7 @@ public class DashboardController {
     @FXML
     public void onFirstPageClick() {
         if (currentPage > 1) {
-            currentPage = 1;
-            updatePaginatedTable();
+            loadDashboardPage(1);
         }
     }
 
@@ -666,8 +614,7 @@ public class DashboardController {
     @FXML
     public void onPrevPageClick() {
         if (currentPage > 1) {
-            currentPage--;
-            updatePaginatedTable();
+            loadDashboardPage(currentPage - 1);
         }
     }
 
@@ -677,8 +624,7 @@ public class DashboardController {
     @FXML
     public void onNextPageClick() {
         if (currentPage < totalPages) {
-            currentPage++;
-            updatePaginatedTable();
+            loadDashboardPage(currentPage + 1);
         }
     }
 
@@ -688,8 +634,170 @@ public class DashboardController {
     @FXML
     public void onLastPageClick() {
         if (currentPage < totalPages) {
-            currentPage = totalPages;
-            updatePaginatedTable();
+            loadDashboardPage(totalPages);
         }
+    }
+
+    private void loadDashboardPage(int requestedPage) {
+        if (itemRepository == null || itemDataAggregator == null || itemTable == null) return;
+
+        DashboardQueryState queryState = buildQueryState(requestedPage);
+        activeQueryState = queryState;
+        long searchToken = latestSearchToken.incrementAndGet();
+        setLoadingState(true);
+
+        var cachedPage = ClientCacheService.getDashboardPage(queryState);
+        CompletableFuture<DashboardPageResult> pageFuture = cachedPage
+                .map(entry -> CompletableFuture.completedFuture(new DashboardPageResult(
+                        entry.items(), entry.totalItems(), entry.totalPages(), entry.metrics())))
+                .orElseGet(() -> createPageFuture(queryState));
+
+        CompletableFuture<TrendMetrics> trendFuture = FxAsync.supply(() -> loadTrends(queryState.reporterId()));
+
+        pageFuture.thenCombine(trendFuture, DashboardLoadResult::new)
+                .whenComplete((result, throwable) -> FxAsync.runOnFxThread(() -> {
+                    if (searchToken != latestSearchToken.get()) {
+                        return;
+                    }
+                    setLoadingState(false);
+                    if (throwable != null) {
+                        LOGGER.log(java.util.logging.Level.SEVERE, "Error loading dashboard page", throwable);
+                        return;
+                    }
+                    applyDashboardResult(queryState, result);
+                }));
+    }
+
+    private CompletableFuture<DashboardPageResult> createPageFuture(DashboardQueryState queryState) {
+        CompletableFuture<List<Item>> itemsFuture = FxAsync.supply(
+                () -> itemRepository.searchWithFilters(queryState.toCriteria(), queryState.page(), queryState.size()));
+        CompletableFuture<DashboardMetrics> metricsFuture = FxAsync.supply(() -> calculateMetrics(queryState));
+        CompletableFuture<Long> totalFuture = FxAsync.supply(() -> itemRepository.countWithFilters(queryState.toCriteria()));
+
+        return CompletableFuture.allOf(itemsFuture, metricsFuture, totalFuture)
+                .thenApply(_ -> {
+                    List<ItemDisplayDto> dtos = aggregatePageItems(itemsFuture.join());
+                    long loadedTotalItems = totalFuture.join();
+                    int loadedTotalPages = loadedTotalItems == 0 ? 1 : (int) Math.ceil((double) loadedTotalItems / queryState.size());
+                    DashboardMetrics metrics = metricsFuture.join();
+                    ClientCacheService.putDashboardPage(queryState, dtos, loadedTotalItems, loadedTotalPages, metrics);
+                    return new DashboardPageResult(dtos, loadedTotalItems, loadedTotalPages, metrics);
+                });
+    }
+
+    private DashboardQueryState buildQueryState(int requestedPage) {
+        String keyword = searchField == null ? null : searchField.getText();
+        String selectedStatus = statusFilter == null ? null : statusFilter.getValue();
+
+        Integer categoryId = null;
+        if (categoryFilter != null && categoryFilter.getValue() != null && categoryFilter.getValue().getId() != null) {
+            categoryId = categoryFilter.getValue().getId();
+        }
+
+        Integer year = yearFilter != null ? yearFilter.getValue() : null;
+        Integer month = null;
+        if (monthFilter != null && monthFilter.getValue() != null) {
+            month = java.time.Month.valueOf(monthFilter.getValue().toUpperCase()).getValue();
+        }
+        Integer reporterId = isMyReportsView && currentUser != null ? currentUser.getId() : null;
+
+        return new DashboardQueryState(
+                keyword,
+                selectedStatus,
+                categoryId,
+                year,
+                month,
+                reporterId,
+                Math.max(1, requestedPage),
+                Math.max(1, pageSize));
+    }
+
+    private List<ItemDisplayDto> aggregatePageItems(List<Item> items) {
+        if (items == null || items.isEmpty()) {
+            return java.util.Collections.emptyList();
+        }
+        if (categoryRepository == null) {
+            return itemDataAggregator.aggregateList(items);
+        }
+        Map<Integer, String> categoryMap = ClientCacheService.getCategories(categoryRepository).stream()
+                .collect(Collectors.toMap(Category::getId, Category::getCategoryName));
+        return items.stream()
+                .map(item -> new ItemDisplayDto.Builder()
+                        .id(item.getId())
+                        .title(item.getTitle())
+                        .description(item.getDescription())
+                        .imagePath(item.getImagePath())
+                        .categoryName(categoryMap.getOrDefault(item.getCategoryId(), "Uncategorized"))
+                        .status(item.getStatus())
+                        .location(item.getLocation())
+                        .rawDate(item.getDateReported())
+                        .reporterName(item.getReporterName())
+                        .build())
+                .toList();
+    }
+
+    private DashboardMetrics calculateMetrics(DashboardQueryState queryState) {
+        long total = itemRepository.countWithFilters(queryState.toCriteria());
+        long lost = itemRepository.countWithFilters(queryState.toMetricCriteria("Lost"));
+        long found = itemRepository.countWithFilters(queryState.toMetricCriteria("Found"));
+        long claimed = itemRepository.countWithFilters(queryState.toMetricCriteria("Claimed"));
+        return new DashboardMetrics(total, lost, found, claimed, found);
+    }
+
+    private TrendMetrics loadTrends(Integer reporterId) {
+        if (reportService == null) {
+            return null;
+        }
+        try {
+            return reportService.calculateTrends(reporterId);
+        } catch (Exception e) {
+            LOGGER.log(java.util.logging.Level.WARNING, "Could not load trend data", e);
+            return null;
+        }
+    }
+
+    private void applyDashboardResult(DashboardQueryState queryState, DashboardLoadResult result) {
+        DashboardPageResult pageResult = result.pageResult();
+        currentPage = queryState.page();
+        pageSize = queryState.size();
+        totalItems = pageResult.totalItems();
+        totalPages = pageResult.totalPages();
+        itemTable.setItems(FXCollections.observableArrayList(pageResult.items()));
+        updateOverviewUI(pageResult.metrics());
+        updatePaginatedTable();
+        if (result.trends() != null) {
+            updateTrendUI(result.trends());
+        }
+    }
+
+    private void setLoadingState(boolean loading) {
+        if (searchButton != null) {
+            searchButton.setDisable(loading);
+            searchButton.setText(loading ? "Loading..." : "Search");
+        }
+        updatePaginationControls(loading);
+        if (loading && itemTable != null) {
+            itemTable.setPlaceholder(new Label("Loading..."));
+        }
+    }
+
+    private void updatePaginationControls(boolean loading) {
+        boolean onFirstPage = currentPage <= 1;
+        boolean onLastPage = currentPage >= totalPages;
+        if (firstPageButton != null) firstPageButton.setDisable(loading || onFirstPage);
+        if (prevPageButton != null) prevPageButton.setDisable(loading || onFirstPage);
+        if (nextPageButton != null) nextPageButton.setDisable(loading || onLastPage);
+        if (lastPageButton != null) lastPageButton.setDisable(loading || onLastPage);
+        if (pageSizeComboBox != null) pageSizeComboBox.setDisable(loading);
+    }
+
+    private record DashboardPageResult(
+            List<ItemDisplayDto> items,
+            long totalItems,
+            int totalPages,
+            DashboardMetrics metrics) {
+    }
+
+    private record DashboardLoadResult(DashboardPageResult pageResult, TrendMetrics trends) {
     }
 }
