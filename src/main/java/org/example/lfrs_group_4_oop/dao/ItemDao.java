@@ -65,7 +65,11 @@ public class ItemDao extends BaseDao implements ItemRepository {
             pstmt.setString(1, item.getTitle());
             pstmt.setString(2, item.getDescription());
             pstmt.setString(3, item.getImagePath());
-            pstmt.setString(4, item.getDateReported().format(formatter));
+            if (isPostgres(conn)) {
+                pstmt.setTimestamp(4, java.sql.Timestamp.valueOf(item.getDateReported()));
+            } else {
+                pstmt.setString(4, item.getDateReported().format(formatter));
+            }
             pstmt.setString(5, item.getStatus());
             pstmt.setString(6, item.getLocation());
             pstmt.setObject(7, item.getCategoryId());
@@ -105,7 +109,11 @@ public class ItemDao extends BaseDao implements ItemRepository {
             pstmt.setString(1, item.getTitle());
             pstmt.setString(2, item.getDescription());
             pstmt.setString(3, item.getImagePath());
-            pstmt.setString(4, item.getDateReported().format(formatter));
+            if (isPostgres(conn)) {
+                pstmt.setTimestamp(4, java.sql.Timestamp.valueOf(item.getDateReported()));
+            } else {
+                pstmt.setString(4, item.getDateReported().format(formatter));
+            }
             pstmt.setString(5, item.getStatus());
             pstmt.setString(6, item.getLocation());
             pstmt.setObject(7, item.getCategoryId());
@@ -603,6 +611,14 @@ public class ItemDao extends BaseDao implements ItemRepository {
     private record QueryParts(String whereClause, List<Object> params) {}
 
     private record DateRange(LocalDateTime start, LocalDateTime end) {}
+
+    private boolean isPostgres(Connection conn) {
+        try {
+            return conn.getMetaData().getDatabaseProductName().equalsIgnoreCase("PostgreSQL");
+        } catch (SQLException e) {
+            return false;
+        }
+    }
 
     private boolean isPostgres() {
         try (Connection conn = getConnection()) {
