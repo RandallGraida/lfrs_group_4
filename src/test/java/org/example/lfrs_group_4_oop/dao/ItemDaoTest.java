@@ -1,6 +1,7 @@
 package org.example.lfrs_group_4_oop.dao;
 
 import org.example.lfrs_group_4_oop.database.DatabaseManager;
+import org.example.lfrs_group_4_oop.dto.DashboardMetrics;
 import org.example.lfrs_group_4_oop.dto.ItemSearchCriteria;
 import org.example.lfrs_group_4_oop.dto.MonthlyStatusCount;
 import org.example.lfrs_group_4_oop.entity.Item;
@@ -148,8 +149,113 @@ public class ItemDaoTest {
         assertTrue(firstPage.get(0).getDateReported().isAfter(firstPage.get(1).getDateReported()));
     }
 
+    @Test
+    public void testCountMetricsWithFilters_NoStatus_ReturnsGroupedCounts() {
+        saveItemWithDate("Lost", LocalDateTime.of(2026, 5, 1, 10, 0));
+        saveItemWithDate("Lost", LocalDateTime.of(2026, 5, 2, 10, 0));
+        saveItemWithDate("Found", LocalDateTime.of(2026, 5, 3, 10, 0));
+        saveItemWithDate("Claimed", LocalDateTime.of(2026, 5, 4, 10, 0));
+
+        DashboardMetrics metrics = itemDao.countMetricsWithFilters(
+                new ItemSearchCriteria(null, null, null, null, null, null));
+
+        assertEquals(4L, metrics.total());
+        assertEquals(2L, metrics.lost());
+        assertEquals(1L, metrics.found());
+        assertEquals(1L, metrics.claimed());
+        assertEquals(1L, metrics.unclaimed());
+    }
+
+    @Test
+    public void testCountMetricsWithFilters_StatusLost_OnlyCountsLostRows() {
+        saveItemWithDate("Lost", LocalDateTime.of(2026, 5, 1, 10, 0));
+        saveItemWithDate("Lost", LocalDateTime.of(2026, 5, 2, 10, 0));
+        saveItemWithDate("Found", LocalDateTime.of(2026, 5, 3, 10, 0));
+        saveItemWithDate("Claimed", LocalDateTime.of(2026, 5, 4, 10, 0));
+
+        DashboardMetrics metrics = itemDao.countMetricsWithFilters(
+                new ItemSearchCriteria(null, "Lost", null, null, null, null));
+
+        assertEquals(2L, metrics.total());
+        assertEquals(2L, metrics.lost());
+        assertEquals(0L, metrics.found());
+        assertEquals(0L, metrics.claimed());
+        assertEquals(0L, metrics.unclaimed());
+    }
+
+    @Test
+    public void testCountMetricsWithFilters_RespectsCategoryDateAndReporter() {
+        seedMetricFilterReferences();
+        itemDao.save(createItem(
+                "Phone",
+                "Blue phone",
+                null,
+                LocalDateTime.of(2026, 5, 1, 10, 0),
+                "Lost",
+                "Library",
+                101,
+                201));
+        itemDao.save(createItem(
+                "Wallet",
+                "Blue wallet",
+                null,
+                LocalDateTime.of(2026, 5, 2, 10, 0),
+                "Found",
+                "Canteen",
+                101,
+                201));
+        itemDao.save(createItem(
+                "Keys",
+                "Blue keys",
+                null,
+                LocalDateTime.of(2026, 6, 1, 10, 0),
+                "Lost",
+                "Gym",
+                101,
+                201));
+        itemDao.save(createItem(
+                "Umbrella",
+                "Blue umbrella",
+                null,
+                LocalDateTime.of(2026, 5, 1, 10, 0),
+                "Lost",
+                "Hall",
+                102,
+                201));
+        itemDao.save(createItem(
+                "Bag",
+                "Blue bag",
+                null,
+                LocalDateTime.of(2026, 5, 1, 10, 0),
+                "Lost",
+                "Lab",
+                101,
+                202));
+
+        DashboardMetrics metrics = itemDao.countMetricsWithFilters(
+                new ItemSearchCriteria("Blue", null, 101, 2026, 5, 201));
+
+        assertEquals(2L, metrics.total());
+        assertEquals(1L, metrics.lost());
+        assertEquals(1L, metrics.found());
+        assertEquals(0L, metrics.claimed());
+        assertEquals(1L, metrics.unclaimed());
+    }
+
     private void saveItemWithDate(String status, LocalDateTime date) {
         Item item = createItem("Title", "Test item", null, date, status, "TestLoc", null, null);
         itemDao.save(item);
+    }
+
+    private void seedMetricFilterReferences() {
+        try (Connection conn = DatabaseManager.getConnection();
+             Statement stmt = conn.createStatement()) {
+            stmt.execute("INSERT INTO categories (id, category_name) VALUES (101, 'Metrics Category A') ON CONFLICT (id) DO NOTHING;");
+            stmt.execute("INSERT INTO categories (id, category_name) VALUES (102, 'Metrics Category B') ON CONFLICT (id) DO NOTHING;");
+            stmt.execute("INSERT INTO users (id, name, email, password, role) VALUES (201, 'Metrics User A', 'metrics-a@example.com', 'pw', 'Standard User') ON CONFLICT (id) DO NOTHING;");
+            stmt.execute("INSERT INTO users (id, name, email, password, role) VALUES (202, 'Metrics User B', 'metrics-b@example.com', 'pw', 'Standard User') ON CONFLICT (id) DO NOTHING;");
+        } catch (Exception e) {
+            throw new AssertionError("Failed to seed metric filter references", e);
+        }
     }
 }

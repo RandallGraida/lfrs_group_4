@@ -1,6 +1,7 @@
 package org.example.lfrs_group_4_oop.controller;
 
 import org.example.lfrs_group_4_oop.dto.ItemSearchCriteria;
+import org.example.lfrs_group_4_oop.dto.DashboardMetrics;
 import org.example.lfrs_group_4_oop.dto.PaginatedResponse;
 import org.example.lfrs_group_4_oop.entity.Item;
 import org.example.lfrs_group_4_oop.model.ItemModel;
@@ -73,6 +74,35 @@ class ItemControllerApiTest {
 
         ArgumentCaptor<ItemSearchCriteria> captor = ArgumentCaptor.forClass(ItemSearchCriteria.class);
         verify(itemRepository).searchWithFilters(captor.capture(), eq(2), eq(5));
+        assertEquals("phone", captor.getValue().keyword());
+        assertEquals("Lost", captor.getValue().status());
+        assertEquals(1, captor.getValue().categoryId());
+        assertEquals(2026, captor.getValue().year());
+        assertEquals(5, captor.getValue().month());
+        assertEquals(7, captor.getValue().reporterId());
+    }
+
+    @Test
+    void getDashboardMetrics_ReturnsFilteredMetrics() {
+        Executor sameThread = Runnable::run;
+        ItemController controller = new ItemController(
+                itemRepository,
+                categoryRepository,
+                itemModel,
+                matcherService,
+                itemDataAggregator,
+                sameThread);
+        DashboardMetrics metrics = new DashboardMetrics(3, 3, 0, 0, 0);
+        when(itemRepository.countMetricsWithFilters(any(ItemSearchCriteria.class))).thenReturn(metrics);
+
+        ResponseEntity<DashboardMetrics> response = controller.getDashboardMetrics(
+                "phone", "Lost", 1, 2026, 5, 7).join();
+
+        assertTrue(response.getStatusCode().is2xxSuccessful());
+        assertEquals(metrics, response.getBody());
+
+        ArgumentCaptor<ItemSearchCriteria> captor = ArgumentCaptor.forClass(ItemSearchCriteria.class);
+        verify(itemRepository).countMetricsWithFilters(captor.capture());
         assertEquals("phone", captor.getValue().keyword());
         assertEquals("Lost", captor.getValue().status());
         assertEquals(1, captor.getValue().categoryId());

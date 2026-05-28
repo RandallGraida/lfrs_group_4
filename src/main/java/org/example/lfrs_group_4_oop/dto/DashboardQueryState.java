@@ -17,10 +17,6 @@ public record DashboardQueryState(
         return new ItemSearchCriteria(keyword, status, categoryId, year, month, reporterId);
     }
 
-    public ItemSearchCriteria toMetricCriteria(String metricStatus) {
-        return new ItemSearchCriteria(keyword, metricStatus, categoryId, year, month, reporterId);
-    }
-
     public String toCacheKey() {
         return "%s|%s|%s|%s|%s|%s|%d|%d".formatted(
                 normalize(keyword),
@@ -31,6 +27,16 @@ public record DashboardQueryState(
                 reporterId,
                 page,
                 size);
+    }
+
+    public String toFilterCacheKey() {
+        return "%s|%s|%s|%s|%s|%s".formatted(
+                normalize(keyword),
+                normalize(status),
+                categoryId,
+                year,
+                month,
+                reporterId);
     }
 
     private String normalize(String value) {

@@ -1,7 +1,8 @@
 package org.example.lfrs_group_4_oop.dao;
 
-import org.example.lfrs_group_4_oop.dto.MonthlyStatusCount;
+import org.example.lfrs_group_4_oop.dto.DashboardMetrics;
 import org.example.lfrs_group_4_oop.dto.ItemSearchCriteria;
+import org.example.lfrs_group_4_oop.dto.MonthlyStatusCount;
 import org.example.lfrs_group_4_oop.dto.PaginatedResponse;
 import org.example.lfrs_group_4_oop.entity.Item;
 import org.example.lfrs_group_4_oop.exception.DatabaseException;
@@ -48,7 +49,7 @@ public class ItemDao extends BaseDao implements ItemRepository {
      * @throws DatabaseException if a database access error occurs or the SQL execution fails.
      */
     @Override
-    @CacheEvict(cacheNames = {"items", "itemCounts", "itemTrends"}, allEntries = true)
+    @CacheEvict(cacheNames = {"items", "itemCounts", "itemMetrics", "itemTrends"}, allEntries = true)
     public void save(Item item) {
         if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
             Item saved = org.example.lfrs_group_4_oop.util.HttpClientUtils.post("/api/items", item, Item.class);
@@ -91,7 +92,7 @@ public class ItemDao extends BaseDao implements ItemRepository {
      * @throws DatabaseException if a database access error occurs during the update.
      */
     @Override
-    @CacheEvict(cacheNames = {"items", "itemCounts", "itemTrends"}, allEntries = true)
+    @CacheEvict(cacheNames = {"items", "itemCounts", "itemMetrics", "itemTrends"}, allEntries = true)
     public void update(Item item) {
         if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
             org.example.lfrs_group_4_oop.util.HttpClientUtils.put("/api/items", item, Item.class);
@@ -125,7 +126,7 @@ public class ItemDao extends BaseDao implements ItemRepository {
      * @throws DatabaseException if an error occurs while executing the delete query.
      */
     @Override
-    @CacheEvict(cacheNames = {"items", "itemCounts", "itemTrends"}, allEntries = true)
+    @CacheEvict(cacheNames = {"items", "itemCounts", "itemMetrics", "itemTrends"}, allEntries = true)
     public void delete(Integer id) {
         if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
             return;
@@ -256,7 +257,7 @@ public class ItemDao extends BaseDao implements ItemRepository {
     }
 
     @Override
-    @Cacheable(cacheNames = "itemCounts", key = "#criteria.toString()")
+    @Cacheable(cacheNames = "itemCounts", key = "#criteria == null ? 'all' : #criteria.toString()")
     public long countWithFilters(ItemSearchCriteria criteria) {
         if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
             PaginatedResponse<Item> response = HttpClientUtils.getPaginated(
@@ -278,6 +279,49 @@ public class ItemDao extends BaseDao implements ItemRepository {
         } catch (SQLException e) {
             throw new DatabaseException("Error counting filtered items: " + e.getMessage(), e);
         }
+    }
+
+    @Override
+    @Cacheable(cacheNames = "itemMetrics", key = "#criteria == null ? 'all' : #criteria.toString()")
+    public DashboardMetrics countMetricsWithFilters(ItemSearchCriteria criteria) {
+        if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
+            return HttpClientUtils.get(buildDashboardMetricsQueryPath(criteria), DashboardMetrics.class);
+        }
+
+        QueryParts queryParts = buildFilterClause(criteria);
+        String sql = "SELECT items.status, COUNT(*) AS count FROM items"
+                + queryParts.whereClause()
+                + " GROUP BY items.status";
+        long total = 0L;
+        long lost = 0L;
+        long found = 0L;
+        long claimed = 0L;
+
+        try (Connection conn = getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            List<Object> params = queryParts.params();
+            for (int i = 0; i < params.size(); i++) {
+                pstmt.setObject(i + 1, params.get(i));
+            }
+            try (ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) {
+                    String status = rs.getString("status");
+                    long count = rs.getLong("count");
+                    total += count;
+                    if ("Lost".equalsIgnoreCase(status)) {
+                        lost += count;
+                    } else if ("Found".equalsIgnoreCase(status)) {
+                        found += count;
+                    } else if ("Claimed".equalsIgnoreCase(status)) {
+                        claimed += count;
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            throw new DatabaseException("Error counting dashboard metrics: " + e.getMessage(), e);
+        }
+
+        return new DashboardMetrics(total, lost, found, claimed, found);
     }
 
     /**
@@ -313,7 +357,7 @@ public class ItemDao extends BaseDao implements ItemRepository {
      * @throws DatabaseException if an error occurs executing the update query.
      */
     @Override
-    @CacheEvict(cacheNames = {"items", "itemCounts", "itemTrends"}, allEntries = true)
+    @CacheEvict(cacheNames = {"items", "itemCounts", "itemMetrics", "itemTrends"}, allEntries = true)
     public void updateStatus(Integer id, String status) {
         if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
             org.example.lfrs_group_4_oop.util.HttpClientUtils.put(
@@ -492,6 +536,23 @@ public class ItemDao extends BaseDao implements ItemRepository {
         }
         addParam(params, "page", page);
         addParam(params, "size", size);
+        if (!params.isEmpty()) {
+            query.append("?").append(String.join("&", params));
+        }
+        return query.toString();
+    }
+
+    private String buildDashboardMetricsQueryPath(ItemSearchCriteria criteria) {
+        StringBuilder query = new StringBuilder("/api/items/dashboard-metrics");
+        List<String> params = new ArrayList<>();
+        if (criteria != null) {
+            addParam(params, "keyword", criteria.keyword());
+            addParam(params, "status", normalizeStatus(criteria.status()));
+            addParam(params, "categoryId", criteria.categoryId());
+            addParam(params, "year", criteria.year());
+            addParam(params, "month", criteria.month());
+            addParam(params, "reporterId", criteria.reporterId());
+        }
         if (!params.isEmpty()) {
             query.append("?").append(String.join("&", params));
         }

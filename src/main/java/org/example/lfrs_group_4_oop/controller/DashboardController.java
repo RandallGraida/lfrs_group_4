@@ -648,13 +648,14 @@ public class DashboardController {
 
         var cachedPage = ClientCacheService.getDashboardPage(queryState);
         CompletableFuture<DashboardPageResult> pageFuture = cachedPage
-                .map(entry -> CompletableFuture.completedFuture(new DashboardPageResult(
-                        entry.items(), entry.totalItems(), entry.totalPages(), entry.metrics())))
+                .map(entry -> CompletableFuture.completedFuture(new DashboardPageResult(entry.items())))
                 .orElseGet(() -> createPageFuture(queryState));
+        CompletableFuture<DashboardMetrics> metricsFuture = createMetricsFuture(queryState);
 
         CompletableFuture<TrendMetrics> trendFuture = FxAsync.supply(() -> loadTrends(queryState.reporterId()));
 
-        pageFuture.thenCombine(trendFuture, DashboardLoadResult::new)
+        pageFuture.thenCombine(metricsFuture, DashboardPageWithMetrics::new)
+                .thenCombine(trendFuture, DashboardLoadResult::new)
                 .whenComplete((result, throwable) -> FxAsync.runOnFxThread(() -> {
                     if (searchToken != latestSearchToken.get()) {
                         return;
@@ -671,18 +672,23 @@ public class DashboardController {
     private CompletableFuture<DashboardPageResult> createPageFuture(DashboardQueryState queryState) {
         CompletableFuture<List<Item>> itemsFuture = FxAsync.supply(
                 () -> itemRepository.searchWithFilters(queryState.toCriteria(), queryState.page(), queryState.size()));
-        CompletableFuture<DashboardMetrics> metricsFuture = FxAsync.supply(() -> calculateMetrics(queryState));
-        CompletableFuture<Long> totalFuture = FxAsync.supply(() -> itemRepository.countWithFilters(queryState.toCriteria()));
 
-        return CompletableFuture.allOf(itemsFuture, metricsFuture, totalFuture)
-                .thenApply(_ -> {
-                    List<ItemDisplayDto> dtos = aggregatePageItems(itemsFuture.join());
-                    long loadedTotalItems = totalFuture.join();
-                    int loadedTotalPages = loadedTotalItems == 0 ? 1 : (int) Math.ceil((double) loadedTotalItems / queryState.size());
-                    DashboardMetrics metrics = metricsFuture.join();
-                    ClientCacheService.putDashboardPage(queryState, dtos, loadedTotalItems, loadedTotalPages, metrics);
-                    return new DashboardPageResult(dtos, loadedTotalItems, loadedTotalPages, metrics);
+        return itemsFuture
+                .thenApply(items -> {
+                    List<ItemDisplayDto> dtos = aggregatePageItems(items);
+                    ClientCacheService.putDashboardPage(queryState, dtos);
+                    return new DashboardPageResult(dtos);
                 });
+    }
+
+    private CompletableFuture<DashboardMetrics> createMetricsFuture(DashboardQueryState queryState) {
+        return ClientCacheService.getDashboardMetrics(queryState)
+                .map(CompletableFuture::completedFuture)
+                .orElseGet(() -> FxAsync.supply(() -> {
+                    DashboardMetrics metrics = itemRepository.countMetricsWithFilters(queryState.toCriteria());
+                    ClientCacheService.putDashboardMetrics(queryState, metrics);
+                    return metrics;
+                }));
     }
 
     private DashboardQueryState buildQueryState(int requestedPage) {
@@ -736,14 +742,6 @@ public class DashboardController {
                 .toList();
     }
 
-    private DashboardMetrics calculateMetrics(DashboardQueryState queryState) {
-        long total = itemRepository.countWithFilters(queryState.toCriteria());
-        long lost = itemRepository.countWithFilters(queryState.toMetricCriteria("Lost"));
-        long found = itemRepository.countWithFilters(queryState.toMetricCriteria("Found"));
-        long claimed = itemRepository.countWithFilters(queryState.toMetricCriteria("Claimed"));
-        return new DashboardMetrics(total, lost, found, claimed, found);
-    }
-
     private TrendMetrics loadTrends(Integer reporterId) {
         if (reportService == null) {
             return null;
@@ -757,13 +755,14 @@ public class DashboardController {
     }
 
     private void applyDashboardResult(DashboardQueryState queryState, DashboardLoadResult result) {
-        DashboardPageResult pageResult = result.pageResult();
+        DashboardPageResult pageResult = result.pageWithMetrics().pageResult();
+        DashboardMetrics metrics = result.pageWithMetrics().metrics();
         currentPage = queryState.page();
         pageSize = queryState.size();
-        totalItems = pageResult.totalItems();
-        totalPages = pageResult.totalPages();
+        totalItems = metrics.total();
+        totalPages = totalItems == 0 ? 1 : (int) Math.ceil((double) totalItems / queryState.size());
         itemTable.setItems(FXCollections.observableArrayList(pageResult.items()));
-        updateOverviewUI(pageResult.metrics());
+        updateOverviewUI(metrics);
         updatePaginatedTable();
         if (result.trends() != null) {
             updateTrendUI(result.trends());
@@ -791,13 +790,12 @@ public class DashboardController {
         if (pageSizeComboBox != null) pageSizeComboBox.setDisable(loading);
     }
 
-    private record DashboardPageResult(
-            List<ItemDisplayDto> items,
-            long totalItems,
-            int totalPages,
-            DashboardMetrics metrics) {
+    private record DashboardPageResult(List<ItemDisplayDto> items) {
     }
 
-    private record DashboardLoadResult(DashboardPageResult pageResult, TrendMetrics trends) {
+    private record DashboardPageWithMetrics(DashboardPageResult pageResult, DashboardMetrics metrics) {
+    }
+
+    private record DashboardLoadResult(DashboardPageWithMetrics pageWithMetrics, TrendMetrics trends) {
     }
 }
