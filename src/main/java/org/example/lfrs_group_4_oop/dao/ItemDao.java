@@ -521,16 +521,28 @@ public class ItemDao extends BaseDao implements ItemRepository {
             params.add(criteria.reporterId());
         }
 
-        DateRange dateRange = buildDateRange(criteria.year(), criteria.month());
-        if (dateRange != null) {
-            sql.append(" AND items.date_reported >= ? AND items.date_reported < ?");
-            if (isPostgres()) {
-                params.add(java.sql.Timestamp.valueOf(dateRange.start()));
-                params.add(java.sql.Timestamp.valueOf(dateRange.end()));
-            } else {
-                params.add(dateRange.start().format(formatter));
-                params.add(dateRange.end().format(formatter));
+        if (criteria.year() != null) {
+            DateRange dateRange = buildDateRange(criteria.year(), criteria.month());
+            if (dateRange != null) {
+                sql.append(" AND items.date_reported >= ? AND items.date_reported < ?");
+                if (isPostgres()) {
+                    params.add(java.sql.Timestamp.valueOf(dateRange.start()));
+                    params.add(java.sql.Timestamp.valueOf(dateRange.end()));
+                } else {
+                    params.add(dateRange.start().format(formatter));
+                    params.add(dateRange.end().format(formatter));
+                }
             }
+        } else if (criteria.month() != null) {
+            if (criteria.month() < 1 || criteria.month() > 12) {
+                throw new DatabaseException("Month filter must be between 1 and 12.");
+            }
+            if (isPostgres()) {
+                sql.append(" AND EXTRACT(MONTH FROM items.date_reported) = ?");
+            } else {
+                sql.append(" AND CAST(strftime('%m', items.date_reported) AS INTEGER) = ?");
+            }
+            params.add(criteria.month());
         }
 
         return new QueryParts(sql.toString(), params);
@@ -591,14 +603,11 @@ public class ItemDao extends BaseDao implements ItemRepository {
     }
 
     private DateRange buildDateRange(Integer year, Integer month) {
-        if (year == null && month == null) {
+        if (year == null) {
             return null;
         }
         if (month != null && (month < 1 || month > 12)) {
             throw new DatabaseException("Month filter must be between 1 and 12.");
-        }
-        if (year == null) {
-            throw new DatabaseException("Year filter is required when month filter is supplied.");
         }
 
         LocalDateTime start = month == null
