@@ -16,7 +16,13 @@ import org.springframework.stereotype.Service;
  * Ensuring that the UI layer receives descriptive names instead of raw IDs.
  */
 @Service
-public record ItemDataAggregator(CategoryRepository categoryRepository) {
+public class ItemDataAggregator {
+
+    private final CategoryRepository categoryRepository;
+
+    public ItemDataAggregator(CategoryRepository categoryRepository) {
+        this.categoryRepository = categoryRepository;
+    }
 
     /**
      * @param item The item entity to convert.

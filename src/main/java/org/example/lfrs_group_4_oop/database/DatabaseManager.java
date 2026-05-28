@@ -125,6 +125,7 @@ public class DatabaseManager {
             for (String query : sqLiteTables) {
                 stmt.execute(query);
             }
+            createIndexes(stmt);
 
             seedUsers(stmt);
             seedCategories(stmt);
@@ -174,6 +175,7 @@ public class DatabaseManager {
             }
 
             createTables(stmt);
+            createIndexes(stmt);
             stmt.executeBatch();
 
             seedUsers(stmt);
@@ -274,6 +276,22 @@ public class DatabaseManager {
         };
 
         for (String query : tableCreationQueries) {
+            stmt.addBatch(query);
+        }
+    }
+
+    private static void createIndexes(Statement stmt) throws SQLException {
+        String[] indexQueries = {
+            "CREATE INDEX IF NOT EXISTS idx_items_status ON items (status);",
+            "CREATE INDEX IF NOT EXISTS idx_items_category_id ON items (category_id);",
+            "CREATE INDEX IF NOT EXISTS idx_items_reporter_id ON items (reporter_id);",
+            "CREATE INDEX IF NOT EXISTS idx_items_date_reported ON items (date_reported);",
+            "CREATE INDEX IF NOT EXISTS idx_items_reporter_date ON items (reporter_id, date_reported);",
+            "CREATE INDEX IF NOT EXISTS idx_items_status_date ON items (status, date_reported);",
+            "CREATE INDEX IF NOT EXISTS idx_claims_item_id ON claims (item_id);"
+        };
+
+        for (String query : indexQueries) {
             stmt.addBatch(query);
         }
     }
