@@ -1,6 +1,7 @@
 package org.example.lfrs_group_4_oop.dao;
 
 import org.example.lfrs_group_4_oop.database.DatabaseManager;
+import org.example.lfrs_group_4_oop.dto.ItemSearchCriteria;
 import org.example.lfrs_group_4_oop.dto.MonthlyStatusCount;
 import org.example.lfrs_group_4_oop.entity.Item;
 import org.junit.jupiter.api.BeforeAll;
@@ -126,6 +127,25 @@ public class ItemDaoTest {
         assertEquals(1L, lookup.get(previousKey).get("Lost"));
         assertEquals(1L, lookup.get(previousKey).get("Found"));
         assertEquals(1L, lookup.get(previousKey).get("Claimed"));
+    }
+
+    @Test
+    public void testPaginatedSearchWithTotalCount() {
+        saveItemWithDate("Lost", LocalDateTime.of(2026, 5, 1, 10, 0));
+        saveItemWithDate("Lost", LocalDateTime.of(2026, 5, 2, 10, 0));
+        saveItemWithDate("Lost", LocalDateTime.of(2026, 5, 3, 10, 0));
+        saveItemWithDate("Found", LocalDateTime.of(2026, 5, 4, 10, 0));
+
+        ItemSearchCriteria criteria = new ItemSearchCriteria(null, "Lost", null, 2026, 5, null);
+
+        List<Item> firstPage = itemDao.searchWithFilters(criteria, 1, 2);
+        List<Item> secondPage = itemDao.searchWithFilters(criteria, 2, 2);
+        long total = itemDao.countWithFilters(criteria);
+
+        assertEquals(2, firstPage.size());
+        assertEquals(1, secondPage.size());
+        assertEquals(3L, total);
+        assertTrue(firstPage.get(0).getDateReported().isAfter(firstPage.get(1).getDateReported()));
     }
 
     private void saveItemWithDate(String status, LocalDateTime date) {

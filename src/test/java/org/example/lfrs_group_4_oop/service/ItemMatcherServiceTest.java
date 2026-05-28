@@ -31,7 +31,7 @@ class ItemMatcherServiceTest {
         Item lostItem = createItem("iPhone", 1, ItemModel.STATUS_LOST);
         Item foundItem = createItem("iPhone", 1, ItemModel.STATUS_FOUND);
 
-        when(itemRepository.findAll()).thenReturn(List.of(foundItem));
+        when(itemRepository.findByStatus(ItemModel.STATUS_FOUND)).thenReturn(List.of(foundItem));
 
         List<Item> matches = itemMatcherService.findMatches(lostItem);
 
@@ -44,7 +44,7 @@ class ItemMatcherServiceTest {
         Item lostItem = createItem("Blue Wallet", 1, ItemModel.STATUS_LOST);
         Item foundItem = createItem("Navy Wallet", 1, ItemModel.STATUS_FOUND);
 
-        when(itemRepository.findAll()).thenReturn(List.of(foundItem));
+        when(itemRepository.findByStatus(ItemModel.STATUS_FOUND)).thenReturn(List.of(foundItem));
 
         List<Item> matches = itemMatcherService.findMatches(lostItem);
 
@@ -57,7 +57,7 @@ class ItemMatcherServiceTest {
         Item lostItem = createItem("Keys", 1, ItemModel.STATUS_LOST);
         Item foundItem = createItem("Keys", 2, ItemModel.STATUS_FOUND);
 
-        when(itemRepository.findAll()).thenReturn(List.of(foundItem));
+        when(itemRepository.findByStatus(ItemModel.STATUS_FOUND)).thenReturn(List.of(foundItem));
 
         List<Item> matches = itemMatcherService.findMatches(lostItem);
 
@@ -69,7 +69,7 @@ class ItemMatcherServiceTest {
         Item lostItem = createItem("Red Umbrella", 1, ItemModel.STATUS_LOST);
         Item foundItem = createItem("Blue Backpack", 1, ItemModel.STATUS_FOUND);
 
-        when(itemRepository.findAll()).thenReturn(List.of(foundItem));
+        when(itemRepository.findByStatus(ItemModel.STATUS_FOUND)).thenReturn(List.of(foundItem));
 
         List<Item> matches = itemMatcherService.findMatches(lostItem);
 
@@ -79,7 +79,7 @@ class ItemMatcherServiceTest {
     @Test
     void findMatches_EmptyResults_ReturnsEmptyList() {
         Item lostItem = createItem("iPhone", 1, ItemModel.STATUS_LOST);
-        when(itemRepository.findAll()).thenReturn(List.of());
+        when(itemRepository.findByStatus(ItemModel.STATUS_FOUND)).thenReturn(List.of());
 
         List<Item> matches = itemMatcherService.findMatches(lostItem);
 
