@@ -18,10 +18,14 @@ import org.example.lfrs_group_4_oop.entity.Item;
 import org.example.lfrs_group_4_oop.entity.User;
 import org.example.lfrs_group_4_oop.model.ItemModel;
 import org.example.lfrs_group_4_oop.repository.CategoryRepository;
+import org.example.lfrs_group_4_oop.util.ClientCacheService;
+import org.example.lfrs_group_4_oop.util.FxAsync;
 
 import java.io.File;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 
 /**
  * Controller responsible for managing the Report Item view.
@@ -65,6 +69,9 @@ public class ReportController {
     private Label statusLabel;
 
     @FXML
+    private Button submitButton;
+
+    @FXML
     @SuppressWarnings("unused")
     private Button navDashboard;
     @FXML
@@ -86,6 +93,7 @@ public class ReportController {
     private User currentUser;
     private String selectedImagePath;
     private org.example.lfrs_group_4_oop.service.ReportService reportService;
+    private Executor backendReadExecutor;
 
     // No-arg constructor for JavaFX
     public ReportController() {
@@ -93,19 +101,28 @@ public class ReportController {
 
     // Autowired constructor for Spring Boot dependency injection
     @org.springframework.beans.factory.annotation.Autowired
-    public ReportController(org.example.lfrs_group_4_oop.service.ReportService reportService) {
+    public ReportController(
+            org.example.lfrs_group_4_oop.service.ReportService reportService,
+            @org.springframework.beans.factory.annotation.Qualifier("backendReadExecutor") Executor backendReadExecutor) {
         this.reportService = reportService;
+        this.backendReadExecutor = backendReadExecutor;
     }
 
     @org.springframework.web.bind.annotation.GetMapping("/trends")
-    public org.springframework.http.ResponseEntity<org.example.lfrs_group_4_oop.dto.TrendMetrics> getTrends(
+    public CompletableFuture<org.springframework.http.ResponseEntity<org.example.lfrs_group_4_oop.dto.TrendMetrics>> getTrends(
             @org.springframework.web.bind.annotation.RequestParam(required = false) Integer reporterId) {
-        try {
-            org.example.lfrs_group_4_oop.dto.TrendMetrics trends = reportService.calculateTrends(reporterId);
-            return org.springframework.http.ResponseEntity.ok(trends);
-        } catch (Exception _) {
-            return org.springframework.http.ResponseEntity.badRequest().build();
-        }
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                org.example.lfrs_group_4_oop.dto.TrendMetrics trends = reportService.calculateTrends(reporterId);
+                return org.springframework.http.ResponseEntity.ok(trends);
+            } catch (Exception _) {
+                return org.springframework.http.ResponseEntity.badRequest().build();
+            }
+        }, getReadExecutor());
+    }
+
+    private Executor getReadExecutor() {
+        return backendReadExecutor != null ? backendReadExecutor : CompletableFuture.delayedExecutor(0, java.util.concurrent.TimeUnit.MILLISECONDS);
     }
 
     @FXML
@@ -168,7 +185,14 @@ public class ReportController {
             }
         });
 
-        List<Category> categories = categoryRepository.findAll();
+        categoryComboBox.setDisable(true);
+        FxAsync.onFxSuccess(
+                FxAsync.supply(() -> ClientCacheService.getCategories(categoryRepository)),
+                this::applyCategories);
+    }
+
+    private void applyCategories(List<Category> categories) {
+        categoryComboBox.setDisable(false);
         categoryComboBox.setItems(FXCollections.observableArrayList(categories));
         if (!categories.isEmpty()) {
             categoryComboBox.setValue(categories.getFirst());
@@ -208,38 +232,58 @@ public class ReportController {
             return;
         }
 
-        try {
-            Item item = new Item();
-            item.setTitle(titleField.getText());
-            item.setDescription(descriptionField.getText());
-            item.setStatus(ItemModel.STATUS_LOST);
-            item.setLocation(locationField.getText());
-            item.setImagePath(selectedImagePath);
-            item.setDateReported(LocalDateTime.now());
-            
-            Category selectedCategory = categoryComboBox.getValue();
-            if (selectedCategory != null) {
-                item.setCategoryId(selectedCategory.getId());
-            }
+        Item item = buildItemFromForm();
+        setSubmitLoading(true);
+        FxAsync.supply(() -> {
+                    itemModel.registerItem(item);
+                    return item;
+                })
+                .whenComplete((_, throwable) -> FxAsync.runOnFxThread(() -> {
+                    setSubmitLoading(false);
+                    if (throwable != null) {
+                        statusLabel.setText("Error: " + throwable.getMessage());
+                        statusLabel.setStyle("-fx-text-fill: red;");
+                        return;
+                    }
+                    ClientCacheService.invalidateDashboardPages();
+                    statusLabel.setText("Item reported successfully!");
+                    statusLabel.setStyle("-fx-text-fill: green;");
+                    clearForm();
+                }));
+    }
 
-            if (currentUser != null) {
-                item.setReporterId(currentUser.getId());
-            }
+    private Item buildItemFromForm() {
+        Item item = new Item();
+        item.setTitle(titleField.getText());
+        item.setDescription(descriptionField.getText());
+        item.setStatus(ItemModel.STATUS_LOST);
+        item.setLocation(locationField.getText());
+        item.setImagePath(selectedImagePath);
+        item.setDateReported(LocalDateTime.now());
 
-            itemModel.registerItem(item);
-            statusLabel.setText("Item reported successfully!");
-            statusLabel.setStyle("-fx-text-fill: green;");
-            
-            // Clear form to allow subsequent submissions
-            titleField.clear();
-            descriptionField.clear();
-            locationField.clear();
-            selectedImagePath = null;
-            imagePathLabel.setText("No file selected");
+        Category selectedCategory = categoryComboBox.getValue();
+        if (selectedCategory != null) {
+            item.setCategoryId(selectedCategory.getId());
+        }
 
-        } catch (Exception e) {
-            statusLabel.setText("Error: " + e.getMessage());
-            statusLabel.setStyle("-fx-text-fill: red;");
+        if (currentUser != null) {
+            item.setReporterId(currentUser.getId());
+        }
+        return item;
+    }
+
+    private void clearForm() {
+        titleField.clear();
+        descriptionField.clear();
+        locationField.clear();
+        selectedImagePath = null;
+        imagePathLabel.setText("No file selected");
+    }
+
+    private void setSubmitLoading(boolean loading) {
+        if (submitButton != null) {
+            submitButton.setDisable(loading);
+            submitButton.setText(loading ? "Saving..." : "Submit Report");
         }
     }
 
