@@ -31,7 +31,11 @@ The project follows a **Layered Architecture** with dynamic interceptors support
 - **User Roles:** New users default to "Standard User". Manual administrative creation is disabled.
 - **Profile Management:** `UserModel.updateProfile` handles the validation and persistence of user/student details.
 - **Reporting:** `ItemModel.registerItem` handles the business logic for submitting lost/found reports, including category validation. All new submissions default to the 'Lost' status.
-- **Metrics & Overview:** `ReportService` provides dynamic in-memory statistics calculation from filtered item lists, avoiding redundant database `COUNT` queries. It also computes month-over-month trend metrics using `calculateTrends(Integer reporterId)` which executes a single optimized SQL aggregation query via `ItemRepository.getMonthlyStatusCounts` (grouped by `strftime('%Y-%m', date_reported)`) to prevent N+1 query overhead. Additionally, a high-performance in-memory TableView pagination system segments lists dynamically while maintaining global aggregation for all overview metrics.
+- **Metrics, Pagination & Caching:**
+    - **Unified Metrics Aggregation:** Rather than counting filtered datasets in Java memory, the database executes a highly optimized status grouping query (`countMetricsWithFilters(criteria)`) returning `DashboardMetrics` in a single trip.
+    - **Server-Side Pagination:** Exposes RESTful endpoint `/api/items` supporting `page` and `size` parameters. `ItemDao` appends dynamic SQL `LIMIT` and `OFFSET` clauses to database operations to ensure minimal memory usage and rapid response times.
+    - **Spring Cache Engine:** To minimize query execution delays under high concurrency, Spring Boot's caching framework is integrated at the repository layer. The cache is organized into four namespaces: `items`, `itemCounts`, `itemMetrics`, and `itemTrends`. Any database state changes (save, update, delete, status change) trigger immediate, clean cache invalidation across all collections via `@CacheEvict(allEntries = true)`.
+    - **Trend Computations:** MoM trends continue to group reporting trends into single efficient queries using SQLite/PostgreSQL `strftime`/`to_char` formatters to eliminate N+1 loop fetches.
 - **Matching Engine:** `ItemMatcherService` identifies potential matches using keyword analysis and category filtering.
 - **Search Engine:** Keyword-based searching and multi-parameter filtering (including `reporterId` for "My Reports") via `ItemRepository`. Optimized using SQL `LEFT JOIN` on `users` table to retrieve `reporter_name` efficiently.
 
@@ -60,5 +64,5 @@ The application manages two distinct execution configurations:
 3.  **Controller API Mocking:** MockMvc controllers are verified across HTTP requests (`LoginControllerTest`, `ReportControllerTest`, `UserControllerTest`).
 4.  **Simulation:** Full lifecycle testing in `SystemEndToEndSimulationTest.java`.
 
-Run all tests: `./mvnw test` (All 107 tests pass successfully)
+Run all tests: `./mvnw test` (All 117 tests pass successfully)
 

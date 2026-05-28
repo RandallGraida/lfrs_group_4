@@ -13,8 +13,13 @@ This repository is a Java 24 Maven project with a hybrid JavaFX client and Sprin
 ## Coding Style & Naming Conventions
 Use standard Java conventions: PascalCase for classes, camelCase for fields and methods, uppercase snake case for constants. Keep utility classes non-instantiable with private constructors. Prefer explicit SQL columns, not `SELECT *`. Keep controllers thin and move business rules into `model` and `service`. Match FXML/controller naming and package structure, for example `fxml/auth/Login.fxml` with `controller/LoginController.java`.
 
+## Performance, Async & Caching Guidelines
+- **Asynchronous Execution:** All remote fetches and heavy computations on the frontend client are run asynchronously using `FxAsync.supply` or `FxAsync.run` to keep the UI thread completely responsive.
+- **Unified Cache Control:** Client-side caching is managed by `ClientCacheService`. Dashboard pages are cached independently of dashboard metrics. Metrics use filter-only caching keys (`DashboardQueryState.toFilterCacheKey`) so they are reused across page navigations under the same filter.
+- **Backend Caching:** Spring Boot caching annotations (`@Cacheable` and `@CacheEvict`) are applied to `ItemDao`. Cache names include `items`, `itemCounts`, `itemMetrics`, and `itemTrends`. Any status updates, additions, or deletions must evict all cache entries to preserve data consistency.
+
 ## Testing Guidelines
-Testing uses JUnit 5 with Spring Boot test support and MockMvc for API tests. Place tests in the matching package under `src/test/java`. Use names like `ItemDaoTest`, `LoginControllerTest`, and `SystemEndToEndSimulationTest`. Run `./mvnw test` before opening a PR; add or update tests when touching DAO queries, validators, controllers, or dashboard/report flows.
+Testing uses JUnit 5 with Spring Boot test support and MockMvc for API tests. Place tests in the matching package under `src/test/java`. Use names like `ItemDaoTest`, `LoginControllerTest`, `ClientCacheServiceTest`, and `SystemEndToEndSimulationTest`. Run `./mvnw test` before opening a PR; add or update tests when touching DAO queries, validators, controllers, or dashboard/report flows.
 
 ## Commit & Pull Request Guidelines
 Recent history uses concise conventional-style messages such as `fix: ...`, `feat: ...`, `perf(api): ...`, and `docs: ...`. Keep commits scoped and descriptive, for example `fix(auth): stabilize login flow`. PRs should summarize user-visible changes, note affected layers, include screenshots for FXML/UI updates, and mention any config or database impact.
@@ -24,3 +29,4 @@ Recent history uses concise conventional-style messages such as `fix: ...`, `fea
 
 ## Agent & Skills Guidance
 AI contributors should also follow the rules and skills defined in `cursor-codex-rules/`, especially `cursor-codex-rules/llm-coding-rules/` and its `skills/*/SKILL.md` files. Use those skill documents for task-specific workflows such as Spring Boot patterns, verification, refactoring, testing, and documentation lookup.
+

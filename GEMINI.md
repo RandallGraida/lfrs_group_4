@@ -52,12 +52,18 @@ This is a modular JavaFX application developed using Java 24 and Maven. It follo
 - **Authentication UI:** Modernized Login and Signup screens featuring a professional 50/50 split-pane design. The left side hosts brand-aligned marketing content (left-aligned), while the right side contains a responsive card-based form with modern gradients, inline validation, and animations.
 - **Profile Management:** Users can view and update their personal/student details via the dedicated Profile page. Transitions between read-only "View" mode and "Edit" mode. Includes support for Avatar management (direct click on picture to upload/delete with deduplicated loading logic), secure Password changes, inline password strength listener feedback, and micro-animations (fade on success, tactile shake on error).
 - **Reporting:** Use the dedicated Report page for submitting new items. Form supports dual segmented modes ("I Lost an Item" / "I Found an Item") with dynamic toggle-pane transitions. Submissions default to 'Lost'. Supports photo selection via `FileChooser`, dynamic category population, and high-fidelity text-area descriptions.
-- **Dashboard & My Reports:** Administrators have a comprehensive overview via the Dashboard, including dynamic in-memory overview statistics and database-driven Month-over-Month (MoM) trend indicator cards showing percentage changes. The TableView uses `CONSTRAINED_RESIZE_POLICY` for equally proportionate columns. Includes a "Reported By" column that is context-aware and hidden in the "My Reports" view.
-- **Performance:** All Item data retrieval queries use SQL `LEFT JOIN` on the `users` table to fetch reporter names in a single database trip, preventing N+1 query overhead. Trend metrics calculations group counts in a single query via `strftime` for maximum efficiency.
+- **Dashboard & My Reports:** Administrators have a comprehensive overview via the Dashboard, including dynamic, database-driven overview statistics and Month-over-Month (MoM) trend indicator cards showing percentage changes. The TableView uses `CONSTRAINED_RESIZE_POLICY` for equally proportionate columns. Includes a "Reported By" column that is context-aware and hidden in the "My Reports" view.
+- **Performance & Async Loading:** 
+  - **Asynchronous Front-End (`FxAsync`):** Heavy remote fetches and UI transitions are executed off the FX Application Thread using CompletableFutures, combining page results, metrics, and trends concurrently to keep the UI exceptionally smooth and responsive.
+  - **Dynamic Pagination API:** Instead of in-memory data truncation, item repository queries incorporate server-side SQL pagination (`LIMIT` and `OFFSET`) dynamically to retrieve only the required page chunk.
+  - **Dual Caching Layer:** Exposes two-tiered caching. Client-side caching (`ClientCacheService`) keeps local memory maps of loaded categories, images, and item pages. Server-side caching (`@Cacheable`) in `ItemDao` optimizes metrics, counts, and trend lists on the database layer. Any database writes automatically evict the cache using `@CacheEvict`.
+  - **Unified Metrics Aggregation:** A dedicated backend endpoint `/api/items/dashboard-metrics` aggregates the counts for all statuses (Total, Lost, Found, Claimed, Unclaimed) in a single database round-trip via a grouped query.
+  - **Filter-Level Metrics Caching:** Metrics are cached at the filter level (`DashboardQueryState.toFilterCacheKey`) independently of page limits/numbers, ensuring that navigating through pages does not trigger redundant count queries.
+  - **Efficient Joins:** All Item data retrieval queries use SQL `LEFT JOIN` on the `users` table to fetch reporter names in a single database trip, preventing N+1 query overhead. Trend metrics calculations group counts in a single query via `strftime` for maximum efficiency.
 - **Testing:** 
   - Unit/Data tests in `src/test/java`.
   - Automated E2E simulation in `src/test/java/.../integration/SystemEndToEndSimulationTest.java`.
-  - Use `./mvnw test` to run all verification. All 107 tests pass.
+  - Use `./mvnw test` to run all verification. All 117 tests pass.
 
 ## Coding Standards
 - Adhere to standard Java naming conventions (PascalCase for classes, camelCase for methods/variables).
