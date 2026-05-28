@@ -1,6 +1,7 @@
 package org.example.lfrs_group_4_oop.repository;
 
 import org.example.lfrs_group_4_oop.dto.MonthlyStatusCount;
+import org.example.lfrs_group_4_oop.dto.DashboardMetrics;
 import org.example.lfrs_group_4_oop.dto.ItemSearchCriteria;
 import org.example.lfrs_group_4_oop.entity.Item;
 import java.util.List;
@@ -27,6 +28,8 @@ public interface ItemRepository extends BaseRepository<Item> {
     List<Item> searchWithFilters(ItemSearchCriteria criteria, int page, int size);
 
     long countWithFilters(ItemSearchCriteria criteria);
+
+    DashboardMetrics countMetricsWithFilters(ItemSearchCriteria criteria);
     
     void updateStatus(Integer id, String status);
 
