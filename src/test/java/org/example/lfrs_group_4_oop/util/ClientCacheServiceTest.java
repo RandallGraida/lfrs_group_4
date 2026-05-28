@@ -56,14 +56,31 @@ class ClientCacheServiceTest {
                 .build();
         DashboardMetrics metrics = new DashboardMetrics(12, 8, 3, 1, 3);
 
-        ClientCacheService.putDashboardPage(queryState, List.of(dto), 12, 2, metrics);
+        ClientCacheService.putDashboardPage(queryState, List.of(dto));
+        ClientCacheService.putDashboardMetrics(queryState, metrics);
 
         var cached = ClientCacheService.getDashboardPage(queryState);
+        var cachedMetrics = ClientCacheService.getDashboardMetrics(queryState);
         assertTrue(cached.isPresent());
-        assertEquals(12, cached.get().totalItems());
+        assertTrue(cachedMetrics.isPresent());
         assertEquals(List.of(dto), cached.get().items());
+        assertEquals(metrics, cachedMetrics.get());
 
         ClientCacheService.invalidateDashboardPages();
         assertTrue(ClientCacheService.getDashboardPage(queryState).isEmpty());
+        assertTrue(ClientCacheService.getDashboardMetrics(queryState).isEmpty());
+    }
+
+    @Test
+    void dashboardMetricsCache_UsesFilterOnlyKey() {
+        DashboardQueryState firstPage = new DashboardQueryState(
+                "phone", "Lost", 1, 2026, 5, 7, 1, 10);
+        DashboardQueryState secondPage = new DashboardQueryState(
+                "phone", "Lost", 1, 2026, 5, 7, 2, 10);
+        DashboardMetrics metrics = new DashboardMetrics(12, 12, 0, 0, 0);
+
+        ClientCacheService.putDashboardMetrics(firstPage, metrics);
+
+        assertEquals(metrics, ClientCacheService.getDashboardMetrics(secondPage).orElseThrow());
     }
 }

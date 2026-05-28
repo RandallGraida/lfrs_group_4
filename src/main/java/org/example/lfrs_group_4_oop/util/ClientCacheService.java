@@ -19,6 +19,7 @@ import java.util.Optional;
 public final class ClientCacheService {
 
     private static final int MAX_DASHBOARD_PAGES = 16;
+    private static final int MAX_DASHBOARD_METRICS = 16;
     private static List<Category> cachedCategories;
 
     private static final Map<String, DashboardPageCacheEntry> DASHBOARD_PAGES =
@@ -26,6 +27,14 @@ public final class ClientCacheService {
                 @Override
                 protected boolean removeEldestEntry(Map.Entry<String, DashboardPageCacheEntry> eldest) {
                     return size() > MAX_DASHBOARD_PAGES;
+                }
+            };
+
+    private static final Map<String, DashboardMetrics> DASHBOARD_METRICS =
+            new LinkedHashMap<>(MAX_DASHBOARD_METRICS, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, DashboardMetrics> eldest) {
+                    return size() > MAX_DASHBOARD_METRICS;
                 }
             };
 
@@ -58,17 +67,23 @@ public final class ClientCacheService {
 
     public static synchronized void putDashboardPage(
             DashboardQueryState queryState,
-            List<ItemDisplayDto> items,
-            long totalItems,
-            int totalPages,
-            DashboardMetrics metrics) {
+            List<ItemDisplayDto> items) {
         DASHBOARD_PAGES.put(
                 queryState.toCacheKey(),
-                new DashboardPageCacheEntry(List.copyOf(items), totalItems, totalPages, metrics));
+                new DashboardPageCacheEntry(List.copyOf(items)));
+    }
+
+    public static synchronized Optional<DashboardMetrics> getDashboardMetrics(DashboardQueryState queryState) {
+        return Optional.ofNullable(DASHBOARD_METRICS.get(queryState.toFilterCacheKey()));
+    }
+
+    public static synchronized void putDashboardMetrics(DashboardQueryState queryState, DashboardMetrics metrics) {
+        DASHBOARD_METRICS.put(queryState.toFilterCacheKey(), metrics);
     }
 
     public static synchronized void invalidateDashboardPages() {
         DASHBOARD_PAGES.clear();
+        DASHBOARD_METRICS.clear();
     }
 
     public static synchronized Optional<Image> getImage(String key) {
@@ -84,10 +99,6 @@ public final class ClientCacheService {
         IMAGE_CACHE.clear();
     }
 
-    public record DashboardPageCacheEntry(
-            List<ItemDisplayDto> items,
-            long totalItems,
-            int totalPages,
-            DashboardMetrics metrics) {
+    public record DashboardPageCacheEntry(List<ItemDisplayDto> items) {
     }
 }

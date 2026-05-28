@@ -4,6 +4,7 @@ import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import org.example.lfrs_group_4_oop.dto.ItemDisplayDto;
 import org.example.lfrs_group_4_oop.dto.ItemSearchCriteria;
+import org.example.lfrs_group_4_oop.dto.DashboardMetrics;
 import org.example.lfrs_group_4_oop.dto.PaginatedResponse;
 import org.example.lfrs_group_4_oop.entity.Item;
 import org.example.lfrs_group_4_oop.model.ItemModel;
@@ -97,6 +98,24 @@ public class ItemController {
                 PaginatedResponse<Item> response =
                         PaginatedResponse.of(items, safePage, safeSize, totalItems);
                 return org.springframework.http.ResponseEntity.ok(response);
+            } catch (Exception _) {
+                return org.springframework.http.ResponseEntity.badRequest().build();
+            }
+        }, getReadExecutor());
+    }
+
+    @org.springframework.web.bind.annotation.GetMapping("/items/dashboard-metrics")
+    public CompletableFuture<org.springframework.http.ResponseEntity<DashboardMetrics>> getDashboardMetrics(
+            @org.springframework.web.bind.annotation.RequestParam(required = false) String keyword,
+            @org.springframework.web.bind.annotation.RequestParam(required = false) String status,
+            @org.springframework.web.bind.annotation.RequestParam(required = false) Integer categoryId,
+            @org.springframework.web.bind.annotation.RequestParam(required = false) Integer year,
+            @org.springframework.web.bind.annotation.RequestParam(required = false) Integer month,
+            @org.springframework.web.bind.annotation.RequestParam(required = false) Integer reporterId) {
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                ItemSearchCriteria criteria = new ItemSearchCriteria(keyword, status, categoryId, year, month, reporterId);
+                return org.springframework.http.ResponseEntity.ok(itemRepository.countMetricsWithFilters(criteria));
             } catch (Exception _) {
                 return org.springframework.http.ResponseEntity.badRequest().build();
             }
