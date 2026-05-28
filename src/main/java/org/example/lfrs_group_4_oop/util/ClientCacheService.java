@@ -4,6 +4,7 @@ import javafx.scene.image.Image;
 import org.example.lfrs_group_4_oop.dto.DashboardMetrics;
 import org.example.lfrs_group_4_oop.dto.DashboardQueryState;
 import org.example.lfrs_group_4_oop.dto.ItemDisplayDto;
+import org.example.lfrs_group_4_oop.dto.TrendMetrics;
 import org.example.lfrs_group_4_oop.entity.Category;
 import org.example.lfrs_group_4_oop.repository.CategoryRepository;
 
@@ -20,6 +21,7 @@ public final class ClientCacheService {
 
     private static final int MAX_DASHBOARD_PAGES = 16;
     private static final int MAX_DASHBOARD_METRICS = 16;
+    private static final int MAX_DASHBOARD_TRENDS = 16;
     private static List<Category> cachedCategories;
 
     private static final Map<String, DashboardPageCacheEntry> DASHBOARD_PAGES =
@@ -35,6 +37,14 @@ public final class ClientCacheService {
                 @Override
                 protected boolean removeEldestEntry(Map.Entry<String, DashboardMetrics> eldest) {
                     return size() > MAX_DASHBOARD_METRICS;
+                }
+            };
+
+    private static final Map<String, TrendMetrics> DASHBOARD_TRENDS =
+            new LinkedHashMap<>(MAX_DASHBOARD_TRENDS, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, TrendMetrics> eldest) {
+                    return size() > MAX_DASHBOARD_TRENDS;
                 }
             };
 
@@ -81,9 +91,18 @@ public final class ClientCacheService {
         DASHBOARD_METRICS.put(queryState.toFilterCacheKey(), metrics);
     }
 
+    public static synchronized Optional<TrendMetrics> getDashboardTrends(DashboardQueryState queryState) {
+        return Optional.ofNullable(DASHBOARD_TRENDS.get(queryState.toFilterCacheKey()));
+    }
+
+    public static synchronized void putDashboardTrends(DashboardQueryState queryState, TrendMetrics trends) {
+        DASHBOARD_TRENDS.put(queryState.toFilterCacheKey(), trends);
+    }
+
     public static synchronized void invalidateDashboardPages() {
         DASHBOARD_PAGES.clear();
         DASHBOARD_METRICS.clear();
+        DASHBOARD_TRENDS.clear();
     }
 
     public static synchronized Optional<Image> getImage(String key) {

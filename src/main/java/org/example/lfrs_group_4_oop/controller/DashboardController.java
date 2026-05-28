@@ -644,15 +644,33 @@ public class DashboardController {
         DashboardQueryState queryState = buildQueryState(requestedPage);
         activeQueryState = queryState;
         long searchToken = latestSearchToken.incrementAndGet();
-        setLoadingState(true);
 
         var cachedPage = ClientCacheService.getDashboardPage(queryState);
+        var cachedMetrics = ClientCacheService.getDashboardMetrics(queryState);
+        var cachedTrends = ClientCacheService.getDashboardTrends(queryState);
+
+        if (cachedPage.isPresent() && cachedMetrics.isPresent() && cachedTrends.isPresent()) {
+            // Synchronous Fast-Path: Immediately render fully cached view to avoid a loading flash
+            DashboardPageResult pageResult = new DashboardPageResult(cachedPage.get().items());
+            DashboardMetrics metrics = cachedMetrics.get();
+            TrendMetrics trends = cachedTrends.get();
+
+            applyDashboardResult(queryState, new DashboardLoadResult(new DashboardPageWithMetrics(pageResult, metrics), trends));
+            setLoadingState(false);
+
+            // Silently refresh in the background to update the cache and update UI if any changed
+            triggerSilentBackgroundRefresh(queryState, searchToken);
+            return;
+        }
+
+        // Standard Async Path: Show loading state since some data is not cached
+        setLoadingState(true);
+
         CompletableFuture<DashboardPageResult> pageFuture = cachedPage
                 .map(entry -> CompletableFuture.completedFuture(new DashboardPageResult(entry.items())))
                 .orElseGet(() -> createPageFuture(queryState));
         CompletableFuture<DashboardMetrics> metricsFuture = createMetricsFuture(queryState);
-
-        CompletableFuture<TrendMetrics> trendFuture = FxAsync.supply(() -> loadTrends(queryState.reporterId()));
+        CompletableFuture<TrendMetrics> trendFuture = createTrendsFuture(queryState);
 
         pageFuture.thenCombine(metricsFuture, DashboardPageWithMetrics::new)
                 .thenCombine(trendFuture, DashboardLoadResult::new)
@@ -663,6 +681,35 @@ public class DashboardController {
                     setLoadingState(false);
                     if (throwable != null) {
                         LOGGER.log(java.util.logging.Level.SEVERE, "Error loading dashboard page", throwable);
+                        return;
+                    }
+                    applyDashboardResult(queryState, result);
+                }));
+    }
+
+    private void triggerSilentBackgroundRefresh(DashboardQueryState queryState, long searchToken) {
+        CompletableFuture<DashboardPageResult> pageFuture = createPageFuture(queryState);
+        CompletableFuture<DashboardMetrics> metricsFuture = FxAsync.supply(() -> {
+            DashboardMetrics metrics = itemRepository.countMetricsWithFilters(queryState.toCriteria());
+            ClientCacheService.putDashboardMetrics(queryState, metrics);
+            return metrics;
+        });
+        CompletableFuture<TrendMetrics> trendFuture = FxAsync.supply(() -> {
+            TrendMetrics trends = loadTrends(queryState.reporterId());
+            if (trends != null) {
+                ClientCacheService.putDashboardTrends(queryState, trends);
+            }
+            return trends;
+        });
+
+        pageFuture.thenCombine(metricsFuture, DashboardPageWithMetrics::new)
+                .thenCombine(trendFuture, DashboardLoadResult::new)
+                .whenComplete((result, throwable) -> FxAsync.runOnFxThread(() -> {
+                    if (searchToken != latestSearchToken.get()) {
+                        return;
+                    }
+                    if (throwable != null) {
+                        LOGGER.log(java.util.logging.Level.WARNING, "Error during dashboard silent background refresh", throwable);
                         return;
                     }
                     applyDashboardResult(queryState, result);
@@ -688,6 +735,18 @@ public class DashboardController {
                     DashboardMetrics metrics = itemRepository.countMetricsWithFilters(queryState.toCriteria());
                     ClientCacheService.putDashboardMetrics(queryState, metrics);
                     return metrics;
+                }));
+    }
+
+    private CompletableFuture<TrendMetrics> createTrendsFuture(DashboardQueryState queryState) {
+        return ClientCacheService.getDashboardTrends(queryState)
+                .map(CompletableFuture::completedFuture)
+                .orElseGet(() -> FxAsync.supply(() -> {
+                    TrendMetrics trends = loadTrends(queryState.reporterId());
+                    if (trends != null) {
+                        ClientCacheService.putDashboardTrends(queryState, trends);
+                    }
+                    return trends;
                 }));
     }
 

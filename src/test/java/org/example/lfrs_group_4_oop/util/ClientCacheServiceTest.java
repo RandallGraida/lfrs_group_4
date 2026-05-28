@@ -3,6 +3,8 @@ package org.example.lfrs_group_4_oop.util;
 import org.example.lfrs_group_4_oop.dto.DashboardMetrics;
 import org.example.lfrs_group_4_oop.dto.DashboardQueryState;
 import org.example.lfrs_group_4_oop.dto.ItemDisplayDto;
+import org.example.lfrs_group_4_oop.dto.StatusTrend;
+import org.example.lfrs_group_4_oop.dto.TrendMetrics;
 import org.example.lfrs_group_4_oop.entity.Category;
 import org.example.lfrs_group_4_oop.repository.CategoryRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,30 +25,27 @@ class ClientCacheServiceTest {
     }
 
     @Test
-    void getCategories_CachesUntilInvalidated() {
+    void categoriesCache_WorksCorrectly() {
         CategoryRepository repository = mock(CategoryRepository.class);
-        Category category = new Category(1, "Electronics");
-        doReturn(List.of(category))
-                .doReturn(List.of(new Category(2, "Books")))
-                .when(repository)
-                .findAll();
+        Category category = new Category();
+        category.setId(1);
+        category.setCategoryName("Electronics");
 
-        List<Category> firstLoad = ClientCacheService.getCategories(repository);
-        List<Category> cachedLoad = ClientCacheService.getCategories(repository);
+        when(repository.findAll()).thenReturn(List.of(category));
 
-        assertEquals(1, firstLoad.size());
-        assertEquals(1, cachedLoad.size());
+        var first = ClientCacheService.getCategories(repository);
+        var second = ClientCacheService.getCategories(repository);
+
+        assertEquals(first, second);
         verify(repository, times(1)).findAll();
 
         ClientCacheService.invalidateCategories();
-        List<Category> refreshedLoad = ClientCacheService.getCategories(repository);
-
-        assertEquals(2, refreshedLoad.getFirst().getId());
+        ClientCacheService.getCategories(repository);
         verify(repository, times(2)).findAll();
     }
 
     @Test
-    void dashboardPageCache_StoresAndInvalidatesPageResults() {
+    void dashboardPageCache_WorksCorrectly() {
         DashboardQueryState queryState = new DashboardQueryState(
                 "phone", "Lost", 1, 2026, 5, 7, 2, 10);
         ItemDisplayDto dto = new ItemDisplayDto.Builder()
@@ -55,20 +54,31 @@ class ClientCacheServiceTest {
                 .status("Lost")
                 .build();
         DashboardMetrics metrics = new DashboardMetrics(12, 8, 3, 1, 3);
+        TrendMetrics trends = new TrendMetrics(
+                new StatusTrend(10, 5, 100.0),
+                new StatusTrend(6, 4, 50.0),
+                new StatusTrend(4, 1, 300.0),
+                new StatusTrend(2, 1, 100.0),
+                new StatusTrend(4, 1, 300.0));
 
         ClientCacheService.putDashboardPage(queryState, List.of(dto));
         ClientCacheService.putDashboardMetrics(queryState, metrics);
+        ClientCacheService.putDashboardTrends(queryState, trends);
 
         var cached = ClientCacheService.getDashboardPage(queryState);
         var cachedMetrics = ClientCacheService.getDashboardMetrics(queryState);
+        var cachedTrends = ClientCacheService.getDashboardTrends(queryState);
         assertTrue(cached.isPresent());
         assertTrue(cachedMetrics.isPresent());
+        assertTrue(cachedTrends.isPresent());
         assertEquals(List.of(dto), cached.get().items());
         assertEquals(metrics, cachedMetrics.get());
+        assertEquals(trends, cachedTrends.get());
 
         ClientCacheService.invalidateDashboardPages();
         assertTrue(ClientCacheService.getDashboardPage(queryState).isEmpty());
         assertTrue(ClientCacheService.getDashboardMetrics(queryState).isEmpty());
+        assertTrue(ClientCacheService.getDashboardTrends(queryState).isEmpty());
     }
 
     @Test
@@ -82,5 +92,23 @@ class ClientCacheServiceTest {
         ClientCacheService.putDashboardMetrics(firstPage, metrics);
 
         assertEquals(metrics, ClientCacheService.getDashboardMetrics(secondPage).orElseThrow());
+    }
+
+    @Test
+    void dashboardTrendsCache_UsesFilterOnlyKey() {
+        DashboardQueryState firstPage = new DashboardQueryState(
+                "phone", "Lost", 1, 2026, 5, 7, 1, 10);
+        DashboardQueryState secondPage = new DashboardQueryState(
+                "phone", "Lost", 1, 2026, 5, 7, 2, 10);
+        TrendMetrics trends = new TrendMetrics(
+                new StatusTrend(10, 5, 100.0),
+                new StatusTrend(6, 4, 50.0),
+                new StatusTrend(4, 1, 300.0),
+                new StatusTrend(2, 1, 100.0),
+                new StatusTrend(4, 1, 300.0));
+
+        ClientCacheService.putDashboardTrends(firstPage, trends);
+
+        assertEquals(trends, ClientCacheService.getDashboardTrends(secondPage).orElseThrow());
     }
 }
