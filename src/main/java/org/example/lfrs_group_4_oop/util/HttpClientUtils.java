@@ -145,7 +145,7 @@ public final class HttpClientUtils {
                 }
                 return mapper.readValue(response.body(), responseClass);
             }
-            throw new RuntimeException("HTTP POST failed with status: " + response.statusCode());
+            throw new RuntimeException("HTTP POST failed with status: " + response.statusCode() + ", response: " + response.body());
         } catch (Exception e) {
             throw new RuntimeException("POST Request failed: " + e.getMessage(), e);
         }
@@ -169,7 +169,7 @@ public final class HttpClientUtils {
             if (response.statusCode() >= 200 && response.statusCode() < 300) {
                 return mapper.readValue(response.body(), responseClass);
             }
-            throw new RuntimeException("HTTP PUT failed with status: " + response.statusCode());
+            throw new RuntimeException("HTTP PUT failed with status: " + response.statusCode() + ", response: " + response.body());
         } catch (Exception e) {
             throw new RuntimeException("PUT Request failed: " + e.getMessage(), e);
         }
