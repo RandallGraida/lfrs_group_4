@@ -516,8 +516,13 @@ public class ItemDao extends BaseDao implements ItemRepository {
         DateRange dateRange = buildDateRange(criteria.year(), criteria.month());
         if (dateRange != null) {
             sql.append(" AND items.date_reported >= ? AND items.date_reported < ?");
-            params.add(dateRange.start().format(formatter));
-            params.add(dateRange.end().format(formatter));
+            if (isPostgres()) {
+                params.add(java.sql.Timestamp.valueOf(dateRange.start()));
+                params.add(java.sql.Timestamp.valueOf(dateRange.end()));
+            } else {
+                params.add(dateRange.start().format(formatter));
+                params.add(dateRange.end().format(formatter));
+            }
         }
 
         return new QueryParts(sql.toString(), params);
