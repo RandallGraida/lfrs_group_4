@@ -241,6 +241,8 @@ public class ReportController {
                 .whenComplete((_, throwable) -> FxAsync.runOnFxThread(() -> {
                     setSubmitLoading(false);
                     if (throwable != null) {
+                        System.err.println("Report submission failed:");
+                        throwable.printStackTrace();
                         statusLabel.setText("Error: " + throwable.getMessage());
                         statusLabel.setStyle("-fx-text-fill: red;");
                         return;
