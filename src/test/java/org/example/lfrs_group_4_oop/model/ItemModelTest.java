@@ -51,7 +51,7 @@ public class ItemModelTest {
     public void testValidateReportDate() {
         assertDoesNotThrow(() -> itemModel.validateReportDate(LocalDateTime.now()));
         assertDoesNotThrow(() -> itemModel.validateReportDate(LocalDateTime.now().minusDays(1)));
-        assertThrows(ValidationException.class, () -> itemModel.validateReportDate(LocalDateTime.now().plusDays(1)));
+        assertThrows(ValidationException.class, () -> itemModel.validateReportDate(LocalDateTime.now().plusDays(2)));
         assertThrows(ValidationException.class, () -> itemModel.validateReportDate(null));
     }
 
