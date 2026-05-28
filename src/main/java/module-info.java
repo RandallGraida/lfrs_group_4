@@ -33,6 +33,7 @@ module org.example.lfrs_group_4_oop {
     opens org.example.lfrs_group_4_oop.service to spring.core, spring.beans, spring.context;
     opens org.example.lfrs_group_4_oop.model to spring.core, spring.beans, spring.context;
     opens org.example.lfrs_group_4_oop.dao to spring.core, spring.beans, spring.context;
+    opens org.example.lfrs_group_4_oop.config to spring.core, spring.beans, spring.context;
     opens org.example.lfrs_group_4_oop.database to spring.core, spring.beans, spring.context;
     
     exports org.example.lfrs_group_4_oop;
@@ -46,4 +47,5 @@ module org.example.lfrs_group_4_oop {
     exports org.example.lfrs_group_4_oop.validator;
     exports org.example.lfrs_group_4_oop.dto;
     exports org.example.lfrs_group_4_oop.service;
+    exports org.example.lfrs_group_4_oop.config;
 }
