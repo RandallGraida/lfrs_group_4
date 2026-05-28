@@ -237,6 +237,29 @@ public class LoginController {
      * updates session contexts, and redirects authenticated users to the dashboard.
      * </p>
      */
+    private void setLoading(boolean loading) {
+        emailField.setDisable(loading);
+        passwordField.setDisable(loading);
+        if (passwordVisibleField != null) {
+            passwordVisibleField.setDisable(loading);
+        }
+        if (togglePasswordButton != null) {
+            togglePasswordButton.setDisable(loading);
+        }
+        if (loginButton != null) {
+            loginButton.setDisable(loading);
+            if (loading) {
+                loginButton.setText("Signing In...");
+                if (!loginButton.getStyleClass().contains("btn-loading")) {
+                    loginButton.getStyleClass().add("btn-loading");
+                }
+            } else {
+                loginButton.setText("Sign In");
+                loginButton.getStyleClass().remove("btn-loading");
+            }
+        }
+    }
+
     @FXML
     protected void onLoginButtonClick() {
         String email = emailField.getText();
@@ -252,22 +275,30 @@ public class LoginController {
             return;
         }
 
-        try {
-            User user = userRepository.findByEmail(email);
-            if (user != null) {
-                if (user.getPassword().equals(password)) {
-                    clearError(statusLabel, null);
-                    statusLabel.setText("Login successful! Welcome, " + user.getName());
-                    SceneManager.showDashboard(user);
+        setLoading(true);
+        clearError(statusLabel, null);
+
+        org.example.lfrs_group_4_oop.util.FxAsync.supply(() -> userRepository.findByEmail(email))
+            .thenAccept(user -> org.example.lfrs_group_4_oop.util.FxAsync.runOnFxThread(() -> {
+                setLoading(false);
+                if (user != null) {
+                    if (user.getPassword().equals(password)) {
+                        statusLabel.setText("Login successful! Welcome, " + user.getName());
+                        SceneManager.showDashboard(user);
+                    } else {
+                        showError(statusLabel, null, "Invalid password.");
+                    }
                 } else {
-                    showError(statusLabel, null, "Invalid password.");
+                    showError(statusLabel, null, "User not found.");
                 }
-            } else {
-                showError(statusLabel, null, "User not found.");
-            }
-        } catch (Exception e) {
-            showError(statusLabel, null, "Login error: " + e.getMessage());
-        }
+            }))
+            .exceptionally(ex -> {
+                org.example.lfrs_group_4_oop.util.FxAsync.runOnFxThread(() -> {
+                    setLoading(false);
+                    showError(statusLabel, null, "Login error: " + ex.getMessage());
+                });
+                return null;
+            });
     }
 
     /**

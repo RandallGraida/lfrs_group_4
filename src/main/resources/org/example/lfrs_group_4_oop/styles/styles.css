@@ -630,3 +630,19 @@
     -fx-text-fill: #2F855A;
     -fx-font-size: 15px;
 }
+
+/* --- Premium Auth Loading UI --- */
+.btn-loading {
+    -fx-background-color: linear-gradient(to right, #B71C1C, #FBC02D);
+    -fx-text-fill: rgba(255, 255, 255, 0.9);
+    -fx-opacity: 0.85;
+    -fx-cursor: wait;
+}
+
+.text-field:disabled, .password-field:disabled {
+    -fx-opacity: 0.65;
+    -fx-background-color: #E2E8F0;
+    -fx-border-color: #CBD5E1;
+    -fx-text-fill: #718096;
+}
+
