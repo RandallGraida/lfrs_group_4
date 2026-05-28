@@ -111,7 +111,7 @@
                 <!-- Form Action Buttons -->
                 <HBox spacing="15.0" alignment="CENTER_RIGHT" style="-fx-padding: 15 0 0 0;">
                     <Button onAction="#onDashboardClick" text="Cancel" styleClass="btn-secondary" prefWidth="105.0" />
-                    <Button onAction="#onSubmitClick" text="Submit Report" styleClass="btn-primary" prefWidth="165.0" />
+                    <Button fx:id="submitButton" onAction="#onSubmitClick" text="Submit Report" styleClass="btn-primary" prefWidth="165.0" />
                 </HBox>
 
                 <!-- Global Action Status Messaging -->

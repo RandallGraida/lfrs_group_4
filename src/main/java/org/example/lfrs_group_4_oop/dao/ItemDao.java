@@ -1,15 +1,24 @@
 package org.example.lfrs_group_4_oop.dao;
 
 import org.example.lfrs_group_4_oop.dto.MonthlyStatusCount;
+import org.example.lfrs_group_4_oop.dto.ItemSearchCriteria;
+import org.example.lfrs_group_4_oop.dto.PaginatedResponse;
 import org.example.lfrs_group_4_oop.entity.Item;
 import org.example.lfrs_group_4_oop.exception.DatabaseException;
 import org.example.lfrs_group_4_oop.repository.ItemRepository;
+import org.example.lfrs_group_4_oop.util.HttpClientUtils;
+
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.sql.*;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Repository;
 
 /**
@@ -39,6 +48,7 @@ public class ItemDao extends BaseDao implements ItemRepository {
      * @throws DatabaseException if a database access error occurs or the SQL execution fails.
      */
     @Override
+    @CacheEvict(cacheNames = {"items", "itemCounts", "itemTrends"}, allEntries = true)
     public void save(Item item) {
         if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
             Item saved = org.example.lfrs_group_4_oop.util.HttpClientUtils.post("/api/items", item, Item.class);
@@ -81,6 +91,7 @@ public class ItemDao extends BaseDao implements ItemRepository {
      * @throws DatabaseException if a database access error occurs during the update.
      */
     @Override
+    @CacheEvict(cacheNames = {"items", "itemCounts", "itemTrends"}, allEntries = true)
     public void update(Item item) {
         if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
             org.example.lfrs_group_4_oop.util.HttpClientUtils.put("/api/items", item, Item.class);
@@ -114,6 +125,7 @@ public class ItemDao extends BaseDao implements ItemRepository {
      * @throws DatabaseException if an error occurs while executing the delete query.
      */
     @Override
+    @CacheEvict(cacheNames = {"items", "itemCounts", "itemTrends"}, allEntries = true)
     public void delete(Integer id) {
         if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
             return;
@@ -136,6 +148,7 @@ public class ItemDao extends BaseDao implements ItemRepository {
      * @throws DatabaseException if a data access error occurs during the lookup.
      */
     @Override
+    @Cacheable(cacheNames = "items", key = "'id:' + #id", unless = "#result == null")
     public Item findById(Integer id) {
         if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
             return org.example.lfrs_group_4_oop.util.HttpClientUtils.get("/api/items/" + id, Item.class);
@@ -212,66 +225,59 @@ public class ItemDao extends BaseDao implements ItemRepository {
     @Override
     public List<Item> searchWithFilters(String keyword, String status, Integer categoryId, Integer year, Integer month, Integer reporterId) {
         if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
-            StringBuilder query = new StringBuilder("/api/items?");
-            if (keyword != null && !keyword.isBlank()) {
-                query.append("keyword=").append(java.net.URLEncoder.encode(keyword, java.nio.charset.StandardCharsets.UTF_8)).append("&");
-            }
-            if (status != null && !status.isBlank() && !"All".equalsIgnoreCase(status)) {
-                query.append("status=").append(status).append("&");
-            }
-            if (categoryId != null) {
-                query.append("categoryId=").append(categoryId).append("&");
-            }
-            if (year != null) {
-                query.append("year=").append(year).append("&");
-            }
-            if (month != null) {
-                query.append("month=").append(month).append("&");
-            }
-            if (reporterId != null) {
-                query.append("reporterId=").append(reporterId).append("&");
-            }
-            return org.example.lfrs_group_4_oop.util.HttpClientUtils.getList(query.toString(), Item.class);
+            return org.example.lfrs_group_4_oop.util.HttpClientUtils.getList(
+                    buildItemQueryPath(new ItemSearchCriteria(keyword, status, categoryId, year, month, reporterId), null, null),
+                    Item.class);
         }
-        StringBuilder sql = new StringBuilder(BASE_SELECT).append(" WHERE 1=1");
-        List<Object> params = new ArrayList<>();
+        ItemSearchCriteria criteria = new ItemSearchCriteria(keyword, status, categoryId, year, month, reporterId);
+        QueryParts queryParts = buildFilterClause(criteria);
+        String sql = BASE_SELECT + queryParts.whereClause() + " ORDER BY items.date_reported DESC, items.id DESC";
+        return executeQuery(sql, queryParts.params().toArray());
+    }
 
-        // Append optional filters dynamically
-        if (keyword != null && !keyword.isBlank()) {
-            sql.append(" AND items.description LIKE ?");
-            params.add("%" + keyword + "%");
+    @Override
+    public List<Item> searchWithFilters(ItemSearchCriteria criteria, int page, int size) {
+        int safePage = Math.max(1, page);
+        int safeSize = Math.max(1, Math.min(size, 100));
+        if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
+            PaginatedResponse<Item> response = HttpClientUtils.getPaginated(
+                    buildItemQueryPath(criteria, safePage, safeSize),
+                    Item.class);
+            return response.items();
         }
-        if (status != null && !status.equals("All") && !status.isBlank()) {
-            sql.append(" AND items.status = ?");
-            params.add(status);
-        }
-        if (categoryId != null) {
-            sql.append(" AND items.category_id = ?");
-            params.add(categoryId);
-        }
-        boolean isPg = isPostgres();
-        if (year != null) {
-            if (isPg) {
-                sql.append(" AND to_char(items.date_reported, 'YYYY') = ?");
-            } else {
-                sql.append(" AND strftime('%Y', items.date_reported) = ?");
-            }
-            params.add(String.valueOf(year));
-        }
-        if (month != null) {
-            if (isPg) {
-                sql.append(" AND to_char(items.date_reported, 'MM') = ?");
-            } else {
-                sql.append(" AND strftime('%m', items.date_reported) = ?");
-            }
-            params.add(String.format("%02d", month));
-        }
-        if (reporterId != null) {
-            sql.append(" AND items.reporter_id = ?");
-            params.add(reporterId);
-        }
+        int offset = (safePage - 1) * safeSize;
+        QueryParts queryParts = buildFilterClause(criteria);
+        List<Object> params = new ArrayList<>(queryParts.params());
+        params.add(safeSize);
+        params.add(offset);
+        String sql = BASE_SELECT + queryParts.whereClause()
+                + " ORDER BY items.date_reported DESC, items.id DESC LIMIT ? OFFSET ?";
+        return executeQuery(sql, params.toArray());
+    }
 
-        return executeQuery(sql.toString(), params.toArray());
+    @Override
+    @Cacheable(cacheNames = "itemCounts", key = "#criteria.toString()")
+    public long countWithFilters(ItemSearchCriteria criteria) {
+        if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
+            PaginatedResponse<Item> response = HttpClientUtils.getPaginated(
+                    buildItemQueryPath(criteria, 1, 1),
+                    Item.class);
+            return response.totalItems();
+        }
+        QueryParts queryParts = buildFilterClause(criteria);
+        String sql = "SELECT COUNT(*) FROM items" + queryParts.whereClause();
+        try (Connection conn = getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            List<Object> params = queryParts.params();
+            for (int i = 0; i < params.size(); i++) {
+                pstmt.setObject(i + 1, params.get(i));
+            }
+            try (ResultSet rs = pstmt.executeQuery()) {
+                return rs.next() ? rs.getLong(1) : 0L;
+            }
+        } catch (SQLException e) {
+            throw new DatabaseException("Error counting filtered items: " + e.getMessage(), e);
+        }
     }
 
     /**
@@ -307,8 +313,13 @@ public class ItemDao extends BaseDao implements ItemRepository {
      * @throws DatabaseException if an error occurs executing the update query.
      */
     @Override
+    @CacheEvict(cacheNames = {"items", "itemCounts", "itemTrends"}, allEntries = true)
     public void updateStatus(Integer id, String status) {
         if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
+            org.example.lfrs_group_4_oop.util.HttpClientUtils.put(
+                    "/api/items/" + id + "/status",
+                    java.util.Map.of("status", status),
+                    Item.class);
             return;
         }
         String sql = "UPDATE items SET status = ? WHERE id = ?";
@@ -368,6 +379,7 @@ public class ItemDao extends BaseDao implements ItemRepository {
     }
 
     @Override
+    @Cacheable(cacheNames = "itemTrends", key = "#currentMonthKey + ':' + #previousMonthKey + ':' + (#reporterId == null ? 'all' : #reporterId)")
     public List<MonthlyStatusCount> getMonthlyStatusCounts(
             String currentMonthKey, String previousMonthKey, Integer reporterId) {
         if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
@@ -431,6 +443,100 @@ public class ItemDao extends BaseDao implements ItemRepository {
         String formatted = date.format(DateTimeFormatter.ofPattern("yyyy-MM"));
         return formatted.equals(monthKey);
     }
+
+    private QueryParts buildFilterClause(ItemSearchCriteria criteria) {
+        StringBuilder sql = new StringBuilder(" WHERE 1=1");
+        List<Object> params = new ArrayList<>();
+
+        if (criteria == null) {
+            return new QueryParts(sql.toString(), params);
+        }
+
+        if (criteria.keyword() != null && !criteria.keyword().isBlank()) {
+            sql.append(" AND items.description LIKE ?");
+            params.add("%" + criteria.keyword() + "%");
+        }
+        if (criteria.status() != null && !criteria.status().equals("All") && !criteria.status().isBlank()) {
+            sql.append(" AND items.status = ?");
+            params.add(criteria.status());
+        }
+        if (criteria.categoryId() != null) {
+            sql.append(" AND items.category_id = ?");
+            params.add(criteria.categoryId());
+        }
+        if (criteria.reporterId() != null) {
+            sql.append(" AND items.reporter_id = ?");
+            params.add(criteria.reporterId());
+        }
+
+        DateRange dateRange = buildDateRange(criteria.year(), criteria.month());
+        if (dateRange != null) {
+            sql.append(" AND items.date_reported >= ? AND items.date_reported < ?");
+            params.add(dateRange.start().format(formatter));
+            params.add(dateRange.end().format(formatter));
+        }
+
+        return new QueryParts(sql.toString(), params);
+    }
+
+    private String buildItemQueryPath(ItemSearchCriteria criteria, Integer page, Integer size) {
+        StringBuilder query = new StringBuilder("/api/items");
+        List<String> params = new ArrayList<>();
+        if (criteria != null) {
+            addParam(params, "keyword", criteria.keyword());
+            addParam(params, "status", normalizeStatus(criteria.status()));
+            addParam(params, "categoryId", criteria.categoryId());
+            addParam(params, "year", criteria.year());
+            addParam(params, "month", criteria.month());
+            addParam(params, "reporterId", criteria.reporterId());
+        }
+        addParam(params, "page", page);
+        addParam(params, "size", size);
+        if (!params.isEmpty()) {
+            query.append("?").append(String.join("&", params));
+        }
+        return query.toString();
+    }
+
+    private void addParam(List<String> params, String key, Object value) {
+        if (value == null) {
+            return;
+        }
+        String text = value.toString();
+        if (text.isBlank()) {
+            return;
+        }
+        params.add(key + "=" + URLEncoder.encode(text, StandardCharsets.UTF_8));
+    }
+
+    private String normalizeStatus(String status) {
+        if (status == null || status.isBlank() || "All".equalsIgnoreCase(status)) {
+            return null;
+        }
+        return status;
+    }
+
+    private DateRange buildDateRange(Integer year, Integer month) {
+        if (year == null && month == null) {
+            return null;
+        }
+        if (month != null && (month < 1 || month > 12)) {
+            throw new DatabaseException("Month filter must be between 1 and 12.");
+        }
+        if (year == null) {
+            throw new DatabaseException("Year filter is required when month filter is supplied.");
+        }
+
+        LocalDateTime start = month == null
+                ? LocalDateTime.of(year, 1, 1, 0, 0)
+                : YearMonth.of(year, month).atDay(1).atStartOfDay();
+        LocalDateTime end = month == null ? start.plusYears(1) : start.plusMonths(1);
+        return new DateRange(start, end);
+    }
+
+    private record QueryParts(String whereClause, List<Object> params) {}
+
+    private record DateRange(LocalDateTime start, LocalDateTime end) {}
 
     private boolean isPostgres() {
         try (Connection conn = getConnection()) {

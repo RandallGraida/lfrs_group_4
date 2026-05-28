@@ -7,6 +7,8 @@ import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Repository;
 
 /**
@@ -32,8 +34,9 @@ public class CategoryDao extends BaseDao implements CategoryRepository {
      *
      * @param category The category entity to save.
      * @throws DatabaseException If a low-level SQLite database error occurs during query execution.
-     */
+    */
     @Override
+    @CacheEvict(cacheNames = "categories", allEntries = true)
     public void save(Category category) {
         if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
             return;
@@ -60,8 +63,9 @@ public class CategoryDao extends BaseDao implements CategoryRepository {
      *
      * @param category The category entity to update, identified by its primary key ID.
      * @throws DatabaseException If a database error occurs during query execution.
-     */
+    */
     @Override
+    @CacheEvict(cacheNames = "categories", allEntries = true)
     public void update(Category category) {
         if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
             return;
@@ -84,8 +88,9 @@ public class CategoryDao extends BaseDao implements CategoryRepository {
      *
      * @param id The primary key ID of the category record to delete.
      * @throws DatabaseException If a database error occurs during query execution.
-     */
+    */
     @Override
+    @CacheEvict(cacheNames = "categories", allEntries = true)
     public void delete(Integer id) {
         if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
             return;
@@ -106,8 +111,9 @@ public class CategoryDao extends BaseDao implements CategoryRepository {
      * @param id The primary key ID of the category.
      * @return The populated {@link Category} entity, or {@code null} if no matching record is found.
      * @throws DatabaseException If a database error occurs during query execution.
-     */
+    */
     @Override
+    @Cacheable(cacheNames = "categories", key = "'id:' + #id", unless = "#result == null")
     public Category findById(Integer id) {
         if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
             return findAll().stream()
@@ -136,8 +142,9 @@ public class CategoryDao extends BaseDao implements CategoryRepository {
      *
      * @return A list containing all {@link Category} entities, or an empty list if no categories exist.
      * @throws DatabaseException If a database error occurs during query execution.
-     */
+    */
     @Override
+    @Cacheable(cacheNames = "categories", key = "'all'")
     public List<Category> findAll() {
         if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
             return org.example.lfrs_group_4_oop.util.HttpClientUtils.getList("/api/categories", Category.class);
@@ -163,8 +170,9 @@ public class CategoryDao extends BaseDao implements CategoryRepository {
      * @param categoryName The unique name of the category.
      * @return The populated {@link Category} entity, or {@code null} if no matching record is found.
      * @throws DatabaseException If a database error occurs during query execution.
-     */
+    */
     @Override
+    @Cacheable(cacheNames = "categories", key = "'name:' + #categoryName", unless = "#result == null")
     public Category findByCategoryName(String categoryName) {
         if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
             return findAll().stream()

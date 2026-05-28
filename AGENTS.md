@@ -1,0 +1,26 @@
+# Repository Guidelines
+
+## Project Structure & Module Organization
+This repository is a Java 24 Maven project with a hybrid JavaFX client and Spring Boot backend. Main code lives in `src/main/java/org/example/lfrs_group_4_oop/`, organized by layer: `controller`, `service`, `model`, `dao`, `repository`, `entity`, `dto`, `validator`, `util`, and `database`. UI assets live in `src/main/resources/org/example/lfrs_group_4_oop/` under `fxml/`, `styles/`, and `images/`. Tests are in `src/test/java/...`, with unit, DAO, controller, and integration coverage. Project rules and architecture guidance are in `GEMINI.md`, the `docs/` folder, and the `cursor-codex-rules/` folder.
+
+## Build, Test, and Development Commands
+- `./mvnw clean compile` — compile all Java sources.
+- `./mvnw test` — run the full JUnit test suite.
+- `./mvnw -DskipTests package` — build the distributable artifact quickly.
+- `./mvnw spring-boot:run` — start the backend API locally.
+- `./mvnw javafx:run` — launch the JavaFX client if the local setup supports JavaFX runtime execution.
+
+## Coding Style & Naming Conventions
+Use standard Java conventions: PascalCase for classes, camelCase for fields and methods, uppercase snake case for constants. Keep utility classes non-instantiable with private constructors. Prefer explicit SQL columns, not `SELECT *`. Keep controllers thin and move business rules into `model` and `service`. Match FXML/controller naming and package structure, for example `fxml/auth/Login.fxml` with `controller/LoginController.java`.
+
+## Testing Guidelines
+Testing uses JUnit 5 with Spring Boot test support and MockMvc for API tests. Place tests in the matching package under `src/test/java`. Use names like `ItemDaoTest`, `LoginControllerTest`, and `SystemEndToEndSimulationTest`. Run `./mvnw test` before opening a PR; add or update tests when touching DAO queries, validators, controllers, or dashboard/report flows.
+
+## Commit & Pull Request Guidelines
+Recent history uses concise conventional-style messages such as `fix: ...`, `feat: ...`, `perf(api): ...`, and `docs: ...`. Keep commits scoped and descriptive, for example `fix(auth): stabilize login flow`. PRs should summarize user-visible changes, note affected layers, include screenshots for FXML/UI updates, and mention any config or database impact.
+
+## Configuration & Architecture Notes
+`HelloApplication` launches the desktop client; `LfrsApplication` starts the backend. Local development defaults to SQLite via `application.properties`; production uses PostgreSQL via `application-prod.properties`. Follow the `docs/` folder as the primary source of truth when changing architecture, database behavior, or frontend flows.
+
+## Agent & Skills Guidance
+AI contributors should also follow the rules and skills defined in `cursor-codex-rules/`, especially `cursor-codex-rules/llm-coding-rules/` and its `skills/*/SKILL.md` files. Use those skill documents for task-specific workflows such as Spring Boot patterns, verification, refactoring, testing, and documentation lookup.

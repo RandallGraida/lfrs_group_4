@@ -3,6 +3,7 @@ package org.example.lfrs_group_4_oop.controller;
 import javafx.application.Platform;
 import javafx.collections.ObservableList;
 import javafx.scene.control.*;
+import org.example.lfrs_group_4_oop.dto.ItemSearchCriteria;
 import org.example.lfrs_group_4_oop.dto.ItemDisplayDto;
 import org.example.lfrs_group_4_oop.entity.Item;
 import org.example.lfrs_group_4_oop.entity.User;
@@ -20,8 +21,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.lang.reflect.Field;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -123,6 +127,10 @@ public class DashboardControllerPaginationTest {
         setPrivateField(dashboardController, "categoryFilter", categoryFilter);
         setPrivateField(dashboardController, "yearFilter", yearFilter);
         setPrivateField(dashboardController, "monthFilter", monthFilter);
+
+        org.example.lfrs_group_4_oop.util.ClientCacheService.invalidateDashboardPages();
+        org.example.lfrs_group_4_oop.util.ClientCacheService.invalidateCategories();
+        lenient().when(categoryRepository.findAll()).thenReturn(Collections.emptyList());
     }
 
     private void setPrivateField(Object object, String fieldName, Object value) throws Exception {
@@ -137,6 +145,20 @@ public class DashboardControllerPaginationTest {
         return field.get(object);
     }
 
+    private void waitForFx(BooleanSupplier condition) throws Exception {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(3);
+        while (System.nanoTime() < deadline) {
+            CountDownLatch latch = new CountDownLatch(1);
+            Platform.runLater(latch::countDown);
+            assertTrue(latch.await(1, TimeUnit.SECONDS));
+            if (condition.getAsBoolean()) {
+                return;
+            }
+            Thread.sleep(20);
+        }
+        fail("Timed out waiting for JavaFX async update.");
+    }
+
     @Test
     void testPaginationInitialSetupAndPageSizeChange() throws Exception {
         // Arrange: Prepare 25 mock items
@@ -144,27 +166,31 @@ public class DashboardControllerPaginationTest {
         user.setRole("Standard User");
 
         List<Item> mockItems = new ArrayList<>();
-        List<ItemDisplayDto> mockDtos = new ArrayList<>();
         for (int i = 1; i <= 25; i++) {
-            mockItems.add(new Item());
-            mockDtos.add(new ItemDisplayDto.Builder()
-                    .id(i)
-                    .title("Item " + i)
-                    .description("Desc " + i)
-                    .categoryName("Electronics")
-                    .status("Lost")
-                    .location("Lab")
-                    .rawDate(LocalDateTime.now())
-                    .build());
+            Item item = new Item();
+            item.setId(i);
+            item.setTitle("Item " + i);
+            item.setDescription("Desc " + i);
+            item.setStatus("Lost");
+            item.setLocation("Lab");
+            item.setDateReported(LocalDateTime.now());
+            mockItems.add(item);
         }
 
-        when(reportService.calculateMetrics(anyList())).thenReturn(new org.example.lfrs_group_4_oop.dto.DashboardMetrics(25L, 0L, 0L, 0L, 0L));
-        when(itemRepository.searchWithFilters(any(), any(), any(), any(), any(), any())).thenReturn(mockItems);
-        when(itemDataAggregator.aggregateList(anyList())).thenReturn(mockDtos);
+        when(itemRepository.countWithFilters(any(ItemSearchCriteria.class))).thenReturn(25L);
+        when(itemRepository.searchWithFilters(any(ItemSearchCriteria.class), anyInt(), anyInt()))
+                .thenAnswer(invocation -> {
+                    int page = invocation.getArgument(1);
+                    int size = invocation.getArgument(2);
+                    int fromIndex = Math.min((page - 1) * size, mockItems.size());
+                    int toIndex = Math.min(fromIndex + size, mockItems.size());
+                    return mockItems.subList(fromIndex, toIndex);
+                });
 
         // Act: Load dependencies & trigger initialization
         dashboardController.initialize();
         dashboardController.setDependencies(reportService, itemRepository, categoryRepository, itemDataAggregator, user);
+        waitForFx(() -> itemTable.getItems().size() == 10);
 
         // Assert 1: Default page size is 10, currentPage is 1, totalPages is 3
         assertEquals(10, getPrivateField(dashboardController, "pageSize"));
@@ -185,6 +211,7 @@ public class DashboardControllerPaginationTest {
 
         // Act 2: Advance to page 2
         dashboardController.onNextPageClick();
+        waitForFx(() -> "Page 2 of 3".equals(pageLabel.getText()));
 
         // Assert 2: We are on page 2
         assertEquals(2, getPrivateField(dashboardController, "currentPage"));
@@ -201,6 +228,7 @@ public class DashboardControllerPaginationTest {
 
         // Act 3: Advance to last page
         dashboardController.onLastPageClick();
+        waitForFx(() -> "Page 3 of 3".equals(pageLabel.getText()));
 
         // Assert 3: We are on page 3 (last page with remaining 5 items)
         assertEquals(3, getPrivateField(dashboardController, "currentPage"));
@@ -217,12 +245,14 @@ public class DashboardControllerPaginationTest {
 
         // Act 4: Return to first page
         dashboardController.onFirstPageClick();
+        waitForFx(() -> "Page 1 of 3".equals(pageLabel.getText()));
         assertEquals(1, getPrivateField(dashboardController, "currentPage"));
         assertEquals("Item 1", itemTable.getItems().get(0).getTitle());
 
         // Act 5: Change Page Size to 25
         pageSizeComboBox.setValue(25);
         pageSizeComboBox.getOnAction().handle(new javafx.event.ActionEvent());
+        waitForFx(() -> "Page 1 of 1".equals(pageLabel.getText()));
         
         // Assert 5: Total pages resets to 1, all 25 items are displayed on page 1
         assertEquals(25, getPrivateField(dashboardController, "pageSize"));

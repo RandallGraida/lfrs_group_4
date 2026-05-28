@@ -8,8 +8,10 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -40,8 +42,11 @@ public class ReportControllerTest {
         TrendMetrics metrics = new TrendMetrics(t1, t2, t3, t4, t5);
         when(reportService.calculateTrends(1)).thenReturn(metrics);
 
-        mockMvc.perform(get("/api/reports/trends")
+        MvcResult result = mockMvc.perform(get("/api/reports/trends")
                 .param("reporterId", "1"))
+                .andReturn();
+
+        mockMvc.perform(asyncDispatch(result))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.lostTrend.currentCount").value(5))
                 .andExpect(jsonPath("$.foundTrend.currentCount").value(3))
@@ -55,7 +60,10 @@ public class ReportControllerTest {
     void testApiGetTrends_BadRequest() throws Exception {
         when(reportService.calculateTrends(any())).thenThrow(new RuntimeException("Calculation failed"));
 
-        mockMvc.perform(get("/api/reports/trends"))
+        MvcResult result = mockMvc.perform(get("/api/reports/trends"))
+                .andReturn();
+
+        mockMvc.perform(asyncDispatch(result))
                 .andExpect(status().isBadRequest());
     }
 }

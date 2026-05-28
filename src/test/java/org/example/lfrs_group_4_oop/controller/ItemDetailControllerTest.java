@@ -18,6 +18,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.lang.reflect.Field;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -88,6 +90,20 @@ class ItemDetailControllerTest {
         field.set(object, value);
     }
 
+    private void waitForFx(BooleanSupplier condition) throws Exception {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(3);
+        while (System.nanoTime() < deadline) {
+            CountDownLatch latch = new CountDownLatch(1);
+            Platform.runLater(latch::countDown);
+            assertTrue(latch.await(1, TimeUnit.SECONDS));
+            if (condition.getAsBoolean()) {
+                return;
+            }
+            Thread.sleep(20);
+        }
+        fail("Timed out waiting for JavaFX async update.");
+    }
+
     @Test
     void setItem_LostItem_ShowsLostInstructions() {
         ItemDisplayDto dto = new ItemDisplayDto.Builder()
@@ -140,7 +156,7 @@ class ItemDetailControllerTest {
     }
 
     @Test
-    void onUpdateStatusClick_AdminUpdatesStatus_CallsRepository() {
+    void onUpdateStatusClick_AdminUpdatesStatus_CallsRepository() throws Exception {
         User admin = new User();
         admin.setRole(UserModel.ROLE_ADMIN);
         itemDetailController.setDependencies(itemRepository, admin);
@@ -150,6 +166,7 @@ class ItemDetailControllerTest {
 
         adminStatusComboBox.setValue("Claimed");
         itemDetailController.onUpdateStatusClick();
+        waitForFx(() -> "Claimed".equals(statusLabel.getText()));
 
         verify(itemRepository).updateStatus(1, "Claimed");
         assertEquals("Claimed", statusLabel.getText());

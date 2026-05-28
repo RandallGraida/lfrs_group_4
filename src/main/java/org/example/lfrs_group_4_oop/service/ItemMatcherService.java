@@ -13,7 +13,13 @@ import org.springframework.stereotype.Service;
  * Service for matching lost items with found items based on description and category.
  */
 @Service
-public record ItemMatcherService(ItemRepository itemRepository) {
+public class ItemMatcherService {
+
+    private final ItemRepository itemRepository;
+
+    public ItemMatcherService(ItemRepository itemRepository) {
+        this.itemRepository = itemRepository;
+    }
 
     /**
      * Finds potential matches for a lost item among the found items.
@@ -26,11 +32,10 @@ public record ItemMatcherService(ItemRepository itemRepository) {
             return new ArrayList<>();
         }
 
-        List<Item> allFoundItems = itemRepository.findAll().stream()
-                .filter(item -> ItemModel.STATUS_FOUND.equalsIgnoreCase(item.getStatus()))
+        List<Item> foundItems = itemRepository.findByStatus(ItemModel.STATUS_FOUND).stream()
                 .toList();
 
-        return allFoundItems.stream()
+        return foundItems.stream()
                 .filter(foundItem -> isPotentialMatch(lostItem, foundItem))
                 .toList();
     }

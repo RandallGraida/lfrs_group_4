@@ -2,6 +2,7 @@ package org.example.lfrs_group_4_oop.util;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import org.example.lfrs_group_4_oop.dto.PaginatedResponse;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -97,6 +98,29 @@ public final class HttpClientUtils {
             throw new RuntimeException("HTTP GET List failed with status: " + response.statusCode());
         } catch (Exception e) {
             throw new RuntimeException("GET List Request failed: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Executes an HTTP GET request and maps a PaginatedResponse envelope.
+     */
+    public static <T> PaginatedResponse<T> getPaginated(String path, Class<T> elementClass) {
+        try {
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(BASE_URL + path))
+                    .timeout(Duration.ofSeconds(5))
+                    .header("Accept", "application/json")
+                    .GET()
+                    .build();
+
+            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() >= 200 && response.statusCode() < 300) {
+                return mapper.readValue(response.body(),
+                        mapper.getTypeFactory().constructParametricType(PaginatedResponse.class, elementClass));
+            }
+            throw new RuntimeException("HTTP GET Paginated failed with status: " + response.statusCode());
+        } catch (Exception e) {
+            throw new RuntimeException("GET Paginated Request failed: " + e.getMessage(), e);
         }
     }
 

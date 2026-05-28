@@ -1,0 +1,83 @@
+package org.example.lfrs_group_4_oop.controller;
+
+import org.example.lfrs_group_4_oop.dto.ItemSearchCriteria;
+import org.example.lfrs_group_4_oop.dto.PaginatedResponse;
+import org.example.lfrs_group_4_oop.entity.Item;
+import org.example.lfrs_group_4_oop.model.ItemModel;
+import org.example.lfrs_group_4_oop.repository.CategoryRepository;
+import org.example.lfrs_group_4_oop.repository.ItemRepository;
+import org.example.lfrs_group_4_oop.service.ItemDataAggregator;
+import org.example.lfrs_group_4_oop.service.ItemMatcherService;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.ResponseEntity;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.concurrent.Executor;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class ItemControllerApiTest {
+
+    @Mock
+    private ItemRepository itemRepository;
+
+    @Mock
+    private CategoryRepository categoryRepository;
+
+    @Mock
+    private ItemModel itemModel;
+
+    @Mock
+    private ItemMatcherService matcherService;
+
+    @Mock
+    private ItemDataAggregator itemDataAggregator;
+
+    @Test
+    void getItems_WithPagination_ReturnsItemEnvelope() {
+        Executor sameThread = Runnable::run;
+        ItemController controller = new ItemController(
+                itemRepository,
+                categoryRepository,
+                itemModel,
+                matcherService,
+                itemDataAggregator,
+                sameThread);
+
+        Item item = new Item();
+        item.setId(10);
+        item.setTitle("Phone");
+        item.setDateReported(LocalDateTime.of(2026, 5, 1, 8, 0));
+
+        when(itemRepository.searchWithFilters(any(ItemSearchCriteria.class), eq(2), eq(5))).thenReturn(List.of(item));
+        when(itemRepository.countWithFilters(any(ItemSearchCriteria.class))).thenReturn(11L);
+
+        ResponseEntity<?> response = controller.getItems(
+                "phone", "Lost", 1, 2026, 5, 7, 2, 5).join();
+
+        assertTrue(response.getStatusCode().is2xxSuccessful());
+        assertInstanceOf(PaginatedResponse.class, response.getBody());
+        PaginatedResponse<?> body = (PaginatedResponse<?>) response.getBody();
+        assertEquals(2, body.page());
+        assertEquals(5, body.size());
+        assertEquals(11L, body.totalItems());
+        assertEquals(3, body.totalPages());
+        assertEquals(List.of(item), body.items());
+
+        ArgumentCaptor<ItemSearchCriteria> captor = ArgumentCaptor.forClass(ItemSearchCriteria.class);
+        verify(itemRepository).searchWithFilters(captor.capture(), eq(2), eq(5));
+        assertEquals("phone", captor.getValue().keyword());
+        assertEquals("Lost", captor.getValue().status());
+        assertEquals(1, captor.getValue().categoryId());
+        assertEquals(2026, captor.getValue().year());
+        assertEquals(5, captor.getValue().month());
+        assertEquals(7, captor.getValue().reporterId());
+    }
+}

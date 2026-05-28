@@ -4,6 +4,7 @@ import javafx.application.Platform;
 import javafx.collections.ObservableList;
 import javafx.scene.control.*;
 import javafx.scene.layout.VBox;
+import org.example.lfrs_group_4_oop.dto.ItemSearchCriteria;
 import org.example.lfrs_group_4_oop.dto.ItemDisplayDto;
 import org.example.lfrs_group_4_oop.entity.Category;
 import org.example.lfrs_group_4_oop.entity.Item;
@@ -24,6 +25,8 @@ import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -101,6 +104,11 @@ public class DashboardControllerTest {
         setPrivateField(dashboardController, "categoryFilter", categoryFilter);
         setPrivateField(dashboardController, "yearFilter", yearFilter);
         setPrivateField(dashboardController, "monthFilter", monthFilter);
+
+        org.example.lfrs_group_4_oop.util.ClientCacheService.invalidateDashboardPages();
+        org.example.lfrs_group_4_oop.util.ClientCacheService.invalidateCategories();
+        lenient().when(categoryRepository.findAll()).thenReturn(Collections.emptyList());
+        lenient().when(itemRepository.countWithFilters(any(ItemSearchCriteria.class))).thenReturn(0L);
     }
 
     private void setPrivateField(Object object, String fieldName, Object value) throws Exception {
@@ -109,48 +117,60 @@ public class DashboardControllerTest {
         field.set(object, value);
     }
 
+    private void waitForFx(BooleanSupplier condition) throws Exception {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(3);
+        while (System.nanoTime() < deadline) {
+            CountDownLatch latch = new CountDownLatch(1);
+            Platform.runLater(latch::countDown);
+            assertTrue(latch.await(1, TimeUnit.SECONDS));
+            if (condition.getAsBoolean()) {
+                return;
+            }
+            Thread.sleep(20);
+        }
+        fail("Timed out waiting for JavaFX async update.");
+    }
+
     @Test
-    void testSetDependencies_AdminFlow() {
+    void testSetDependencies_AdminFlow() throws Exception {
         // Arrange
         User adminUser = new User();
         adminUser.setName("Admin");
         adminUser.setRole("Administrator");
 
-        when(reportService.calculateMetrics(anyList())).thenReturn(new org.example.lfrs_group_4_oop.dto.DashboardMetrics(10L, 0L, 0L, 0L, 0L));
-        when(itemRepository.searchWithFilters(any(), any(), any(), any(), any(), any())).thenReturn(Collections.emptyList());
-        when(itemDataAggregator.aggregateList(anyList())).thenReturn(Collections.emptyList());
+        when(itemRepository.searchWithFilters(any(ItemSearchCriteria.class), eq(1), eq(10))).thenReturn(Collections.emptyList());
+        when(itemRepository.countWithFilters(any(ItemSearchCriteria.class))).thenReturn(10L);
 
         // Act
         dashboardController.setDependencies(reportService, itemRepository, categoryRepository, itemDataAggregator, adminUser);
+        waitForFx(() -> "10".equals(totalReportsLabel.getText()));
 
         // Assert
         assertEquals("10", totalReportsLabel.getText());
-        verify(itemRepository, org.mockito.Mockito.atLeastOnce()).searchWithFilters(any(), any(), any(), any(), any(), any());
-        verify(itemDataAggregator).aggregateList(anyList());
+        verify(itemRepository).searchWithFilters(any(ItemSearchCriteria.class), eq(1), eq(10));
     }
 
     @Test
-    void testSetDependencies_UserFlow() {
+    void testSetDependencies_UserFlow() throws Exception {
         // Arrange
         User standardUser = new User();
         standardUser.setName("User");
         standardUser.setRole("Standard User");
 
-        when(reportService.calculateMetrics(anyList())).thenReturn(new org.example.lfrs_group_4_oop.dto.DashboardMetrics(5L, 0L, 0L, 0L, 0L));
-        when(itemRepository.searchWithFilters(any(), any(), any(), any(), any(), any())).thenReturn(Collections.emptyList());
-        when(itemDataAggregator.aggregateList(anyList())).thenReturn(Collections.emptyList());
+        when(itemRepository.searchWithFilters(any(ItemSearchCriteria.class), eq(1), eq(10))).thenReturn(Collections.emptyList());
+        when(itemRepository.countWithFilters(any(ItemSearchCriteria.class))).thenReturn(5L);
 
         // Act
         dashboardController.setDependencies(reportService, itemRepository, categoryRepository, itemDataAggregator, standardUser);
+        waitForFx(() -> "5".equals(totalReportsLabel.getText()));
 
         // Assert
         assertEquals("5", totalReportsLabel.getText());
-        verify(reportService, org.mockito.Mockito.atLeastOnce()).calculateMetrics(anyList());
-        verify(itemRepository, org.mockito.Mockito.atLeastOnce()).searchWithFilters(any(), any(), any(), any(), any(), any());
+        verify(itemRepository).searchWithFilters(any(ItemSearchCriteria.class), eq(1), eq(10));
     }
 
     @Test
-    void testOnPerformSearchClick() {
+    void testOnPerformSearchClick() throws Exception {
         // Arrange
         User user = new User();
         user.setRole("Standard User");
@@ -174,9 +194,8 @@ public class DashboardControllerTest {
                 .rawDate(LocalDateTime.now())
                 .build();
         
-        when(reportService.calculateMetrics(anyList())).thenReturn(new org.example.lfrs_group_4_oop.dto.DashboardMetrics(1L, 0L, 0L, 0L, 0L));
-        when(itemRepository.searchWithFilters(any(), any(), any(), any(), any(), any())).thenReturn(items);
-        when(itemDataAggregator.aggregateList(anyList())).thenReturn(List.of(dto));
+        when(itemRepository.searchWithFilters(any(ItemSearchCriteria.class), eq(1), eq(10))).thenReturn(items);
+        when(itemRepository.countWithFilters(any(ItemSearchCriteria.class))).thenReturn(1L);
 
         dashboardController.setDependencies(reportService, itemRepository, categoryRepository, itemDataAggregator, user);
 
@@ -184,15 +203,18 @@ public class DashboardControllerTest {
         searchField.setText("Phone");
         statusFilter.setValue("Lost");
         dashboardController.onPerformSearchClick();
+        waitForFx(() -> itemTable.getItems().size() == 1);
 
         // Assert
         assertEquals(1, itemTable.getItems().size());
         assertEquals("Phone", itemTable.getItems().get(0).getDescription());
-        verify(itemRepository, org.mockito.Mockito.atLeastOnce()).searchWithFilters("Phone", "Lost", null, null, null, null);
+        verify(itemRepository, org.mockito.Mockito.atLeastOnce())
+                .searchWithFilters(argThat(criteria ->
+                        "Phone".equals(criteria.keyword()) && "Lost".equals(criteria.status())), eq(1), eq(10));
     }
 
     @Test
-    void testLoadItemTable() {
+    void testLoadItemTable() throws Exception {
         // Arrange
         User adminUser = new User();
         adminUser.setRole("Administrator");
@@ -213,12 +235,12 @@ public class DashboardControllerTest {
                 .build();
         List<ItemDisplayDto> dtos = List.of(dto);
 
-        when(reportService.calculateMetrics(anyList())).thenReturn(new org.example.lfrs_group_4_oop.dto.DashboardMetrics(1L, 0L, 0L, 0L, 0L));
-        when(itemRepository.searchWithFilters(any(), any(), any(), any(), any(), any())).thenReturn(items);
-        when(itemDataAggregator.aggregateList(anyList())).thenReturn(dtos);
+        when(itemRepository.searchWithFilters(any(ItemSearchCriteria.class), eq(1), eq(10))).thenReturn(items);
+        when(itemRepository.countWithFilters(any(ItemSearchCriteria.class))).thenReturn(1L);
 
         // Act
         dashboardController.setDependencies(reportService, itemRepository, categoryRepository, itemDataAggregator, adminUser);
+        waitForFx(() -> itemTable.getItems().size() == 1);
 
         // Assert
         ObservableList<ItemDisplayDto> tableItems = itemTable.getItems();
@@ -226,4 +248,3 @@ public class DashboardControllerTest {
         assertEquals("Keys", tableItems.get(0).getDescription());
     }
 }
-

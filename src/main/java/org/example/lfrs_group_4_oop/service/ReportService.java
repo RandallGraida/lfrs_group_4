@@ -14,13 +14,20 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 /**
  * Service for calculating report metrics and overview data.
  */
 @Service
-public record ReportService(ItemRepository itemRepository) {
+public class ReportService {
+
+    private final ItemRepository itemRepository;
+
+    public ReportService(ItemRepository itemRepository) {
+        this.itemRepository = itemRepository;
+    }
 
     /**
      * Calculates metrics directly from a provided list of items in-memory.
@@ -109,6 +116,7 @@ public record ReportService(ItemRepository itemRepository) {
      * @param reporterId Optional reporter ID for "My Reports" filtering (null for all items).
      * @return TrendMetrics with percentage changes for all status types.
      */
+    @Cacheable(cacheNames = "itemTrends", key = "'reporter:' + (#reporterId == null ? 'all' : #reporterId)")
     public TrendMetrics calculateTrends(Integer reporterId) {
         YearMonth currentMonth = YearMonth.now();
         YearMonth previousMonth = currentMonth.minusMonths(1);

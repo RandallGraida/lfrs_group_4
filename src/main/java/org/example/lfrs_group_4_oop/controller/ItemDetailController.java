@@ -14,8 +14,8 @@ import org.example.lfrs_group_4_oop.dto.ItemDisplayDto;
 import org.example.lfrs_group_4_oop.entity.User;
 import org.example.lfrs_group_4_oop.model.UserModel;
 import org.example.lfrs_group_4_oop.repository.ItemRepository;
-
-import java.io.File;
+import org.example.lfrs_group_4_oop.util.ClientCacheService;
+import org.example.lfrs_group_4_oop.util.FxAsync;
 
 /**
  * Controller responsible for managing the Item Detail view.
@@ -143,9 +143,8 @@ public class ItemDetailController {
 
     private void handleImageRendering(ItemDisplayDto item) {
         if (item.getImagePath() != null && !item.getImagePath().isEmpty()) {
-            File file = new File(item.getImagePath());
-            if (file.exists()) {
-                Image image = new Image(file.toURI().toString());
+            Image image = org.example.lfrs_group_4_oop.util.ImageUtils.loadFileImage(item.getImagePath());
+            if (image != null) {
                 imageView.setImage(image);
                 imageContainer.setVisible(true);
                 imageContainer.setManaged(true);
@@ -223,13 +222,31 @@ public class ItemDetailController {
     public void onUpdateStatusClick() {
         if (adminStatusComboBox.getValue() != null && currentItem != null && itemRepository != null) {
             String newStatus = adminStatusComboBox.getValue();
-            
-            // Persist the status update to the database
-            itemRepository.updateStatus(currentItem.getId(), newStatus);
-            statusLabel.setText(newStatus);
-            
-            // Re-evaluate and apply contextual instructions based on the updated status
-            updateContextualInstructions(newStatus);
+            setStatusUpdateLoading(true);
+            FxAsync.supply(() -> {
+                        itemRepository.updateStatus(currentItem.getId(), newStatus);
+                        return newStatus;
+                    })
+                    .whenComplete((updatedStatus, throwable) -> FxAsync.runOnFxThread(() -> {
+                        setStatusUpdateLoading(false);
+                        if (throwable != null) {
+                            statusLabel.setText("Update failed");
+                            return;
+                        }
+                        ClientCacheService.invalidateDashboardPages();
+                        statusLabel.setText(updatedStatus);
+                        updateContextualInstructions(updatedStatus);
+                    }));
+        }
+    }
+
+    private void setStatusUpdateLoading(boolean loading) {
+        if (updateStatusButton != null) {
+            updateStatusButton.setDisable(loading);
+            updateStatusButton.setText(loading ? "Updating..." : "Update Status");
+        }
+        if (adminStatusComboBox != null) {
+            adminStatusComboBox.setDisable(loading);
         }
     }
 }
