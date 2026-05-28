@@ -1,0 +1,93 @@
+package org.example.lfrs_group_4_oop.util;
+
+import javafx.scene.image.Image;
+import org.example.lfrs_group_4_oop.dto.DashboardMetrics;
+import org.example.lfrs_group_4_oop.dto.DashboardQueryState;
+import org.example.lfrs_group_4_oop.dto.ItemDisplayDto;
+import org.example.lfrs_group_4_oop.entity.Category;
+import org.example.lfrs_group_4_oop.repository.CategoryRepository;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * Frontend-only in-memory caches for repeated JavaFX dashboard and form reads.
+ */
+public final class ClientCacheService {
+
+    private static final int MAX_DASHBOARD_PAGES = 16;
+    private static List<Category> cachedCategories;
+
+    private static final Map<String, DashboardPageCacheEntry> DASHBOARD_PAGES =
+            new LinkedHashMap<>(MAX_DASHBOARD_PAGES, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, DashboardPageCacheEntry> eldest) {
+                    return size() > MAX_DASHBOARD_PAGES;
+                }
+            };
+
+    private static final Map<String, Image> IMAGE_CACHE =
+            new LinkedHashMap<>(64, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, Image> eldest) {
+                    return size() > 64;
+                }
+            };
+
+    private ClientCacheService() {
+        // Utility class
+    }
+
+    public static synchronized List<Category> getCategories(CategoryRepository repository) {
+        if (cachedCategories == null) {
+            cachedCategories = new ArrayList<>(repository.findAll());
+        }
+        return new ArrayList<>(cachedCategories);
+    }
+
+    public static synchronized void invalidateCategories() {
+        cachedCategories = null;
+    }
+
+    public static synchronized Optional<DashboardPageCacheEntry> getDashboardPage(DashboardQueryState queryState) {
+        return Optional.ofNullable(DASHBOARD_PAGES.get(queryState.toCacheKey()));
+    }
+
+    public static synchronized void putDashboardPage(
+            DashboardQueryState queryState,
+            List<ItemDisplayDto> items,
+            long totalItems,
+            int totalPages,
+            DashboardMetrics metrics) {
+        DASHBOARD_PAGES.put(
+                queryState.toCacheKey(),
+                new DashboardPageCacheEntry(List.copyOf(items), totalItems, totalPages, metrics));
+    }
+
+    public static synchronized void invalidateDashboardPages() {
+        DASHBOARD_PAGES.clear();
+    }
+
+    public static synchronized Optional<Image> getImage(String key) {
+        return Optional.ofNullable(IMAGE_CACHE.get(key));
+    }
+
+    public static synchronized Image putImage(String key, Image image) {
+        IMAGE_CACHE.put(key, image);
+        return image;
+    }
+
+    public static synchronized void invalidateImages() {
+        IMAGE_CACHE.clear();
+    }
+
+    public record DashboardPageCacheEntry(
+            List<ItemDisplayDto> items,
+            long totalItems,
+            int totalPages,
+            DashboardMetrics metrics) {
+    }
+}

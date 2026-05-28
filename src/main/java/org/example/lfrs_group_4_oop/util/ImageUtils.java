@@ -36,19 +36,43 @@ public final class ImageUtils {
         if (imageView == null) return;
 
         if (currentUser != null && currentUser.getAvatarPath() != null && !currentUser.getAvatarPath().isEmpty()) {
-            File file = new File(currentUser.getAvatarPath());
-            if (file.exists()) {
-                imageView.setImage(new Image(file.toURI().toString()));
+            Image image = loadFileImage(currentUser.getAvatarPath());
+            if (image != null) {
+                imageView.setImage(image);
                 return;
             }
         }
 
-        // Default placeholder
-        InputStream resource = ImageUtils.class.getResourceAsStream("/org/example/lfrs_group_4_oop/images/placeholder-avatar.png");
-        if (resource != null) {
-            imageView.setImage(new Image(resource));
-        } else {
-            imageView.setImage(null);
+        imageView.setImage(loadResourceImage("/org/example/lfrs_group_4_oop/images/placeholder-avatar.png"));
+    }
+
+    public static Image loadFileImage(String filePath) {
+        if (filePath == null || filePath.isBlank()) {
+            return null;
         }
+        String cacheKey = "file:" + filePath;
+        return ClientCacheService.getImage(cacheKey)
+                .orElseGet(() -> {
+                    File file = new File(filePath);
+                    if (!file.exists()) {
+                        return null;
+                    }
+                    return ClientCacheService.putImage(cacheKey, new Image(file.toURI().toString()));
+                });
+    }
+
+    public static Image loadResourceImage(String resourcePath) {
+        if (resourcePath == null || resourcePath.isBlank()) {
+            return null;
+        }
+        String cacheKey = "resource:" + resourcePath;
+        return ClientCacheService.getImage(cacheKey)
+                .orElseGet(() -> {
+                    InputStream resource = ImageUtils.class.getResourceAsStream(resourcePath);
+                    if (resource == null) {
+                        return null;
+                    }
+                    return ClientCacheService.putImage(cacheKey, new Image(resource));
+                });
     }
 }
