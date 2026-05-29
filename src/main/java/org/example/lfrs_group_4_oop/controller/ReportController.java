@@ -2,6 +2,7 @@ package org.example.lfrs_group_4_oop.controller;
 
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -17,6 +18,7 @@ import org.example.lfrs_group_4_oop.entity.Category;
 import org.example.lfrs_group_4_oop.entity.Item;
 import org.example.lfrs_group_4_oop.entity.User;
 import org.example.lfrs_group_4_oop.model.ItemModel;
+import org.example.lfrs_group_4_oop.model.UserModel;
 import org.example.lfrs_group_4_oop.repository.CategoryRepository;
 import org.example.lfrs_group_4_oop.util.ClientCacheService;
 import org.example.lfrs_group_4_oop.util.FxAsync;
@@ -48,6 +50,8 @@ public class ReportController {
     @FXML
     private VBox lostItemForm;
     @FXML
+    private VBox lostItemInstruction;
+    @FXML
     private VBox foundItemInstruction;
 
     @FXML
@@ -58,9 +62,6 @@ public class ReportController {
 
     @FXML
     private ComboBox<Category> categoryComboBox;
-
-    @FXML
-    private TextField locationField;
 
     @FXML
     private Label imagePathLabel;
@@ -135,20 +136,10 @@ public class ReportController {
                     oldVal.setSelected(true);
                     return;
                 }
-                
-                if (newVal == btnFound) {
-                    lostItemForm.setVisible(false);
-                    lostItemForm.setManaged(false);
-                    foundItemInstruction.setVisible(true);
-                    foundItemInstruction.setManaged(true);
-                } else {
-                    lostItemForm.setVisible(true);
-                    lostItemForm.setManaged(true);
-                    foundItemInstruction.setVisible(false);
-                    foundItemInstruction.setManaged(false);
-                }
+                applyReportTypeViewState();
             });
         }
+        applyReportTypeViewState();
     }
 
     /**
@@ -165,6 +156,28 @@ public class ReportController {
 
         org.example.lfrs_group_4_oop.util.ImageUtils.loadHeaderAvatar(headerAvatar, currentUser);
         initializeForm();
+        applyReportTypeViewState();
+    }
+
+    private void applyReportTypeViewState() {
+        boolean foundSelected = btnFound != null && btnFound.isSelected();
+        boolean adminLostSelected = !foundSelected && isAdminUser();
+
+        setNodeVisible(lostItemForm, adminLostSelected);
+        setNodeVisible(lostItemInstruction, !foundSelected && !adminLostSelected);
+        setNodeVisible(foundItemInstruction, foundSelected);
+    }
+
+    private boolean isAdminUser() {
+        return currentUser != null && UserModel.ROLE_ADMIN.equalsIgnoreCase(currentUser.getRole());
+    }
+
+    private void setNodeVisible(Node node, boolean visible) {
+        if (node == null) {
+            return;
+        }
+        node.setVisible(visible);
+        node.setManaged(visible);
     }
 
     /**
@@ -228,7 +241,7 @@ public class ReportController {
     @FXML
     public void onSubmitClick() {
         // Guard against submission when in "Found" state (though the button is hidden, it's good practice)
-        if (btnFound != null && btnFound.isSelected()) {
+        if ((btnFound != null && btnFound.isSelected()) || !isAdminUser()) {
             return;
         }
 
@@ -259,7 +272,6 @@ public class ReportController {
         item.setTitle(titleField.getText());
         item.setDescription(descriptionField.getText());
         item.setStatus(ItemModel.STATUS_LOST);
-        item.setLocation(locationField.getText());
         item.setImagePath(selectedImagePath);
         item.setDateReported(LocalDateTime.now());
 
@@ -277,7 +289,6 @@ public class ReportController {
     private void clearForm() {
         titleField.clear();
         descriptionField.clear();
-        locationField.clear();
         selectedImagePath = null;
         imagePathLabel.setText("No file selected");
     }

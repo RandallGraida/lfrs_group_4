@@ -71,15 +71,9 @@
                     </VBox>
 
                     <!-- Category Form Group -->
-                    <VBox spacing="6.0" GridPane.columnIndex="0" GridPane.rowIndex="1">
+                    <VBox spacing="6.0" GridPane.columnIndex="0" GridPane.rowIndex="1" GridPane.columnSpan="2">
                         <Label text="CATEGORY" styleClass="form-group-label" />
                         <ComboBox fx:id="categoryComboBox" maxWidth="1.7976931348623157E308" styleClass="combo-box" />
-                    </VBox>
-
-                    <!-- Location Form Group -->
-                    <VBox spacing="6.0" GridPane.columnIndex="1" GridPane.rowIndex="1">
-                        <Label text="LAST KNOWN LOCATION" styleClass="form-group-label" />
-                        <TextField fx:id="locationField" promptText="e.g. PUP Main Library 3rd Floor" styleClass="text-field" />
                     </VBox>
 
                     <!-- Description Form Group -->
@@ -116,6 +110,20 @@
 
                 <!-- Global Action Status Messaging -->
                 <Label fx:id="statusLabel" wrapText="true" alignment="CENTER" maxWidth="1.7976931348623157E308" style="-fx-font-weight: bold; -fx-font-size: 13px;" />
+            </VBox>
+
+            <!-- Lost Item Instruction Card for Standard Users -->
+            <VBox fx:id="lostItemInstruction" spacing="25.0" visible="false" managed="false" alignment="CENTER" styleClass="alert-card-info">
+                <Label text="Lost Item Registration Support" styleClass="alert-card-info-title" />
+
+                <VBox alignment="CENTER" spacing="10.0">
+                    <Label text="To keep our database organized and speed up matching, all lost item submissions must be logged through an administrator." wrapText="true" textAlignment="CENTER" styleClass="alert-card-info-desc" />
+                    <Label text="Please visit or contact the PUP Administrative Office to submit the details of your lost item." wrapText="true" textAlignment="CENTER" styleClass="alert-card-info-note" />
+                </VBox>
+
+                <HBox spacing="15.0" alignment="CENTER" style="-fx-padding: 15 0 0 0;">
+                    <Button onAction="#onDashboardClick" text="Return to Dashboard" styleClass="btn-primary" />
+                </HBox>
             </VBox>
 
             <!-- Found Item Instruction Success Card -->
