@@ -62,6 +62,11 @@ public class DashboardControllerTest {
     private ComboBox<Category> categoryFilter;
     private ComboBox<Integer> yearFilter;
     private ComboBox<String> monthFilter;
+    private Button aiSearchButton;
+    private VBox chatPanel;
+    private VBox chatMessages;
+    private TextField chatInputField;
+    private Button chatSendButton;
 
     @BeforeAll
     static void initJavaFX() throws InterruptedException {
@@ -91,6 +96,11 @@ public class DashboardControllerTest {
         categoryFilter = new ComboBox<>();
         yearFilter = new ComboBox<>();
         monthFilter = new ComboBox<>();
+        aiSearchButton = new Button("AI Search");
+        chatPanel = new VBox();
+        chatMessages = new VBox();
+        chatInputField = new TextField();
+        chatSendButton = new Button("Send");
 
         setPrivateField(dashboardController, "welcomeLabel", welcomeLabel);
         setPrivateField(dashboardController, "totalReportsLabel", totalReportsLabel);
@@ -105,6 +115,11 @@ public class DashboardControllerTest {
         setPrivateField(dashboardController, "categoryFilter", categoryFilter);
         setPrivateField(dashboardController, "yearFilter", yearFilter);
         setPrivateField(dashboardController, "monthFilter", monthFilter);
+        setPrivateField(dashboardController, "aiSearchButton", aiSearchButton);
+        setPrivateField(dashboardController, "chatPanel", chatPanel);
+        setPrivateField(dashboardController, "chatMessages", chatMessages);
+        setPrivateField(dashboardController, "chatInputField", chatInputField);
+        setPrivateField(dashboardController, "chatSendButton", chatSendButton);
 
         org.example.lfrs_group_4_oop.util.ClientCacheService.invalidateDashboardPages();
         org.example.lfrs_group_4_oop.util.ClientCacheService.invalidateCategories();
@@ -257,5 +272,57 @@ public class DashboardControllerTest {
         ObservableList<ItemDisplayDto> tableItems = itemTable.getItems();
         assertEquals(1, tableItems.size());
         assertEquals("Keys", tableItems.get(0).getDescription());
+    }
+
+    @Test
+    void onAiSearchClick_AppliesParsedFiltersAndReloadsFirstPage() throws Exception {
+        User user = new User();
+        user.setRole("Administrator");
+        Category electronics = new Category(2, "Electronics");
+        categoryFilter.setItems(javafx.collections.FXCollections.observableArrayList(
+                new Category(null, "All Categories"), electronics));
+        yearFilter.setItems(javafx.collections.FXCollections.observableArrayList(null, 2026));
+        monthFilter.setItems(javafx.collections.FXCollections.observableArrayList(null, "May"));
+        searchField.setText("MacBook found last week");
+
+        when(itemRepository.searchWithFilters(any(ItemSearchCriteria.class), eq(1), eq(10))).thenReturn(Collections.emptyList());
+        when(itemRepository.countMetricsWithFilters(any(ItemSearchCriteria.class)))
+                .thenReturn(new DashboardMetrics(0, 0, 0, 0, 0));
+        setPrivateField(dashboardController, "itemRepository", itemRepository);
+        setPrivateField(dashboardController, "categoryRepository", categoryRepository);
+        setPrivateField(dashboardController, "itemDataAggregator", itemDataAggregator);
+        setPrivateField(dashboardController, "currentUser", user);
+
+        setPrivateField(dashboardController, "aiSearchClient",
+                (java.util.function.Function<String, ItemSearchCriteria>) _ ->
+                        new ItemSearchCriteria("MacBook", "Found", 2, 2026, 5, 99));
+
+        dashboardController.onAiSearchClick();
+        waitForFx(() -> "MacBook".equals(searchField.getText()) && "Found".equals(statusFilter.getValue()));
+
+        assertEquals(electronics, categoryFilter.getValue());
+        assertEquals(2026, yearFilter.getValue());
+        assertEquals("May", monthFilter.getValue());
+        verify(itemRepository).searchWithFilters(argThat(criteria ->
+                "MacBook".equals(criteria.keyword())
+                        && "Found".equals(criteria.status())
+                        && Integer.valueOf(2).equals(criteria.categoryId())
+                        && Integer.valueOf(2026).equals(criteria.year())
+                        && Integer.valueOf(5).equals(criteria.month())
+                        && criteria.reporterId() == null), eq(1), eq(10));
+    }
+
+    @Test
+    void onSendChatClick_AppendsUserAndAssistantMessages() throws Exception {
+        chatInputField.setText("How do I claim an item?");
+
+        setPrivateField(dashboardController, "aiChatClient",
+                (java.util.function.Function<String, String>) _ -> "Bring your student ID and proof of ownership.");
+
+        dashboardController.onSendChatClick();
+        waitForFx(() -> chatMessages.getChildren().size() == 3);
+
+        assertTrue(chatInputField.getText().isBlank());
+        assertEquals("Send", chatSendButton.getText());
     }
 }

@@ -76,6 +76,17 @@ public class ItemDaoTest {
     }
 
     @Test
+    public void testSearchWithFiltersKeywordMatchesTitleDescriptionAndLocation() {
+        itemDao.save(createItem("MacBook Pro", "Silver laptop", null, LocalDateTime.now(), "Found", "Cafeteria", null, null));
+        itemDao.save(createItem("Plain Title", "Red Lego keychain attached to keys", null, LocalDateTime.now(), "Found", "Parking Lot", null, null));
+        itemDao.save(createItem("Plain Title", "Generic item", null, LocalDateTime.now(), "Found", "Main Library", null, null));
+
+        assertEquals(1, itemDao.searchWithFilters(new ItemSearchCriteria("MacBook", null, null, null, null, null), 1, 10).size());
+        assertEquals(1, itemDao.searchWithFilters(new ItemSearchCriteria("Lego", null, null, null, null, null), 1, 10).size());
+        assertEquals(1, itemDao.searchWithFilters(new ItemSearchCriteria("Library", null, null, null, null, null), 1, 10).size());
+    }
+
+    @Test
     public void testFindByStatus() {
         itemDao.save(createItem("Title1", "Item 1", null, LocalDateTime.now(), "Lost", "Loc 1", null, null));
         itemDao.save(createItem("Title2", "Item 2", null, LocalDateTime.now(), "Found", "Loc 2", null, null));

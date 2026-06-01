@@ -1,16 +1,21 @@
 package org.example.lfrs_group_4_oop.controller;
 
+import javafx.animation.FadeTransition;
+import javafx.animation.TranslateTransition;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
 import javafx.scene.control.*;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 import javafx.util.StringConverter;
 import org.example.lfrs_group_4_oop.SceneManager;
 import org.example.lfrs_group_4_oop.dto.DashboardMetrics;
 import org.example.lfrs_group_4_oop.dto.DashboardQueryState;
 import org.example.lfrs_group_4_oop.dto.ItemDisplayDto;
+import org.example.lfrs_group_4_oop.dto.ItemSearchCriteria;
 import org.example.lfrs_group_4_oop.dto.StatusTrend;
 import org.example.lfrs_group_4_oop.dto.TrendMetrics;
 import org.example.lfrs_group_4_oop.entity.Category;
@@ -22,12 +27,14 @@ import org.example.lfrs_group_4_oop.service.ItemDataAggregator;
 import org.example.lfrs_group_4_oop.service.ReportService;
 import org.example.lfrs_group_4_oop.util.ClientCacheService;
 import org.example.lfrs_group_4_oop.util.FxAsync;
+import org.example.lfrs_group_4_oop.util.HttpClientUtils;
 
 import java.time.Year;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.logging.Logger;
 
@@ -116,6 +123,24 @@ public class DashboardController {
     private Button searchButton;
 
     @FXML
+    private Button aiSearchButton;
+
+    @FXML
+    private Button chatbotToggleButton;
+
+    @FXML
+    private VBox chatPanel;
+
+    @FXML
+    private VBox chatMessages;
+
+    @FXML
+    private TextField chatInputField;
+
+    @FXML
+    private Button chatSendButton;
+
+    @FXML
     @SuppressWarnings("unused")
     private Button navDashboard;
 
@@ -174,6 +199,16 @@ public class DashboardController {
     private User currentUser;
 
     private boolean isMyReportsView = false;
+
+    private boolean chatPanelOpen = false;
+
+    private boolean chatSeeded = false;
+
+    private boolean chatWaiting = false;
+
+    private Function<String, ItemSearchCriteria> aiSearchClient = HttpClientUtils::postParseSearch;
+
+    private Function<String, String> aiChatClient = HttpClientUtils::postChat;
 
     /**
      * Default constructor required for JavaFX FXML Loader instantiation.
@@ -237,6 +272,7 @@ public class DashboardController {
         setupFilters();
         setupTableInteraction();
         configureTableColumns();
+        setupAiControls();
     }
 
     /**
@@ -258,6 +294,21 @@ public class DashboardController {
         
         if (searchButton != null) {
             org.example.lfrs_group_4_oop.util.AnimationUtils.makeTactile(searchButton);
+        }
+    }
+
+    private void setupAiControls() {
+        if (aiSearchButton != null) {
+            org.example.lfrs_group_4_oop.util.AnimationUtils.makeTactile(aiSearchButton);
+        }
+        if (chatbotToggleButton != null) {
+            org.example.lfrs_group_4_oop.util.AnimationUtils.makeTactile(chatbotToggleButton);
+        }
+        if (chatSendButton != null) {
+            org.example.lfrs_group_4_oop.util.AnimationUtils.makeTactile(chatSendButton);
+        }
+        if (chatInputField != null) {
+            chatInputField.setOnAction(_ -> onSendChatClick());
         }
     }
 
@@ -507,6 +558,176 @@ public class DashboardController {
     @FXML
     public void onPerformSearchClick() {
         loadDashboardPage(1);
+    }
+
+    @FXML
+    public void onAiSearchClick() {
+        if (searchField == null || searchField.getText() == null || searchField.getText().isBlank()) {
+            return;
+        }
+        String query = searchField.getText().trim();
+        setAiSearchLoading(true);
+        FxAsync.supply(() -> aiSearchClient.apply(query))
+                .whenComplete((criteria, throwable) -> FxAsync.runOnFxThread(() -> {
+                    setAiSearchLoading(false);
+                    if (throwable != null || criteria == null) {
+                        LOGGER.log(java.util.logging.Level.WARNING, "AI search parsing failed", throwable);
+                        return;
+                    }
+                    applyAiSearchCriteria(criteria);
+                    loadDashboardPage(1);
+                }));
+    }
+
+    private void applyAiSearchCriteria(ItemSearchCriteria criteria) {
+        if (searchField != null) {
+            searchField.setText(criteria.keyword() == null ? "" : criteria.keyword());
+        }
+        if (statusFilter != null) {
+            statusFilter.setValue(criteria.status() == null ? "All" : criteria.status());
+        }
+        if (categoryFilter != null) {
+            selectCategory(criteria.categoryId());
+        }
+        if (yearFilter != null) {
+            yearFilter.setValue(criteria.year());
+        }
+        if (monthFilter != null) {
+            monthFilter.setValue(toMonthName(criteria.month()));
+        }
+    }
+
+    private void selectCategory(Integer categoryId) {
+        if (categoryId == null || categoryFilter.getItems() == null) {
+            categoryFilter.getSelectionModel().selectFirst();
+            return;
+        }
+        categoryFilter.getItems().stream()
+                .filter(category -> category != null && categoryId.equals(category.getId()))
+                .findFirst()
+                .ifPresentOrElse(categoryFilter::setValue, () -> categoryFilter.getSelectionModel().selectFirst());
+    }
+
+    private String toMonthName(Integer month) {
+        if (month == null || month < 1 || month > 12) {
+            return null;
+        }
+        java.time.Month value = java.time.Month.of(month);
+        String name = value.name();
+        return name.substring(0, 1).toUpperCase() + name.substring(1).toLowerCase();
+    }
+
+    private void setAiSearchLoading(boolean loading) {
+        if (aiSearchButton != null) {
+            aiSearchButton.setDisable(loading);
+            aiSearchButton.setText(loading ? "Thinking..." : "AI Search");
+        }
+    }
+
+    @FXML
+    public void onToggleChatClick() {
+        if (chatPanel == null) {
+            return;
+        }
+        chatPanelOpen = !chatPanelOpen;
+        if (chatPanelOpen) {
+            seedChatIfNeeded();
+            chatPanel.setManaged(true);
+            chatPanel.setVisible(true);
+            animateChatPanel(true);
+        } else {
+            animateChatPanel(false);
+        }
+    }
+
+    @FXML
+    public void onSendChatClick() {
+        if (chatInputField == null || chatInputField.getText() == null || chatInputField.getText().isBlank() || chatWaiting) {
+            return;
+        }
+        sendChatMessage(chatInputField.getText().trim());
+        chatInputField.clear();
+    }
+
+    @FXML
+    public void onChatSuggestionAvailabilityClick() {
+        sendChatMessage("What recently reported items may be available?");
+    }
+
+    @FXML
+    public void onChatSuggestionClaimClick() {
+        sendChatMessage("How do I claim an item in the PUP LFRS?");
+    }
+
+    private void sendChatMessage(String message) {
+        if (message == null || message.isBlank()) {
+            return;
+        }
+        seedChatIfNeeded();
+        appendChatMessage(message, true);
+        setChatWaiting(true);
+        FxAsync.supply(() -> aiChatClient.apply(message))
+                .whenComplete((response, throwable) -> FxAsync.runOnFxThread(() -> {
+                    setChatWaiting(false);
+                    if (throwable != null || response == null || response.isBlank()) {
+                        LOGGER.log(java.util.logging.Level.WARNING, "AI chat failed", throwable);
+                        appendChatMessage("I could not reach the assistant right now. Please try again later.", false);
+                        return;
+                    }
+                    appendChatMessage(response, false);
+                }));
+    }
+
+    private void seedChatIfNeeded() {
+        if (chatSeeded || chatMessages == null) {
+            return;
+        }
+        chatSeeded = true;
+        appendChatMessage("Ask me about recently reported lost and found items or claim steps.", false);
+    }
+
+    private void appendChatMessage(String text, boolean userMessage) {
+        if (chatMessages == null) {
+            return;
+        }
+        Label bubble = new Label(text);
+        bubble.setWrapText(true);
+        bubble.setMaxWidth(270);
+        bubble.getStyleClass().add(userMessage ? "chat-message-user" : "chat-message-ai");
+        HBox row = new HBox(bubble);
+        row.setAlignment(userMessage ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT);
+        chatMessages.getChildren().add(row);
+    }
+
+    private void setChatWaiting(boolean waiting) {
+        chatWaiting = waiting;
+        if (chatSendButton != null) {
+            chatSendButton.setDisable(waiting);
+            chatSendButton.setText(waiting ? "..." : "Send");
+        }
+        if (chatInputField != null) {
+            chatInputField.setDisable(waiting);
+        }
+    }
+
+    private void animateChatPanel(boolean opening) {
+        if (chatPanel == null) {
+            return;
+        }
+        FadeTransition fade = new FadeTransition(Duration.millis(160), chatPanel);
+        fade.setFromValue(opening ? 0 : 1);
+        fade.setToValue(opening ? 1 : 0);
+        TranslateTransition slide = new TranslateTransition(Duration.millis(160), chatPanel);
+        slide.setFromY(opening ? 16 : 0);
+        slide.setToY(opening ? 0 : 16);
+        if (!opening) {
+            fade.setOnFinished(_ -> {
+                chatPanel.setVisible(false);
+                chatPanel.setManaged(false);
+            });
+        }
+        slide.play();
+        fade.play();
     }
 
     /**
@@ -832,6 +1053,9 @@ public class DashboardController {
         if (searchButton != null) {
             searchButton.setDisable(loading);
             searchButton.setText(loading ? "Loading..." : "Search");
+        }
+        if (aiSearchButton != null) {
+            aiSearchButton.setDisable(loading);
         }
         updatePaginationControls(loading);
         if (loading && itemTable != null) {

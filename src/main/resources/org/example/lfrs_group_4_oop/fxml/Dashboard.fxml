@@ -8,7 +8,8 @@
 <?import javafx.scene.text.Font?>
 <?import javafx.scene.image.*?>
 
-<VBox prefHeight="600.0" prefWidth="800.0" spacing="20.0" stylesheets="@../styles/styles.css" styleClass="root" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.example.lfrs_group_4_oop.controller.DashboardController">
+<StackPane prefHeight="600.0" prefWidth="800.0" stylesheets="@../styles/styles.css" styleClass="root" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.example.lfrs_group_4_oop.controller.DashboardController">
+<VBox spacing="20.0">
     <padding>
         <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
     </padding>
@@ -126,6 +127,11 @@
                         <SVGPath content="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" fill="white" scaleX="0.8" scaleY="0.8" />
                     </graphic>
                 </Button>
+                <Button fx:id="aiSearchButton" onAction="#onAiSearchClick" text="AI Search" styleClass="button, btn-ai-search">
+                    <graphic>
+                        <SVGPath content="M12 2l1.6 5.1L19 9l-5.4 1.9L12 16l-1.6-5.1L5 9l5.4-1.9L12 2zm6 10l.8 2.6L21 15.5l-2.2.9L18 19l-.8-2.6-2.2-.9 2.2-.9L18 12zM5 13l.7 2.1L8 16l-2.3.9L5 19l-.7-2.1L2 16l2.3-.9L5 13z" fill="white" scaleX="0.8" scaleY="0.8" />
+                    </graphic>
+                </Button>
                 <Button onAction="#refreshMetrics" text="Reset" styleClass="button, btn-reset">
                     <graphic>
                         <SVGPath content="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" fill="#94A3B8" scaleX="0.8" scaleY="0.8" />
@@ -216,3 +222,31 @@
         <Label text="© 2026 Group 4 OOP - All Rights Reserved." styleClass="footer-text"/>
     </HBox>
 </VBox>
+    <VBox fx:id="chatPanel" alignment="TOP_LEFT" maxHeight="460.0" maxWidth="360.0" prefHeight="460.0" prefWidth="360.0" spacing="12.0" styleClass="chat-panel" visible="false" managed="false" StackPane.alignment="BOTTOM_RIGHT">
+        <StackPane.margin>
+            <Insets bottom="90.0" right="24.0" />
+        </StackPane.margin>
+        <HBox alignment="CENTER_LEFT" spacing="8.0">
+            <Label text="LFRS Assistant" styleClass="chat-title" HBox.hgrow="ALWAYS" />
+            <Button onAction="#onToggleChatClick" text="×" styleClass="chat-close-button" />
+        </HBox>
+        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS" styleClass="chat-scroll">
+            <content>
+                <VBox fx:id="chatMessages" spacing="8.0" styleClass="chat-messages" />
+            </content>
+        </ScrollPane>
+        <HBox spacing="6.0" alignment="CENTER_LEFT">
+            <Button onAction="#onChatSuggestionAvailabilityClick" text="Available items" styleClass="suggestion-chip" />
+            <Button onAction="#onChatSuggestionClaimClick" text="How to claim" styleClass="suggestion-chip" />
+        </HBox>
+        <HBox spacing="8.0" alignment="CENTER_LEFT">
+            <TextField fx:id="chatInputField" promptText="Ask about recent reports..." HBox.hgrow="ALWAYS" styleClass="chat-input" />
+            <Button fx:id="chatSendButton" onAction="#onSendChatClick" text="Send" styleClass="button, btn-primary, chat-send-button" />
+        </HBox>
+    </VBox>
+    <Button fx:id="chatbotToggleButton" onAction="#onToggleChatClick" text="AI" styleClass="chatbot-fab" StackPane.alignment="BOTTOM_RIGHT">
+        <StackPane.margin>
+            <Insets bottom="24.0" right="24.0" />
+        </StackPane.margin>
+    </Button>
+</StackPane>

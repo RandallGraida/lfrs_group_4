@@ -2,6 +2,10 @@ package org.example.lfrs_group_4_oop.util;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import org.example.lfrs_group_4_oop.dto.AiChatRequest;
+import org.example.lfrs_group_4_oop.dto.AiChatResponse;
+import org.example.lfrs_group_4_oop.dto.AiParseSearchRequest;
+import org.example.lfrs_group_4_oop.dto.ItemSearchCriteria;
 import org.example.lfrs_group_4_oop.dto.PaginatedResponse;
 
 import java.net.URI;
@@ -128,11 +132,15 @@ public final class HttpClientUtils {
      * Executes an HTTP POST request and maps the JSON response.
      */
     public static <T> T post(String path, Object body, Class<T> responseClass) {
+        return post(path, body, responseClass, Duration.ofSeconds(5));
+    }
+
+    private static <T> T post(String path, Object body, Class<T> responseClass, Duration timeout) {
         try {
             String jsonPayload = mapper.writeValueAsString(body);
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create(BASE_URL + path))
-                    .timeout(Duration.ofSeconds(5))
+                    .timeout(timeout)
                     .header("Content-Type", "application/json")
                     .header("Accept", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(jsonPayload))
@@ -149,6 +157,15 @@ public final class HttpClientUtils {
         } catch (Exception e) {
             throw new RuntimeException("POST Request failed: " + e.getMessage(), e);
         }
+    }
+
+    public static String postChat(String message) {
+        AiChatResponse response = post("/api/ai/chat", new AiChatRequest(message), AiChatResponse.class, Duration.ofSeconds(35));
+        return response == null ? "" : response.response();
+    }
+
+    public static ItemSearchCriteria postParseSearch(String query) {
+        return post("/api/ai/parse-search", new AiParseSearchRequest(query), ItemSearchCriteria.class, Duration.ofSeconds(35));
     }
 
     /**
