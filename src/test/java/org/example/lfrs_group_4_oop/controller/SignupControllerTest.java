@@ -93,7 +93,7 @@ public class SignupControllerTest {
     }
 
     @Test
-    void testOnSignupButtonClick_Success() {
+    void testOnSignupButtonClick_Success() throws InterruptedException {
         // Arrange
         nameField.setText("John Doe");
         emailField.setText("john@example.com");
@@ -105,8 +105,13 @@ public class SignupControllerTest {
 
         // Assert
         ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
-        verify(userModel).registerUser(userCaptor.capture());
+        verify(userModel, timeout(3000)).registerUser(userCaptor.capture());
         
+        // Wait for JavaFX thread to execute the success callback actions
+        CountDownLatch latch = new CountDownLatch(1);
+        Platform.runLater(latch::countDown);
+        latch.await();
+
         User registeredUser = userCaptor.getValue();
         assertEquals("John Doe", registeredUser.getName());
         assertEquals("john@example.com", registeredUser.getEmail());
