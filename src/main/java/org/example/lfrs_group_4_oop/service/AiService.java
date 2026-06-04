@@ -174,13 +174,14 @@ public class AiService {
 
     private ChatIntent mapToChatIntent(ExtractedIntent extracted) {
         ChatFlow flow = ChatFlow.GENERAL_LFRS_HELP;
+        boolean hasExtractedItemQuery = hasItemQuery(extracted, List.of());
         if (Boolean.TRUE.equals(extracted.isClaimGuidance())) {
             flow = ChatFlow.CLAIM_HELP;
         } else if ("Found".equalsIgnoreCase(extracted.preferredStatus())) {
             flow = ChatFlow.LOST_ITEM;
         } else if ("Lost".equalsIgnoreCase(extracted.preferredStatus())) {
             flow = ChatFlow.FOUND_ITEM;
-        } else if (Boolean.TRUE.equals(extracted.isAvailabilityQuery())) {
+        } else if (Boolean.TRUE.equals(extracted.isAvailabilityQuery()) || hasExtractedItemQuery) {
             flow = ChatFlow.LOST_ITEM;
         }
 

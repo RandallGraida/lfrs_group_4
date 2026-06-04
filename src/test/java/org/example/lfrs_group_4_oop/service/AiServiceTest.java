@@ -180,6 +180,62 @@ class AiServiceTest {
     }
 
     @Test
+    void chatStructuredItemIntentReturnsDeterministicMatchingRecordBlocksEvenWhenAvailabilityFlagIsFalse() throws Exception {
+        ItemRepository itemRepository = mock(ItemRepository.class);
+        CategoryRepository categoryRepository = mock(CategoryRepository.class);
+        when(categoryRepository.findAll()).thenReturn(List.of(new Category(6, "Bags & Accessories")));
+        when(itemRepository.searchWithFilters(any(ItemSearchCriteria.class), eq(1), eq(100)))
+                .thenReturn(List.of(
+                        item(636, "Drawstring Gym Bag", "A red drawstring gym bag featuring a white Nike logo and contains gym clothes.", "Found",
+                                "Engineering Building", 6, LocalDateTime.of(2026, 3, 27, 9, 18)),
+                        item(641, "Sling Bag with Patches", "A dark green sling bag covered in travel patches, found near the coffee shop.", "Found",
+                                "Auditorium", 6, LocalDateTime.of(2026, 3, 8, 9, 23))));
+
+        JsonNode intentResponse = geminiText("""
+                {
+                  "itemType": "bag",
+                  "brandOrModel": null,
+                  "descriptors": [],
+                  "preferredStatus": null,
+                  "locationHint": null,
+                  "categoryId": 6,
+                  "year": null,
+                  "month": null,
+                  "isClaimGuidance": false,
+                  "isAvailabilityQuery": false
+                }
+                """);
+        JsonNode finalResponse = geminiText("I found some bag records.");
+        List<JsonNode> responses = List.of(intentResponse, finalResponse);
+        java.util.concurrent.atomic.AtomicInteger callCount = new java.util.concurrent.atomic.AtomicInteger(0);
+
+        AiService service = new AiService(itemRepository, categoryRepository, objectMapper, HttpClient.newHttpClient(),
+                "test-key", "gemini-3.5-flash", "https://example.test") {
+            @Override
+            protected JsonNode callGemini(Map<String, Object> requestBody) {
+                int index = callCount.getAndIncrement();
+                return responses.get(Math.min(index, responses.size() - 1));
+            }
+        };
+
+        String answer = service.chat("bag");
+
+        assertTrue(answer.contains("Matching records:"));
+        assertTrue(answer.contains("Record #636 - Drawstring Gym Bag"));
+        assertTrue(answer.contains("Status: Found"));
+        assertTrue(answer.contains("Category: Bags & Accessories"));
+        assertTrue(answer.contains("Where: Engineering Building"));
+        assertTrue(answer.contains("Reported: 2026-03-27 09:18"));
+        assertTrue(answer.contains("Confidence: possible match"));
+        assertTrue(answer.contains("Details: A red drawstring gym bag featuring a white Nike logo and contains gym clothes."));
+        assertTrue(answer.contains("Record #641 - Sling Bag with Patches"));
+        assertFalse(answer.contains("I found some bag records."));
+        assertFalse(answer.contains(" | "));
+        assertFalse(answer.contains("match="));
+        assertEquals(2, callCount.get());
+    }
+
+    @Test
     void chatPluralIphonesQueryMatchesSingularIphoneReportsAcrossAllStatuses() throws Exception {
         ItemRepository itemRepository = mock(ItemRepository.class);
         CategoryRepository categoryRepository = mock(CategoryRepository.class);
