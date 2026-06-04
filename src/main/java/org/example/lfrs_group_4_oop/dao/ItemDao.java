@@ -505,8 +505,11 @@ public class ItemDao extends BaseDao implements ItemRepository {
         }
 
         if (criteria.keyword() != null && !criteria.keyword().isBlank()) {
-            sql.append(" AND items.description LIKE ?");
-            params.add("%" + criteria.keyword() + "%");
+            sql.append(" AND (items.title LIKE ? OR items.description LIKE ? OR items.location LIKE ?)");
+            String keywordPattern = "%" + criteria.keyword() + "%";
+            params.add(keywordPattern);
+            params.add(keywordPattern);
+            params.add(keywordPattern);
         }
         if (criteria.status() != null && !criteria.status().equals("All") && !criteria.status().isBlank()) {
             sql.append(" AND items.status = ?");

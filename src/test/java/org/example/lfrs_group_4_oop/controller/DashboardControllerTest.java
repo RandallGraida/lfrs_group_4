@@ -3,6 +3,7 @@ package org.example.lfrs_group_4_oop.controller;
 import javafx.application.Platform;
 import javafx.collections.ObservableList;
 import javafx.scene.control.*;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import org.example.lfrs_group_4_oop.dto.DashboardMetrics;
 import org.example.lfrs_group_4_oop.dto.ItemSearchCriteria;
@@ -62,6 +63,10 @@ public class DashboardControllerTest {
     private ComboBox<Category> categoryFilter;
     private ComboBox<Integer> yearFilter;
     private ComboBox<String> monthFilter;
+    private VBox chatPanel;
+    private VBox chatMessages;
+    private TextField chatInputField;
+    private Button chatSendButton;
 
     @BeforeAll
     static void initJavaFX() throws InterruptedException {
@@ -91,6 +96,10 @@ public class DashboardControllerTest {
         categoryFilter = new ComboBox<>();
         yearFilter = new ComboBox<>();
         monthFilter = new ComboBox<>();
+        chatPanel = new VBox();
+        chatMessages = new VBox();
+        chatInputField = new TextField();
+        chatSendButton = new Button("Send");
 
         setPrivateField(dashboardController, "welcomeLabel", welcomeLabel);
         setPrivateField(dashboardController, "totalReportsLabel", totalReportsLabel);
@@ -105,6 +114,10 @@ public class DashboardControllerTest {
         setPrivateField(dashboardController, "categoryFilter", categoryFilter);
         setPrivateField(dashboardController, "yearFilter", yearFilter);
         setPrivateField(dashboardController, "monthFilter", monthFilter);
+        setPrivateField(dashboardController, "chatPanel", chatPanel);
+        setPrivateField(dashboardController, "chatMessages", chatMessages);
+        setPrivateField(dashboardController, "chatInputField", chatInputField);
+        setPrivateField(dashboardController, "chatSendButton", chatSendButton);
 
         org.example.lfrs_group_4_oop.util.ClientCacheService.invalidateDashboardPages();
         org.example.lfrs_group_4_oop.util.ClientCacheService.invalidateCategories();
@@ -257,5 +270,56 @@ public class DashboardControllerTest {
         ObservableList<ItemDisplayDto> tableItems = itemTable.getItems();
         assertEquals(1, tableItems.size());
         assertEquals("Keys", tableItems.get(0).getDescription());
+    }
+
+    @Test
+    void onSendChatClick_AppendsUserAndAssistantMessages() throws Exception {
+        chatInputField.setText("How do I claim an item?");
+
+        String assistantResponse = """
+                I found 8 possible matching records for a book across all statuses. Since you did not specify if you lost or found an item, I searched Lost, Found, and Claimed records.
+
+                Here are the closest matches I can show:
+                - #101 | Java Programming Book | Found | Library | 2026-05-31 09:30 | possible match | Blue cover with handwritten notes inside.
+                - #102 | Lost Java Book | Lost | Canteen | 2026-05-30 11:15 | possible match | Owner report mentions a paperback with a torn corner.
+                - #103 | Claimed Java Manual | Claimed | Admin Office | 2026-05-28 14:00 | possible match | Already claimed, so it is not currently available.
+                """;
+        CountDownLatch responseRelease = new CountDownLatch(1);
+        setPrivateField(dashboardController, "aiChatClient",
+                (java.util.function.Function<String, String>) _ -> {
+                    try {
+                        responseRelease.await(2, TimeUnit.SECONDS);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                    return assistantResponse;
+                });
+
+        dashboardController.onSendChatClick();
+
+        waitForFx(() -> chatMessages.getChildren().size() == 3);
+        HBox thinkingRow = (HBox) chatMessages.getChildren().get(2);
+        Label thinkingBubble = (Label) thinkingRow.getChildren().getFirst();
+        assertEquals("Thinking...", thinkingBubble.getText());
+
+        responseRelease.countDown();
+        waitForFx(() -> {
+            if (chatMessages.getChildren().size() != 3) {
+                return false;
+            }
+            HBox row = (HBox) chatMessages.getChildren().get(2);
+            Label bubble = (Label) row.getChildren().getFirst();
+            return assistantResponse.equals(bubble.getText());
+        });
+
+        assertTrue(chatInputField.getText().isBlank());
+        assertEquals("Send", chatSendButton.getText());
+
+        HBox assistantRow = (HBox) chatMessages.getChildren().get(2);
+        Label assistantBubble = (Label) assistantRow.getChildren().getFirst();
+        assertEquals(assistantResponse, assistantBubble.getText());
+        assertTrue(assistantBubble.isWrapText());
+        assertEquals(320.0, assistantBubble.getMaxWidth());
+        assertTrue(assistantBubble.getStyleClass().contains("chat-message-ai"));
     }
 }

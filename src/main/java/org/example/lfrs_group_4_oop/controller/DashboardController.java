@@ -1,16 +1,21 @@
 package org.example.lfrs_group_4_oop.controller;
 
+import javafx.animation.FadeTransition;
+import javafx.animation.TranslateTransition;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
 import javafx.scene.control.*;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 import javafx.util.StringConverter;
 import org.example.lfrs_group_4_oop.SceneManager;
 import org.example.lfrs_group_4_oop.dto.DashboardMetrics;
 import org.example.lfrs_group_4_oop.dto.DashboardQueryState;
 import org.example.lfrs_group_4_oop.dto.ItemDisplayDto;
+import org.example.lfrs_group_4_oop.dto.ItemSearchCriteria;
 import org.example.lfrs_group_4_oop.dto.StatusTrend;
 import org.example.lfrs_group_4_oop.dto.TrendMetrics;
 import org.example.lfrs_group_4_oop.entity.Category;
@@ -22,12 +27,14 @@ import org.example.lfrs_group_4_oop.service.ItemDataAggregator;
 import org.example.lfrs_group_4_oop.service.ReportService;
 import org.example.lfrs_group_4_oop.util.ClientCacheService;
 import org.example.lfrs_group_4_oop.util.FxAsync;
+import org.example.lfrs_group_4_oop.util.HttpClientUtils;
 
 import java.time.Year;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.logging.Logger;
 
@@ -42,6 +49,7 @@ public class DashboardController {
 
     private static final Logger LOGGER = Logger.getLogger(DashboardController.class.getName());
     private static final String STYLE_ACTIVE = "active";
+    private static final int CHAT_BUBBLE_MAX_WIDTH = 320;
 
     @FXML
     private Label welcomeLabel;
@@ -116,6 +124,21 @@ public class DashboardController {
     private Button searchButton;
 
     @FXML
+    private Button chatbotToggleButton;
+
+    @FXML
+    private VBox chatPanel;
+
+    @FXML
+    private VBox chatMessages;
+
+    @FXML
+    private TextField chatInputField;
+
+    @FXML
+    private Button chatSendButton;
+
+    @FXML
     @SuppressWarnings("unused")
     private Button navDashboard;
 
@@ -174,6 +197,14 @@ public class DashboardController {
     private User currentUser;
 
     private boolean isMyReportsView = false;
+
+    private boolean chatPanelOpen = false;
+
+    private boolean chatSeeded = false;
+
+    private boolean chatWaiting = false;
+
+    private Function<String, String> aiChatClient = HttpClientUtils::postChat;
 
     /**
      * Default constructor required for JavaFX FXML Loader instantiation.
@@ -237,6 +268,7 @@ public class DashboardController {
         setupFilters();
         setupTableInteraction();
         configureTableColumns();
+        setupAiControls();
     }
 
     /**
@@ -258,6 +290,18 @@ public class DashboardController {
         
         if (searchButton != null) {
             org.example.lfrs_group_4_oop.util.AnimationUtils.makeTactile(searchButton);
+        }
+    }
+
+    private void setupAiControls() {
+        if (chatbotToggleButton != null) {
+            org.example.lfrs_group_4_oop.util.AnimationUtils.makeTactile(chatbotToggleButton);
+        }
+        if (chatSendButton != null) {
+            org.example.lfrs_group_4_oop.util.AnimationUtils.makeTactile(chatSendButton);
+        }
+        if (chatInputField != null) {
+            chatInputField.setOnAction(_ -> onSendChatClick());
         }
     }
 
@@ -507,6 +551,121 @@ public class DashboardController {
     @FXML
     public void onPerformSearchClick() {
         loadDashboardPage(1);
+    }
+
+    @FXML
+    public void onToggleChatClick() {
+        if (chatPanel == null) {
+            return;
+        }
+        chatPanelOpen = !chatPanelOpen;
+        if (chatPanelOpen) {
+            seedChatIfNeeded();
+            chatPanel.setManaged(true);
+            chatPanel.setVisible(true);
+            animateChatPanel(true);
+        } else {
+            animateChatPanel(false);
+        }
+    }
+
+    @FXML
+    public void onSendChatClick() {
+        if (chatInputField == null || chatInputField.getText() == null || chatInputField.getText().isBlank() || chatWaiting) {
+            return;
+        }
+        sendChatMessage(chatInputField.getText().trim());
+        chatInputField.clear();
+    }
+
+    @FXML
+    public void onChatSuggestionAvailabilityClick() {
+        sendChatMessage("What recently reported items may be available?");
+    }
+
+    @FXML
+    public void onChatSuggestionClaimClick() {
+        sendChatMessage("How do I claim an item in the PUP LFRS?");
+    }
+
+    private void sendChatMessage(String message) {
+        if (message == null || message.isBlank()) {
+            return;
+        }
+        seedChatIfNeeded();
+        appendChatMessage(message, true);
+        HBox thinkingRow = appendChatMessage("Thinking...", false);
+        setChatWaiting(true);
+        FxAsync.supply(() -> aiChatClient.apply(message))
+                .whenComplete((response, throwable) -> FxAsync.runOnFxThread(() -> {
+                    setChatWaiting(false);
+                    removeChatMessage(thinkingRow);
+                    if (throwable != null || response == null || response.isBlank()) {
+                        LOGGER.log(java.util.logging.Level.WARNING, "AI chat failed", throwable);
+                        appendChatMessage("I could not reach the assistant right now. Please try again later.", false);
+                        return;
+                    }
+                    appendChatMessage(response, false);
+                }));
+    }
+
+    private void seedChatIfNeeded() {
+        if (chatSeeded || chatMessages == null) {
+            return;
+        }
+        chatSeeded = true;
+        appendChatMessage("Ask me about recently reported lost and found items or claim steps.", false);
+    }
+
+    private HBox appendChatMessage(String text, boolean userMessage) {
+        if (chatMessages == null) {
+            return null;
+        }
+        Label bubble = new Label(text);
+        bubble.setWrapText(true);
+        bubble.setMaxWidth(CHAT_BUBBLE_MAX_WIDTH);
+        bubble.getStyleClass().add(userMessage ? "chat-message-user" : "chat-message-ai");
+        HBox row = new HBox(bubble);
+        row.setAlignment(userMessage ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT);
+        chatMessages.getChildren().add(row);
+        return row;
+    }
+
+    private void removeChatMessage(HBox row) {
+        if (chatMessages != null && row != null) {
+            chatMessages.getChildren().remove(row);
+        }
+    }
+
+    private void setChatWaiting(boolean waiting) {
+        chatWaiting = waiting;
+        if (chatSendButton != null) {
+            chatSendButton.setDisable(waiting);
+            chatSendButton.setText(waiting ? "..." : "Send");
+        }
+        if (chatInputField != null) {
+            chatInputField.setDisable(waiting);
+        }
+    }
+
+    private void animateChatPanel(boolean opening) {
+        if (chatPanel == null) {
+            return;
+        }
+        FadeTransition fade = new FadeTransition(Duration.millis(160), chatPanel);
+        fade.setFromValue(opening ? 0 : 1);
+        fade.setToValue(opening ? 1 : 0);
+        TranslateTransition slide = new TranslateTransition(Duration.millis(160), chatPanel);
+        slide.setFromY(opening ? 16 : 0);
+        slide.setToY(opening ? 0 : 16);
+        if (!opening) {
+            fade.setOnFinished(_ -> {
+                chatPanel.setVisible(false);
+                chatPanel.setManaged(false);
+            });
+        }
+        slide.play();
+        fade.play();
     }
 
     /**

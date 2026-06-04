@@ -8,7 +8,8 @@
 <?import javafx.scene.text.Font?>
 <?import javafx.scene.image.*?>
 
-<VBox prefHeight="600.0" prefWidth="800.0" spacing="20.0" stylesheets="@../styles/styles.css" styleClass="root" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.example.lfrs_group_4_oop.controller.DashboardController">
+<StackPane prefHeight="600.0" prefWidth="800.0" stylesheets="@../styles/styles.css" styleClass="root" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.example.lfrs_group_4_oop.controller.DashboardController">
+<VBox spacing="20.0">
     <padding>
         <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
     </padding>
@@ -216,3 +217,31 @@
         <Label text="© 2026 Group 4 OOP - All Rights Reserved." styleClass="footer-text"/>
     </HBox>
 </VBox>
+    <VBox fx:id="chatPanel" alignment="TOP_LEFT" maxHeight="460.0" maxWidth="360.0" prefHeight="460.0" prefWidth="360.0" spacing="12.0" styleClass="chat-panel" visible="false" managed="false" StackPane.alignment="BOTTOM_RIGHT">
+        <StackPane.margin>
+            <Insets bottom="90.0" right="24.0" />
+        </StackPane.margin>
+        <HBox alignment="CENTER_LEFT" spacing="8.0">
+            <Label text="LFRS Assistant" styleClass="chat-title" HBox.hgrow="ALWAYS" />
+            <Button onAction="#onToggleChatClick" text="×" styleClass="chat-close-button" />
+        </HBox>
+        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS" styleClass="chat-scroll">
+            <content>
+                <VBox fx:id="chatMessages" spacing="8.0" styleClass="chat-messages" />
+            </content>
+        </ScrollPane>
+        <HBox spacing="6.0" alignment="CENTER_LEFT">
+            <Button onAction="#onChatSuggestionAvailabilityClick" text="Available items" styleClass="suggestion-chip" />
+            <Button onAction="#onChatSuggestionClaimClick" text="How to claim" styleClass="suggestion-chip" />
+        </HBox>
+        <HBox spacing="8.0" alignment="CENTER_LEFT">
+            <TextField fx:id="chatInputField" promptText="Ask about recent reports..." HBox.hgrow="ALWAYS" styleClass="chat-input" />
+            <Button fx:id="chatSendButton" onAction="#onSendChatClick" text="Send" styleClass="button, btn-primary, chat-send-button" />
+        </HBox>
+    </VBox>
+    <Button fx:id="chatbotToggleButton" onAction="#onToggleChatClick" text="AI" styleClass="chatbot-fab" StackPane.alignment="BOTTOM_RIGHT">
+        <StackPane.margin>
+            <Insets bottom="24.0" right="24.0" />
+        </StackPane.margin>
+    </Button>
+</StackPane>
