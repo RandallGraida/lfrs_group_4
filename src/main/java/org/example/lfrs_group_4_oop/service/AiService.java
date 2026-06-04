@@ -44,7 +44,7 @@ public class AiService {
     private static final int CONTEXT_ITEM_LIMIT = 100;
     private static final int RANKED_CHAT_ITEM_LIMIT = 8;
     private static final int MIN_LIKELY_MATCH_SCORE = 18;
-    private static final int CHAT_MAX_OUTPUT_TOKENS = 768;
+    private static final int CHAT_MAX_OUTPUT_TOKENS = 1536;
     private static final int SEARCH_MAX_OUTPUT_TOKENS = 256;
     private static final String NO_CHAT_CONTEXT = "None.";
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
@@ -54,13 +54,6 @@ public class AiService {
             "items", "report", "reported", "recent", "recently", "available", "availability", "please", "help",
             "pup", "lfrs", "office", "admin", "administrative", "student", "proof", "ownership", "last",
             "week", "today", "yesterday", "tomorrow", "around", "inside", "outside", "left");
-    private static final Set<String> KNOWN_ITEM_TERMS = Set.of(
-            "phone", "iphone", "samsung", "macbook", "laptop", "charger", "earbud", "headphone", "calculator",
-            "usb", "watch", "id", "passport", "certificate", "form", "card", "schedule", "wallet", "key",
-            "keys", "keychain", "umbrella", "bottle", "tumbler", "eyeglasses", "bag", "backpack", "tote",
-            "sling", "sleeve", "book", "notebook", "manual", "journal", "basketball", "racket", "yoga",
-            "goggles", "tennis", "hoodie", "jacket", "uniform", "coat", "shirt", "beanie");
-
     private final ItemRepository itemRepository;
     private final CategoryRepository categoryRepository;
     private final ObjectMapper objectMapper;
@@ -105,23 +98,22 @@ public class AiService {
         validateInput(message);
         Map<Integer, String> categoryNames = loadCategoryNames();
         String conversationContext = summarizeRecentMessages(recentMessages);
-        
+
         ExtractedIntent extracted = extractIntent(message, conversationContext, categoryNames);
-        ChatIntent intent;
-        List<Item> candidates;
-        if (extracted.itemType() == null && extracted.preferredStatus() == null && !extracted.isClaimGuidance()) {
-            // Heuristic fallback for testing and parse error resilience
-            intent = analyzeChatIntent(message, conversationContext, categoryNames);
-            candidates = loadChatCandidatesLegacy(intent);
-        } else {
-            intent = mapToChatIntent(extracted, message);
-            candidates = loadChatCandidates(extracted);
-        }
-        
-        List<RankedItem> rankedItems = rankChatCandidates(candidates, intent, categoryNames);
+        ChatIntent intent = mapToChatIntent(extracted);
+        List<Item> candidates = loadChatCandidates(extracted);
+
+        List<RankedItem> rankedItems = rankChatCandidates(candidates, intent, extracted, categoryNames);
         String prompt = buildChatPrompt(message, conversationContext, intent, rankedItems, categoryNames);
         Map<String, Object> request = buildTextRequest(prompt, "text/plain", null, CHAT_MAX_OUTPUT_TOKENS);
-        return extractText(callGemini(request));
+        try {
+            return extractText(callGemini(request));
+        } catch (ResponseStatusException exception) {
+            if (isGeminiQuotaException(exception)) {
+                return buildQuotaFallbackResponse(intent, rankedItems, categoryNames);
+            }
+            throw exception;
+        }
     }
 
     public ItemSearchCriteria parseSearch(String query) {
@@ -144,58 +136,39 @@ public class AiService {
     }
 
     private ExtractedIntent extractIntent(String message, String conversationContext, Map<Integer, String> categoryNames) {
-        if (apiKey == null || apiKey.isBlank()) {
-            // Return empty fallback intent to avoid breaking flow when unconfigured (will trigger heuristic analysis)
-            return new ExtractedIntent(null, null, List.of(), null, null, null, null, null, false, false);
-        }
         String prompt = buildIntentPrompt(message, conversationContext, categoryNames);
         Map<String, Object> request = buildTextRequest(prompt, "application/json", buildIntentSchema(), 256);
         try {
             String jsonText = extractText(callGemini(request));
             JsonNode root = objectMapper.readTree(jsonText);
-            
-            String itemType = root.path("itemType").isNull() ? null : root.path("itemType").asText(null);
-            String brandOrModel = root.path("brandOrModel").isNull() ? null : root.path("brandOrModel").asText(null);
-            
-            List<String> descriptors = new ArrayList<>();
-            JsonNode descNode = root.path("descriptors");
-            if (descNode.isArray()) {
-                for (JsonNode node : descNode) {
-                    if (!node.isNull() && !node.asText().isBlank()) {
-                        descriptors.add(node.asText());
-                    }
-                }
-            }
-            
-            String preferredStatus = root.path("preferredStatus").isNull() ? null : root.path("preferredStatus").asText(null);
-            preferredStatus = normalizeStatus(preferredStatus);
-            
-            String locationHint = root.path("locationHint").isNull() ? null : root.path("locationHint").asText(null);
-            
-            Integer categoryId = root.path("categoryId").isNull() ? null : root.path("categoryId").asInt();
+
+            String itemType = jsonTextOrNull(root, "itemType");
+            String brandOrModel = jsonTextOrNull(root, "brandOrModel");
+            List<String> descriptors = jsonStringList(root.path("descriptors"));
+            String preferredStatus = normalizeStatus(jsonTextOrNull(root, "preferredStatus"));
+            String locationHint = jsonTextOrNull(root, "locationHint");
+
+            Integer categoryId = jsonIntegerOrNull(root, "categoryId");
             if (categoryId != null && !categoryNames.containsKey(categoryId)) {
                 categoryId = null;
             }
-            
-            Integer year = root.path("year").isNull() ? null : root.path("year").asInt();
-            Integer month = root.path("month").isNull() ? null : root.path("month").asInt();
+
+            Integer year = jsonIntegerOrNull(root, "year");
+            Integer month = jsonIntegerOrNull(root, "month");
             month = normalizeMonth(month);
-            
-            Boolean isClaimGuidance = root.path("isClaimGuidance").asBoolean(false);
-            Boolean isAvailabilityQuery = root.path("isAvailabilityQuery").asBoolean(false);
-            
+
             return new ExtractedIntent(
-                    itemType, brandOrModel, descriptors, preferredStatus, locationHint,
-                    categoryId, year, month, isClaimGuidance, isAvailabilityQuery
+                    blankToNull(itemType), blankToNull(brandOrModel), descriptors, preferredStatus, blankToNull(locationHint),
+                    categoryId, year, month, root.path("isClaimGuidance").asBoolean(false), root.path("isAvailabilityQuery").asBoolean(false)
             );
         } catch (Exception e) {
             return new ExtractedIntent(
-                    null, null, List.of(), null, null, null, null, null, false, false
+                    null, null, fallbackKeywords(message), null, null, null, null, null, false, true
             );
         }
     }
 
-    private ChatIntent mapToChatIntent(ExtractedIntent extracted, String message) {
+    private ChatIntent mapToChatIntent(ExtractedIntent extracted) {
         ChatFlow flow = ChatFlow.GENERAL_LFRS_HELP;
         if (Boolean.TRUE.equals(extracted.isClaimGuidance())) {
             flow = ChatFlow.CLAIM_HELP;
@@ -205,10 +178,6 @@ public class AiService {
             flow = ChatFlow.FOUND_ITEM;
         } else if (Boolean.TRUE.equals(extracted.isAvailabilityQuery())) {
             flow = ChatFlow.LOST_ITEM;
-        } else if (message.toLowerCase(Locale.ENGLISH).contains("lost")) {
-            flow = ChatFlow.LOST_ITEM;
-        } else if (message.toLowerCase(Locale.ENGLISH).contains("found")) {
-            flow = ChatFlow.FOUND_ITEM;
         }
 
         List<String> keywords = new ArrayList<>();
@@ -234,8 +203,7 @@ public class AiService {
                 .distinct()
                 .toList();
 
-        boolean userLostItem = "Found".equalsIgnoreCase(extracted.preferredStatus()) 
-                || message.toLowerCase(Locale.ENGLISH).contains("lost")
+        boolean userLostItem = "Found".equalsIgnoreCase(extracted.preferredStatus())
                 || (flow == ChatFlow.CLAIM_HELP && !"Lost".equalsIgnoreCase(extracted.preferredStatus()));
 
         return new ChatIntent(
@@ -246,7 +214,8 @@ public class AiService {
                 extracted.month(),
                 keywords,
                 Boolean.TRUE.equals(extracted.isClaimGuidance()),
-                userLostItem
+                userLostItem,
+                hasItemQuery(extracted, keywords)
         );
     }
 
@@ -262,14 +231,23 @@ public class AiService {
                 Do not expose private reporter data. Do not mark items as claimed, approve claims, or ask for sensitive credentials.
 
                 Answer format:
-                - Start with a direct conclusion in one sentence.
-                - If there are likely matches, list up to 3 with item ID, title, status, location, date, confidence, and why it matches.
+                - Sound natural and helpful, like a staff assistant checking the records for the user.
+                - Start with a direct result statement based only on the candidate list, such as "I found 2 possible matching records" or "I do not see a matching Found report right now."
+                - Do not use vague quantity wording like "several entries", "some records", or "a few items" when candidates are listed; use the exact number you will show.
+                - When ranked candidates are listed, the answer must include a "Matching records:" section after the intro. Do not stop after explaining Lost, Found, and Claimed statuses.
+                - If there are likely matches, mention up to 3 with item ID, exact title, status, location, date, and a plain confidence phrase such as "strong match" or "possible match".
+                - Format matches for users, not as database rows: avoid pipe-delimited text, Markdown bold, asterisks, and nested bullet lists. Use plain text labels on separate short lines like "Record #636 - Drawstring Gym Bag", "Status: Found", "Where: Engineering Building", and "Reported: 2026-03-27".
+                - Separate records with a blank line. Keep each record compact: Record, Status, Where, Reported, Confidence, Details.
+                - Put the most useful action/status cue first: Found means the user may ask the office about claiming it, Claimed means it is no longer available, and Lost means it is an owner report.
+                - For each listed match, include the distinguishing details from the candidate description when available, so the user can tell records apart.
+                - End with one clear next step, such as visiting the PUP Administrative Office with student ID and proof of ownership for Found matches.
+                - Explain the reason in normal language. Do not mention numeric scores, ranking math, internal retrieval, or model analysis.
                 - If the user lost an item, only Found candidates are claimable matches. Do not present Lost reports as available matches.
                 - If the user found an item, Lost candidates are possible owner reports, not items the user can claim.
+                - If the user asks for an item without saying lost or found, explain that all visible statuses were searched. Found items may be claimable, Lost items are owner reports, and Claimed items are not currently available.
                 - If there are no likely matches for a lost item, say no matching found report is visible and suggest checking or filing a report with the PUP Administrative Office.
                 - If the user asks only about policy, answer the policy question and do not pretend that candidate items are matches.
-                - Use 2 to 4 short paragraphs or bullets when useful, with enough detail to explain why a match is relevant and what the user should do next.
-                - Keep the response actionable and avoid unnecessary filler.
+                - Use 2 to 4 short paragraphs or bullets when useful. Keep it concise, warm, and actionable.
 
                 LFRS policy:
                 - Lost item submissions must be logged through the PUP Administrative Office.
@@ -304,6 +282,7 @@ public class AiService {
                 - brandOrModel: The brand or model of the item (e.g., "iphone 15", "adidas", "samsung"). Otherwise null.
                 - descriptors: Physical description traits, color, materials, condition (e.g., ["black", "leather", "cracked screen"]). If none, return empty array [].
                 - preferredStatus: "Found" if the user lost/misplaced/is looking for an item (since they want to search found items), "Lost" if the user found/surrendered an item, or null if general/uncertain.
+                  For bare item-only availability queries such as "iphone" or "wallet", return null so the backend can search all statuses.
                 - locationHint: Location where the event happened or where the item is (e.g., "gym", "canteen", "library"). Otherwise null.
                 - categoryId: Best matching category ID from the list below, or null if uncertain.
                 - year: 4-digit year, or null.
@@ -347,25 +326,13 @@ public class AiService {
         }
     }
 
-    private List<Item> loadChatCandidatesLegacy(ChatIntent intent) {
-        ItemSearchCriteria criteria = new ItemSearchCriteria(
-                null,
-                intent.preferredStatus(),
-                null,
-                intent.year(),
-                intent.month(),
-                null);
-        return itemRepository.searchWithFilters(criteria, 1, CONTEXT_ITEM_LIMIT);
-    }
-
     private List<Item> loadChatCandidates(ExtractedIntent intent) {
         List<Item> candidates = new ArrayList<>();
         Set<Integer> addedIds = new HashSet<>();
 
-        // 1. Brand or Model
-        if (intent.brandOrModel() != null && !intent.brandOrModel().isBlank()) {
+        for (String query : candidateQueries(intent)) {
             ItemSearchCriteria criteria = new ItemSearchCriteria(
-                    intent.brandOrModel(),
+                    query,
                     intent.preferredStatus(),
                     intent.categoryId(),
                     intent.year(),
@@ -378,44 +345,7 @@ public class AiService {
             }
         }
 
-        // 2. Item Type
-        if (intent.itemType() != null && !intent.itemType().isBlank()) {
-            ItemSearchCriteria criteria = new ItemSearchCriteria(
-                    intent.itemType(),
-                    intent.preferredStatus(),
-                    intent.categoryId(),
-                    intent.year(),
-                    intent.month(),
-                    null);
-            for (Item item : itemRepository.searchWithFilters(criteria, 1, CONTEXT_ITEM_LIMIT)) {
-                if (addedIds.add(item.getId())) {
-                    candidates.add(item);
-                }
-            }
-        }
-
-        // 3. Descriptors
-        if (intent.descriptors() != null) {
-            for (String desc : intent.descriptors()) {
-                if (desc != null && !desc.isBlank()) {
-                    ItemSearchCriteria criteria = new ItemSearchCriteria(
-                            desc,
-                            intent.preferredStatus(),
-                            intent.categoryId(),
-                            intent.year(),
-                            intent.month(),
-                            null);
-                    for (Item item : itemRepository.searchWithFilters(criteria, 1, CONTEXT_ITEM_LIMIT)) {
-                        if (addedIds.add(item.getId())) {
-                            candidates.add(item);
-                        }
-                    }
-                }
-            }
-        }
-
-        // 4. Fallback: general query
-        if (candidates.size() < 10) {
+        if (candidates.isEmpty()) {
             ItemSearchCriteria criteria = new ItemSearchCriteria(
                     null,
                     intent.preferredStatus(),
@@ -433,155 +363,60 @@ public class AiService {
         return candidates.stream().limit(CONTEXT_ITEM_LIMIT).toList();
     }
 
-    private ChatIntent analyzeChatIntent(String message, String conversationContext, Map<Integer, String> categoryNames) {
-        String normalized = message.toLowerCase(Locale.ENGLISH);
-        String effectiveContext = NO_CHAT_CONTEXT.equals(conversationContext) ? "" : conversationContext;
-        String combined = (effectiveContext + " " + normalized).toLowerCase(Locale.ENGLISH);
-        boolean asksClaim = containsAny(normalized, "claim", "claiming", "claimed", "retrieve", "pickup", "pick up");
-        boolean asksPolicy = containsAny(normalized, "how do i", "how to", "where do i", "what should i", "requirements", "process", "steps");
-        boolean asksAvailability = containsAny(normalized, "is there", "are there", "do you have", "any reported", "available");
-        boolean mentionsItem = inferCategoryId(combined, categoryNames) != null || containsKnownItemTerm(message);
-        boolean userLost = containsAny(normalized, "i lost", "lost my", "lost a", "lost an", "lost the",
-                "i misplaced", "misplaced my", "missing", "looking for")
-                || containsAnyToken(normalized, "lost", "missing")
-                || (containsAnyToken(normalized, "it", "this", "that") && containsAny(effectiveContext.toLowerCase(Locale.ENGLISH), "lost"));
-        boolean userFound = containsAny(normalized, "i found", "found a", "found an", "found this", "turn in", "surrender");
-
-        String preferredStatus = null;
-        ChatFlow flow = ChatFlow.GENERAL_LFRS_HELP;
-        if (asksClaim) {
-            preferredStatus = "Found";
-            flow = ChatFlow.CLAIM_HELP;
-        } else if (userLost) {
-            preferredStatus = "Found";
-            flow = ChatFlow.LOST_ITEM;
-        } else if (userFound) {
-            preferredStatus = "Lost";
-            flow = ChatFlow.FOUND_ITEM;
-        } else if (asksAvailability) {
-            preferredStatus = "Found";
-            flow = ChatFlow.LOST_ITEM;
-        } else if (!asksPolicy && mentionsItem) {
-            preferredStatus = "Found";
-            flow = ChatFlow.LOST_ITEM;
-        } else if (normalized.contains("found")) {
-            preferredStatus = "Found";
-            flow = asksPolicy ? ChatFlow.GENERAL_LFRS_HELP : ChatFlow.LOST_ITEM;
-        } else if (normalized.contains("lost")) {
-            preferredStatus = "Lost";
-            flow = asksPolicy ? ChatFlow.GENERAL_LFRS_HELP : ChatFlow.FOUND_ITEM;
+    private List<String> candidateQueries(ExtractedIntent intent) {
+        List<String> queries = new ArrayList<>();
+        addQuery(queries, intent.brandOrModel());
+        addQuery(queries, intent.itemType());
+        addQuery(queries, intent.locationHint());
+        if (intent.descriptors() != null) {
+            intent.descriptors().forEach(descriptor -> addQuery(queries, descriptor));
         }
-
-        Integer categoryId = inferCategoryId(combined, categoryNames);
-        DateHint dateHint = inferDateHint(combined);
-        List<String> keywords = keywords((effectiveContext + " " + message).trim());
-        return new ChatIntent(flow, preferredStatus, categoryId, dateHint.year(), dateHint.month(), keywords, asksClaim, userLost);
+        return queries.stream().distinct().toList();
     }
 
-    private Integer inferCategoryId(String normalized, Map<Integer, String> categoryNames) {
-        for (Map.Entry<Integer, String> entry : categoryNames.entrySet()) {
-            String category = entry.getValue() == null ? "" : entry.getValue().toLowerCase(Locale.ENGLISH);
-            if (!category.isBlank() && normalized.contains(category)) {
-                return entry.getKey();
-            }
+    private void addQuery(List<String> queries, String value) {
+        String normalized = blankToNull(value);
+        if (normalized != null) {
+            queries.add(normalized);
         }
-        if (containsAny(normalized, "phone", "iphone", "macbook", "laptop", "charger", "earbud", "headphone", "calculator", "usb", "watch")) {
-            return categoryByName(categoryNames, "electronics");
-        }
-        if (containsAny(normalized, "id", "passport", "certificate", "form", "card", "schedule")) {
-            return categoryByName(categoryNames, "documents");
-        }
-        if (containsAny(normalized, "wallet", "keys", "keychain", "umbrella", "bottle", "tumbler", "eyeglasses")) {
-            return categoryByName(categoryNames, "personal");
-        }
-        if (containsAny(normalized, "bag", "backpack", "tote", "sling", "sleeve")) {
-            return categoryByName(categoryNames, "bags");
-        }
-        if (containsAny(normalized, "book", "notebook", "manual", "journal")) {
-            return categoryByName(categoryNames, "books");
-        }
-        if (containsAny(normalized, "basketball", "racket", "yoga", "goggles", "tennis")) {
-            return categoryByName(categoryNames, "sports");
-        }
-        if (containsAny(normalized, "hoodie", "jacket", "uniform", "coat", "shirt", "beanie")) {
-            return categoryByName(categoryNames, "clothing");
-        }
-        return null;
     }
 
-    private Integer categoryByName(Map<Integer, String> categoryNames, String fragment) {
-        return categoryNames.entrySet().stream()
-                .filter(entry -> entry.getValue() != null && entry.getValue().toLowerCase(Locale.ENGLISH).contains(fragment))
-                .map(Map.Entry::getKey)
-                .findFirst()
-                .orElse(null);
+    private List<String> fallbackKeywords(String message) {
+        if (message == null || message.isBlank()) {
+            return List.of();
+        }
+        return Arrays.stream(message.toLowerCase(Locale.ENGLISH).split("[^a-z0-9]+"))
+                .map(this::normalizeKeyword)
+                .filter(word -> word.length() >= 3 && !STOP_WORDS.contains(word))
+                .distinct()
+                .limit(6)
+                .toList();
     }
 
-    private DateHint inferDateHint(String normalized) {
-        LocalDate today = LocalDate.now();
-        if (normalized.contains("today")) {
-            return new DateHint(today.getYear(), today.getMonthValue());
-        }
-        if (normalized.contains("yesterday")) {
-            LocalDate yesterday = today.minusDays(1);
-            return new DateHint(yesterday.getYear(), yesterday.getMonthValue());
-        }
-        if (normalized.contains("last week") || normalized.contains("this week")) {
-            return new DateHint(today.getYear(), today.getMonthValue());
-        }
-        return new DateHint(null, null);
-    }
-
-    private List<String> keywords(String message) {
-        String[] words = message.toLowerCase(Locale.ENGLISH).split("[^a-z0-9]+");
-        List<String> keywords = new ArrayList<>();
-        Set<String> seen = new HashSet<>();
-        for (String word : words) {
-            String normalized = normalizeKeyword(word);
-            if (normalized.length() < 3 || STOP_WORDS.contains(normalized) || !seen.add(normalized)) {
-                continue;
-            }
-            keywords.add(normalized);
-        }
-        return keywords;
-    }
-
-    private boolean containsKnownItemTerm(String message) {
-        return keywords(message).stream().anyMatch(KNOWN_ITEM_TERMS::contains);
+    private boolean hasItemQuery(ExtractedIntent extracted, List<String> keywords) {
+        return blankToNull(extracted.itemType()) != null
+                || blankToNull(extracted.brandOrModel()) != null
+                || (extracted.descriptors() != null && !extracted.descriptors().isEmpty())
+                || (keywords != null && !keywords.isEmpty());
     }
 
     private String normalizeKeyword(String word) {
         if (word == null) {
             return "";
         }
-        String normalized = word.toLowerCase(Locale.ENGLISH);
-        if ("keys".equals(normalized)) {
-            return normalized;
-        }
-        if ("iphones".equals(normalized)) {
-            return "iphone";
-        }
-        if (normalized.endsWith("ies") && normalized.length() > 4) {
-            return normalized.substring(0, normalized.length() - 3) + "y";
-        }
-        if (normalized.endsWith("es") && normalized.length() > 4) {
-            String singular = normalized.substring(0, normalized.length() - 2);
-            if (singular.endsWith("ch") || singular.endsWith("sh") || singular.endsWith("x") || singular.endsWith("s")) {
-                return singular;
-            }
-        }
+        String normalized = word.toLowerCase(Locale.ENGLISH).trim();
         if (normalized.endsWith("s") && normalized.length() > 3 && !normalized.endsWith("ss")) {
             return normalized.substring(0, normalized.length() - 1);
         }
         return normalized;
     }
 
-    private List<RankedItem> rankChatCandidates(List<Item> items, ChatIntent intent, Map<Integer, String> categoryNames) {
+    private List<RankedItem> rankChatCandidates(List<Item> items, ChatIntent intent, ExtractedIntent extracted, Map<Integer, String> categoryNames) {
         if (items == null || items.isEmpty() || intent.flow() == ChatFlow.GENERAL_LFRS_HELP) {
             return List.of();
         }
         return items.stream()
-                .map(item -> rankItem(item, intent, categoryNames))
+                .map(item -> rankItem(item, intent, extracted, categoryNames))
                 .filter(ranked -> ranked.score() >= MIN_LIKELY_MATCH_SCORE)
                 .sorted(Comparator.comparingInt(RankedItem::score).reversed()
                         .thenComparing(ranked -> ranked.item().getDateReported(), Comparator.nullsLast(Comparator.reverseOrder()))
@@ -590,7 +425,7 @@ public class AiService {
                 .toList();
     }
 
-    private RankedItem rankItem(Item item, ChatIntent intent, Map<Integer, String> categoryNames) {
+    private RankedItem rankItem(Item item, ChatIntent intent, ExtractedIntent extracted, Map<Integer, String> categoryNames) {
         int score = 0;
         List<String> reasons = new ArrayList<>();
         String haystack = searchableText(item, categoryNames);
@@ -598,7 +433,36 @@ public class AiService {
                 .filter(word -> !word.isBlank())
                 .collect(Collectors.toSet());
 
+        // 1. Core Item Type Match (High Priority)
+        if (extracted != null && extracted.itemType() != null && !extracted.itemType().isBlank()) {
+            String itemTypeLower = extracted.itemType().toLowerCase(Locale.ENGLISH);
+            String itemTypeNorm = normalizeKeyword(extracted.itemType());
+            if (itemWords.contains(itemTypeNorm) || itemWords.contains(itemTypeLower)) {
+                score += 10;
+                reasons.add(itemTypeLower);
+            } else if (haystack.contains(itemTypeNorm) || haystack.contains(itemTypeLower)) {
+                score += 5;
+                reasons.add(itemTypeLower);
+            }
+        }
+
+        // 2. Brand or Model Match (High Priority)
+        if (extracted != null && extracted.brandOrModel() != null && !extracted.brandOrModel().isBlank()) {
+            String brandNorm = extracted.brandOrModel().toLowerCase(Locale.ENGLISH);
+            if (itemWords.contains(brandNorm) || haystack.contains(brandNorm)) {
+                score += 10;
+                reasons.add(brandNorm);
+            }
+        }
+
+        // 3. Keyword/Token matching (general keywords mapped from chat intent)
         for (String keyword : intent.keywords()) {
+            // Avoid duplicate scoring if it was already scored as itemType/brand
+            if (extracted != null) {
+                if (keyword.equalsIgnoreCase(extracted.itemType()) || keyword.equalsIgnoreCase(extracted.brandOrModel())) {
+                    continue;
+                }
+            }
             if (itemWords.contains(keyword)) {
                 score += 10;
                 reasons.add(keyword);
@@ -607,18 +471,35 @@ public class AiService {
                 reasons.add(keyword);
             }
         }
+
+        // 4. Status Match
         if (intent.preferredStatus() != null && intent.preferredStatus().equalsIgnoreCase(item.getStatus())) {
             score += 16;
             reasons.add("status=" + intent.preferredStatus());
+        } else if (intent.preferredStatus() == null && intent.hasItemQuery()) {
+            score += 8;
+            reasons.add("all statuses searched");
         }
+
+        // 5. Category Match
         if (intent.categoryId() != null && intent.categoryId().equals(item.getCategoryId())) {
             score += 14;
             reasons.add("same category");
         }
-        if (containsLocationSignal(intent.keywords(), item)) {
+
+        // 6. Location Match
+        if (extracted != null && extracted.locationHint() != null && !extracted.locationHint().isBlank()) {
+            String locNorm = extracted.locationHint().toLowerCase(Locale.ENGLISH);
+            if (item.getLocation() != null && item.getLocation().toLowerCase(Locale.ENGLISH).contains(locNorm)) {
+                score += 12;
+                reasons.add("location=" + extracted.locationHint());
+            }
+        } else if (containsLocationSignal(intent.keywords(), item)) {
             score += 8;
             reasons.add("location match");
         }
+
+        // 7. Date Match
         if (intent.month() != null && item.getDateReported() != null && intent.month().equals(item.getDateReported().getMonthValue())) {
             score += 4;
             reasons.add("same month");
@@ -626,6 +507,7 @@ public class AiService {
         if (intent.year() != null && item.getDateReported() != null && intent.year().equals(item.getDateReported().getYear())) {
             score += 2;
         }
+
         return new RankedItem(item, score, confidence(score), reasons.stream().distinct().limit(5).toList());
     }
 
@@ -656,7 +538,7 @@ public class AiService {
     }
 
     private String formatIntent(ChatIntent intent, Map<Integer, String> categoryNames) {
-        return "flow=%s, preferredStatus=%s, category=%s, year=%s, month=%s, keywords=%s, claimQuestion=%s, userLostItem=%s".formatted(
+        return "flow=%s, preferredStatus=%s, category=%s, year=%s, month=%s, keywords=%s, claimQuestion=%s, userLostItem=%s, allStatusItemQuery=%s".formatted(
                 intent.flow(),
                 safe(intent.preferredStatus()),
                 intent.categoryId() == null ? "unknown" : safe(categoryNames.getOrDefault(intent.categoryId(), String.valueOf(intent.categoryId()))),
@@ -664,7 +546,8 @@ public class AiService {
                 safe(intent.month()),
                 intent.keywords().isEmpty() ? "none" : String.join(", ", intent.keywords()),
                 intent.claimQuestion(),
-                intent.userLostItem());
+                intent.userLostItem(),
+                intent.hasItemQuery() && intent.preferredStatus() == null);
     }
 
     private String formatRankedItems(List<RankedItem> rankedItems, Map<Integer, String> categoryNames) {
@@ -681,43 +564,105 @@ public class AiService {
                 
         StringBuilder sb = new StringBuilder();
         if (!strongMatches.isEmpty()) {
-            sb.append("LIKELY MATCHES (STRONG):\n");
+            sb.append("Strong matches:\n");
             for (RankedItem ranked : strongMatches) {
                 Item item = ranked.item();
-                sb.append("- score=%d | confidence=%s | #%s | %s | %s | category=%s | location=%s | date=%s | reasons=%s | %s\n"
+                sb.append("- #%s | %s | %s | category=%s | location=%s | date=%s | match=%s | why=%s | %s\n"
                     .formatted(
-                        ranked.score(),
-                        ranked.confidence(),
                         safe(item.getId()),
                         safe(item.getTitle()),
                         safe(item.getStatus()),
                         safe(categoryNames.getOrDefault(item.getCategoryId(), String.valueOf(item.getCategoryId()))),
                         safe(item.getLocation()),
                         item.getDateReported() == null ? "unknown" : item.getDateReported().format(DATE_FORMATTER),
+                        ranked.confidence(),
                         ranked.reasons().isEmpty() ? "general recent candidate" : String.join(", ", ranked.reasons()),
                         safe(item.getDescription())));
             }
         }
         if (!weakMatches.isEmpty()) {
-            sb.append("POSSIBLE MATCHES (WEAK - user may need to refine search details):\n");
+            sb.append("Possible matches:\n");
             for (RankedItem ranked : weakMatches) {
                 Item item = ranked.item();
-                sb.append("- score=%d | confidence=%s | #%s | %s | %s | category=%s | location=%s | date=%s | reasons=%s | %s\n"
+                sb.append("- #%s | %s | %s | category=%s | location=%s | date=%s | match=%s | why=%s | %s\n"
                     .formatted(
-                        ranked.score(),
-                        ranked.confidence(),
                         safe(item.getId()),
                         safe(item.getTitle()),
                         safe(item.getStatus()),
                         safe(categoryNames.getOrDefault(item.getCategoryId(), String.valueOf(item.getCategoryId()))),
                         safe(item.getLocation()),
                         item.getDateReported() == null ? "unknown" : item.getDateReported().format(DATE_FORMATTER),
+                        ranked.confidence(),
                         ranked.reasons().isEmpty() ? "general recent candidate" : String.join(", ", ranked.reasons()),
                         safe(item.getDescription())));
             }
         }
         
         return sb.toString().trim();
+    }
+
+    private String buildQuotaFallbackResponse(ChatIntent intent, List<RankedItem> rankedItems, Map<Integer, String> categoryNames) {
+        String fallbackIntro = "I checked the LFRS records I can access.";
+        if (rankedItems == null || rankedItems.isEmpty()) {
+            if (intent.preferredStatus() == null && intent.hasItemQuery()) {
+                return fallbackIntro + " I do not see a matching Lost, Found, or Claimed report right now. You may check again later or file a report with the PUP Administrative Office.";
+            }
+            if ("Found".equalsIgnoreCase(intent.preferredStatus())) {
+                return fallbackIntro + " I do not see a matching Found report right now. You may check again later or file a lost-item report with the PUP Administrative Office.";
+            }
+            if ("Lost".equalsIgnoreCase(intent.preferredStatus())) {
+                return fallbackIntro + " I do not see a matching Lost owner report right now. Please surrender found items to the PUP Administrative Office.";
+            }
+            return fallbackIntro + " I could not find a matching report right now. Please try again later or contact the PUP Administrative Office.";
+        }
+
+        StringBuilder response = new StringBuilder(fallbackIntro);
+        if (intent.preferredStatus() == null && intent.hasItemQuery()) {
+            response.append(" Here are the closest records I found across all statuses. Found items may be claimable, Lost items are owner reports, and Claimed items are not currently available.");
+        } else if ("Found".equalsIgnoreCase(intent.preferredStatus())) {
+            response.append(" These Found records are the closest matches and may be claimable.");
+        } else if ("Lost".equalsIgnoreCase(intent.preferredStatus())) {
+            response.append(" These Lost records may be owner reports, not claimable inventory.");
+        }
+        response.append("\n\n");
+
+        response.append("Matching records:\n\n");
+
+        rankedItems.stream().limit(3).forEach(ranked -> {
+            Item item = ranked.item();
+            response.append("Record #")
+                    .append(safe(item.getId()))
+                    .append(" - ")
+                    .append(safe(item.getTitle()))
+                    .append("\nStatus: ")
+                    .append(safe(item.getStatus()))
+                    .append("\nCategory: ")
+                    .append(safe(categoryNames.getOrDefault(item.getCategoryId(), String.valueOf(item.getCategoryId()))))
+                    .append("\nWhere: ")
+                    .append(safe(item.getLocation()))
+                    .append("\nReported: ")
+                    .append(item.getDateReported() == null ? "unknown" : item.getDateReported().format(DATE_FORMATTER))
+                    .append("\nConfidence: ")
+                    .append(ranked.confidence())
+                    .append("\nDetails: ")
+                    .append(safe(item.getDescription()))
+                    .append("\n\n");
+        });
+        response.append("\nTo claim a Found item, visit the administration office with a student ID and proof of ownership.");
+        return response.toString();
+    }
+
+    private boolean isGeminiQuotaException(ResponseStatusException exception) {
+        String reason = exception.getReason();
+        if (reason == null) {
+            return false;
+        }
+        String normalized = reason.toLowerCase(Locale.ENGLISH);
+        return normalized.contains("status 429")
+                || normalized.contains("quota")
+                || normalized.contains("resource_exhausted")
+                || normalized.contains("rate-limit")
+                || normalized.contains("rate limit");
     }
 
     private String summarizeRecentMessages(List<String> recentMessages) {
@@ -729,25 +674,6 @@ public class AiService {
                 .map(String::trim)
                 .limit(6)
                 .collect(Collectors.joining("\n"));
-    }
-
-    private boolean containsAny(String value, String... fragments) {
-        for (String fragment : fragments) {
-            if (value.contains(fragment)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private boolean containsAnyToken(String value, String... tokens) {
-        Set<String> words = Set.of(value.split("[^a-z0-9]+"));
-        for (String token : tokens) {
-            if (words.contains(token)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private Map<Integer, String> loadCategoryNames() {
@@ -848,29 +774,55 @@ public class AiService {
         if (apiKey == null || apiKey.isBlank()) {
             throw new ResponseStatusException(SERVICE_UNAVAILABLE, "Gemini API key is not configured.");
         }
-        try {
-            String body = objectMapper.writeValueAsString(requestBody);
-            HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create("%s/%s:generateContent".formatted(baseUrl, model)))
-                    .timeout(Duration.ofSeconds(20))
-                    .header("Content-Type", "application/json")
-                    .header("x-goog-api-key", apiKey)
-                    .POST(HttpRequest.BodyPublishers.ofString(body))
-                    .build();
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-            if (response.statusCode() < 200 || response.statusCode() >= 300) {
+        
+        int maxRetries = 3;
+        long backoffMs = 1500; // start with 1.5 seconds backoff to handle quota recovery
+        
+        for (int attempt = 1; attempt <= maxRetries + 1; attempt++) {
+            try {
+                String body = objectMapper.writeValueAsString(requestBody);
+                HttpRequest request = HttpRequest.newBuilder()
+                        .uri(URI.create("%s/%s:generateContent".formatted(baseUrl, model)))
+                        .timeout(Duration.ofSeconds(20))
+                        .header("Content-Type", "application/json")
+                        .header("x-goog-api-key", apiKey)
+                        .POST(HttpRequest.BodyPublishers.ofString(body))
+                        .build();
+                HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+                
+                if (response.statusCode() == 429 || response.statusCode() == 503) {
+                    if (attempt <= maxRetries) {
+                        Thread.sleep(backoffMs);
+                        backoffMs *= 2; // exponential backoff
+                        continue;
+                    }
+                }
+                
+                if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                    throw new ResponseStatusException(BAD_GATEWAY,
+                            "Gemini API request failed with status %d: %s".formatted(
+                                    response.statusCode(), truncate(response.body())));
+                }
+                return objectMapper.readTree(response.body());
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new ResponseStatusException(BAD_GATEWAY, "Gemini API request was interrupted.", e);
+            } catch (IOException e) {
+                if (attempt <= maxRetries) {
+                    try {
+                        Thread.sleep(backoffMs);
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        throw new ResponseStatusException(BAD_GATEWAY, "Gemini API request was interrupted.", ie);
+                    }
+                    backoffMs *= 2;
+                    continue;
+                }
                 throw new ResponseStatusException(BAD_GATEWAY,
-                        "Gemini API request failed with status %d: %s".formatted(
-                                response.statusCode(), truncate(response.body())));
+                        "Gemini API request failed: " + e.getClass().getSimpleName() + " - " + e.getMessage(), e);
             }
-            return objectMapper.readTree(response.body());
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new ResponseStatusException(BAD_GATEWAY, "Gemini API request was interrupted.", e);
-        } catch (IOException e) {
-            throw new ResponseStatusException(BAD_GATEWAY,
-                    "Gemini API request failed: " + e.getClass().getSimpleName() + " - " + e.getMessage(), e);
         }
+        throw new ResponseStatusException(BAD_GATEWAY, "Gemini API request failed after retries.");
     }
 
     private String extractText(JsonNode response) {
@@ -894,6 +846,38 @@ public class AiService {
 
     private Integer normalizeMonth(Integer month) {
         return month == null || month < 1 || month > 12 ? null : month;
+    }
+
+    private String jsonTextOrNull(JsonNode root, String fieldName) {
+        JsonNode node = root.path(fieldName);
+        if (node.isMissingNode() || node.isNull() || !node.isTextual()) {
+            return null;
+        }
+        return node.asText();
+    }
+
+    private Integer jsonIntegerOrNull(JsonNode root, String fieldName) {
+        JsonNode node = root.path(fieldName);
+        if (node.isMissingNode() || node.isNull() || !node.canConvertToInt()) {
+            return null;
+        }
+        return node.asInt();
+    }
+
+    private List<String> jsonStringList(JsonNode node) {
+        if (!node.isArray()) {
+            return List.of();
+        }
+        List<String> values = new ArrayList<>();
+        for (JsonNode value : node) {
+            if (value.isTextual()) {
+                String normalized = blankToNull(value.asText());
+                if (normalized != null) {
+                    values.add(normalized);
+                }
+            }
+        }
+        return values;
     }
 
     private String blankToNull(String value) {
@@ -926,10 +910,8 @@ public class AiService {
                       Integer month,
                       List<String> keywords,
                       boolean claimQuestion,
-                      boolean userLostItem) {
-    }
-
-    record DateHint(Integer year, Integer month) {
+                      boolean userLostItem,
+                      boolean hasItemQuery) {
     }
 
     record RankedItem(Item item, int score, String confidence, List<String> reasons) {

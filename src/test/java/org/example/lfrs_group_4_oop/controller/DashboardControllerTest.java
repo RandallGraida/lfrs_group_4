@@ -3,6 +3,7 @@ package org.example.lfrs_group_4_oop.controller;
 import javafx.application.Platform;
 import javafx.collections.ObservableList;
 import javafx.scene.control.*;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import org.example.lfrs_group_4_oop.dto.DashboardMetrics;
 import org.example.lfrs_group_4_oop.dto.ItemSearchCriteria;
@@ -62,7 +63,6 @@ public class DashboardControllerTest {
     private ComboBox<Category> categoryFilter;
     private ComboBox<Integer> yearFilter;
     private ComboBox<String> monthFilter;
-    private Button aiSearchButton;
     private VBox chatPanel;
     private VBox chatMessages;
     private TextField chatInputField;
@@ -96,7 +96,6 @@ public class DashboardControllerTest {
         categoryFilter = new ComboBox<>();
         yearFilter = new ComboBox<>();
         monthFilter = new ComboBox<>();
-        aiSearchButton = new Button("AI Search");
         chatPanel = new VBox();
         chatMessages = new VBox();
         chatInputField = new TextField();
@@ -115,7 +114,6 @@ public class DashboardControllerTest {
         setPrivateField(dashboardController, "categoryFilter", categoryFilter);
         setPrivateField(dashboardController, "yearFilter", yearFilter);
         setPrivateField(dashboardController, "monthFilter", monthFilter);
-        setPrivateField(dashboardController, "aiSearchButton", aiSearchButton);
         setPrivateField(dashboardController, "chatPanel", chatPanel);
         setPrivateField(dashboardController, "chatMessages", chatMessages);
         setPrivateField(dashboardController, "chatInputField", chatInputField);
@@ -275,54 +273,53 @@ public class DashboardControllerTest {
     }
 
     @Test
-    void onAiSearchClick_AppliesParsedFiltersAndReloadsFirstPage() throws Exception {
-        User user = new User();
-        user.setRole("Administrator");
-        Category electronics = new Category(2, "Electronics");
-        categoryFilter.setItems(javafx.collections.FXCollections.observableArrayList(
-                new Category(null, "All Categories"), electronics));
-        yearFilter.setItems(javafx.collections.FXCollections.observableArrayList(null, 2026));
-        monthFilter.setItems(javafx.collections.FXCollections.observableArrayList(null, "May"));
-        searchField.setText("MacBook found last week");
-
-        when(itemRepository.searchWithFilters(any(ItemSearchCriteria.class), eq(1), eq(10))).thenReturn(Collections.emptyList());
-        when(itemRepository.countMetricsWithFilters(any(ItemSearchCriteria.class)))
-                .thenReturn(new DashboardMetrics(0, 0, 0, 0, 0));
-        setPrivateField(dashboardController, "itemRepository", itemRepository);
-        setPrivateField(dashboardController, "categoryRepository", categoryRepository);
-        setPrivateField(dashboardController, "itemDataAggregator", itemDataAggregator);
-        setPrivateField(dashboardController, "currentUser", user);
-
-        setPrivateField(dashboardController, "aiSearchClient",
-                (java.util.function.Function<String, ItemSearchCriteria>) _ ->
-                        new ItemSearchCriteria("MacBook", "Found", 2, 2026, 5, 99));
-
-        dashboardController.onAiSearchClick();
-        waitForFx(() -> "MacBook".equals(searchField.getText()) && "Found".equals(statusFilter.getValue()));
-
-        assertEquals(electronics, categoryFilter.getValue());
-        assertEquals(2026, yearFilter.getValue());
-        assertEquals("May", monthFilter.getValue());
-        verify(itemRepository).searchWithFilters(argThat(criteria ->
-                "MacBook".equals(criteria.keyword())
-                        && "Found".equals(criteria.status())
-                        && Integer.valueOf(2).equals(criteria.categoryId())
-                        && Integer.valueOf(2026).equals(criteria.year())
-                        && Integer.valueOf(5).equals(criteria.month())
-                        && criteria.reporterId() == null), eq(1), eq(10));
-    }
-
-    @Test
     void onSendChatClick_AppendsUserAndAssistantMessages() throws Exception {
         chatInputField.setText("How do I claim an item?");
 
+        String assistantResponse = """
+                I found 8 possible matching records for a book across all statuses. Since you did not specify if you lost or found an item, I searched Lost, Found, and Claimed records.
+
+                Here are the closest matches I can show:
+                - #101 | Java Programming Book | Found | Library | 2026-05-31 09:30 | possible match | Blue cover with handwritten notes inside.
+                - #102 | Lost Java Book | Lost | Canteen | 2026-05-30 11:15 | possible match | Owner report mentions a paperback with a torn corner.
+                - #103 | Claimed Java Manual | Claimed | Admin Office | 2026-05-28 14:00 | possible match | Already claimed, so it is not currently available.
+                """;
+        CountDownLatch responseRelease = new CountDownLatch(1);
         setPrivateField(dashboardController, "aiChatClient",
-                (java.util.function.Function<String, String>) _ -> "Bring your student ID and proof of ownership.");
+                (java.util.function.Function<String, String>) _ -> {
+                    try {
+                        responseRelease.await(2, TimeUnit.SECONDS);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                    return assistantResponse;
+                });
 
         dashboardController.onSendChatClick();
+
         waitForFx(() -> chatMessages.getChildren().size() == 3);
+        HBox thinkingRow = (HBox) chatMessages.getChildren().get(2);
+        Label thinkingBubble = (Label) thinkingRow.getChildren().getFirst();
+        assertEquals("Thinking...", thinkingBubble.getText());
+
+        responseRelease.countDown();
+        waitForFx(() -> {
+            if (chatMessages.getChildren().size() != 3) {
+                return false;
+            }
+            HBox row = (HBox) chatMessages.getChildren().get(2);
+            Label bubble = (Label) row.getChildren().getFirst();
+            return assistantResponse.equals(bubble.getText());
+        });
 
         assertTrue(chatInputField.getText().isBlank());
         assertEquals("Send", chatSendButton.getText());
+
+        HBox assistantRow = (HBox) chatMessages.getChildren().get(2);
+        Label assistantBubble = (Label) assistantRow.getChildren().getFirst();
+        assertEquals(assistantResponse, assistantBubble.getText());
+        assertTrue(assistantBubble.isWrapText());
+        assertEquals(320.0, assistantBubble.getMaxWidth());
+        assertTrue(assistantBubble.getStyleClass().contains("chat-message-ai"));
     }
 }

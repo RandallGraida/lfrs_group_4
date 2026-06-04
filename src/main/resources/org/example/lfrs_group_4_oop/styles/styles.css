@@ -134,19 +134,6 @@
     -fx-background-color: #F8FAFC;
 }
 
-.btn-ai-search {
-    -fx-background-color: linear-gradient(to right, #7B1113, #D32F2F);
-    -fx-text-fill: white;
-    -fx-font-size: 15px;
-    -fx-padding: 12 22;
-    -fx-effect: dropshadow(three-pass-box, rgba(123, 17, 19, 0.38), 14, 0.25, 0, 5);
-}
-
-.btn-ai-search:hover {
-    -fx-background-color: linear-gradient(to right, #5E0D0F, #B71C1C);
-    -fx-effect: dropshadow(three-pass-box, rgba(123, 17, 19, 0.55), 18, 0.3, 0, 6);
-}
-
 .chatbot-fab {
     -fx-min-width: 58px;
     -fx-min-height: 58px;

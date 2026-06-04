@@ -23,6 +23,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.ArgumentCaptor.forClass;
+import static org.springframework.http.HttpStatus.BAD_GATEWAY;
 
 class AiServiceTest {
 
@@ -56,14 +57,26 @@ class AiServiceTest {
         assertTrue(prompt.contains("Red Umbrella"));
         assertTrue(prompt.contains("Accessories"));
         assertTrue(prompt.contains("Ranked LFRS candidates"));
-        assertTrue(prompt.contains("direct conclusion"));
-        assertTrue(prompt.contains("2 to 4 short paragraphs or bullets"));
-        assertTrue(prompt.contains("confidence=possible match"));
+        assertTrue(prompt.contains("Sound natural and helpful"));
+        assertTrue(prompt.contains("Do not use vague quantity wording"));
+        assertTrue(prompt.contains("exact number you will show"));
+        assertTrue(prompt.contains("must include a \"Matching records:\" section"));
+        assertTrue(prompt.contains("Do not stop after explaining Lost, Found, and Claimed statuses"));
+        assertTrue(prompt.contains("exact title, status, location, date"));
+        assertTrue(prompt.contains("avoid pipe-delimited text"));
+        assertTrue(prompt.contains("Separate records with a blank line"));
+        assertTrue(prompt.contains("Markdown bold, asterisks, and nested bullet lists"));
+        assertTrue(prompt.contains("Record #636 - Drawstring Gym Bag"));
+        assertTrue(prompt.contains("Found means the user may ask the office about claiming it"));
+        assertTrue(prompt.contains("End with one clear next step"));
+        assertTrue(prompt.contains("distinguishing details"));
+        assertTrue(prompt.contains("Do not mention numeric scores"));
+        assertTrue(prompt.contains("match=possible match"));
         assertFalse(prompt.contains("Private Reporter"));
         @SuppressWarnings("unchecked")
         Map<String, Object> generationConfig = (Map<String, Object>) service.lastRequest().get("generationConfig");
-        assertEquals(768, generationConfig.get("maxOutputTokens"));
-        verify(itemRepository).searchWithFilters(any(ItemSearchCriteria.class), eq(1), eq(100));
+        assertEquals(1536, generationConfig.get("maxOutputTokens"));
+        verify(itemRepository, org.mockito.Mockito.atLeastOnce()).searchWithFilters(any(ItemSearchCriteria.class), eq(1), eq(100));
     }
 
     @Test
@@ -88,9 +101,9 @@ class AiServiceTest {
         assertTrue(prompt.contains("preferredStatus=Found"));
         assertTrue(prompt.contains("#22"));
         assertFalse(prompt.contains("#23"));
-        assertTrue(prompt.contains("reasons=keys"));
-        assertTrue(prompt.contains("confidence=likely match"));
-        verify(itemRepository).searchWithFilters(any(ItemSearchCriteria.class), eq(1), eq(100));
+        assertTrue(prompt.contains("why=keys"));
+        assertTrue(prompt.contains("match=likely match"));
+        verify(itemRepository, org.mockito.Mockito.atLeastOnce()).searchWithFilters(any(ItemSearchCriteria.class), eq(1), eq(100));
     }
 
     @Test
@@ -125,7 +138,7 @@ class AiServiceTest {
         service.chat("backpack lost");
 
         org.mockito.ArgumentCaptor<ItemSearchCriteria> criteriaCaptor = forClass(ItemSearchCriteria.class);
-        verify(itemRepository).searchWithFilters(criteriaCaptor.capture(), eq(1), eq(100));
+        verify(itemRepository, org.mockito.Mockito.atLeastOnce()).searchWithFilters(criteriaCaptor.capture(), eq(1), eq(100));
         assertEquals("Found", criteriaCaptor.getValue().status());
         assertNull(criteriaCaptor.getValue().categoryId());
         String prompt = service.lastPrompt();
@@ -136,7 +149,7 @@ class AiServiceTest {
     }
 
     @Test
-    void chatBareBackpackQuerySearchesFoundBackpacks() throws Exception {
+    void chatBareBackpackQuerySearchesAllStatuses() throws Exception {
         ItemRepository itemRepository = mock(ItemRepository.class);
         CategoryRepository categoryRepository = mock(CategoryRepository.class);
         when(categoryRepository.findAll()).thenReturn(List.of(new Category(6, "Bags & Accessories")));
@@ -149,31 +162,45 @@ class AiServiceTest {
         service.chat("backpack");
 
         org.mockito.ArgumentCaptor<ItemSearchCriteria> criteriaCaptor = forClass(ItemSearchCriteria.class);
-        verify(itemRepository).searchWithFilters(criteriaCaptor.capture(), eq(1), eq(100));
-        assertEquals("Found", criteriaCaptor.getValue().status());
+        verify(itemRepository, org.mockito.Mockito.atLeastOnce()).searchWithFilters(criteriaCaptor.capture(), eq(1), eq(100));
+        assertNull(criteriaCaptor.getValue().status());
         String prompt = service.lastPrompt();
         assertTrue(prompt.contains("flow=LOST_ITEM"));
+        assertTrue(prompt.contains("allStatusItemQuery=true"));
         assertTrue(prompt.contains("#571"));
         assertFalse(prompt.contains("No likely matching recent items"));
     }
 
     @Test
-    void chatPluralIphonesQueryMatchesSingularIphoneReports() throws Exception {
+    void chatPluralIphonesQueryMatchesSingularIphoneReportsAcrossAllStatuses() throws Exception {
         ItemRepository itemRepository = mock(ItemRepository.class);
         CategoryRepository categoryRepository = mock(CategoryRepository.class);
         when(categoryRepository.findAll()).thenReturn(List.of(new Category(1, "Electronics")));
         when(itemRepository.searchWithFilters(any(ItemSearchCriteria.class), eq(1), eq(100)))
-                .thenReturn(List.of(item(81, "Found iPhone with Cracked Screen", "An iPhone with a blue silicone case.", "Found",
-                        "Main Gate", 1, LocalDateTime.of(2026, 5, 30, 10, 0))));
+                .thenReturn(List.of(
+                        item(81, "Found iPhone with Cracked Screen", "An iPhone with a blue silicone case.", "Found",
+                                "Main Gate", 1, LocalDateTime.of(2026, 5, 30, 10, 0)),
+                        item(82, "Lost iPhone 13", "Black iPhone reported by owner.", "Lost",
+                                "Canteen", 1, LocalDateTime.of(2026, 5, 29, 10, 0)),
+                        item(83, "Claimed iPhone", "White iPhone already claimed.", "Claimed",
+                                "Admin Office", 1, LocalDateTime.of(2026, 5, 28, 10, 0))));
         CapturingAiService service = new CapturingAiService(itemRepository, categoryRepository, objectMapper,
                 geminiText("An iPhone is visible in the found reports."));
 
         service.chat("iphones");
 
+        org.mockito.ArgumentCaptor<ItemSearchCriteria> criteriaCaptor = forClass(ItemSearchCriteria.class);
+        verify(itemRepository, org.mockito.Mockito.atLeastOnce()).searchWithFilters(criteriaCaptor.capture(), eq(1), eq(100));
+        assertNull(criteriaCaptor.getValue().status());
         String prompt = service.lastPrompt();
-        assertTrue(prompt.contains("preferredStatus=Found"));
+        assertTrue(prompt.contains("preferredStatus=unknown"));
         assertTrue(prompt.contains("keywords=iphone"));
+        assertTrue(prompt.contains("allStatusItemQuery=true"));
         assertTrue(prompt.contains("#81"));
+        assertTrue(prompt.contains("#82"));
+        assertTrue(prompt.contains("#83"));
+        assertTrue(prompt.contains("Claimed"));
+        assertTrue(prompt.contains("not currently available"));
         assertFalse(prompt.contains("No likely matching recent items"));
     }
 
@@ -380,6 +407,63 @@ class AiServiceTest {
     }
 
     @Test
+    void chatQuotaErrorReturnsDbGroundedFallbackInsteadOfThrowing() throws Exception {
+        ItemRepository itemRepository = mock(ItemRepository.class);
+        CategoryRepository categoryRepository = mock(CategoryRepository.class);
+        when(categoryRepository.findAll()).thenReturn(List.of(new Category(1, "Electronics")));
+        when(itemRepository.searchWithFilters(any(ItemSearchCriteria.class), eq(1), eq(100)))
+                .thenReturn(List.of(
+                        item(81, "Found iPhone with Cracked Screen", "An iPhone with a blue silicone case.", "Found",
+                                "Main Gate", 1, LocalDateTime.of(2026, 5, 30, 10, 0)),
+                        item(82, "Claimed iPhone", "White iPhone already claimed.", "Claimed",
+                                "Admin Office", 1, LocalDateTime.of(2026, 5, 28, 10, 0))));
+
+        JsonNode intentResponse = geminiText("""
+                {
+                  "itemType": "iphone",
+                  "brandOrModel": null,
+                  "descriptors": [],
+                  "preferredStatus": null,
+                  "locationHint": null,
+                  "categoryId": 1,
+                  "year": null,
+                  "month": null,
+                  "isClaimGuidance": false,
+                  "isAvailabilityQuery": true
+                }
+                """);
+        java.util.concurrent.atomic.AtomicInteger callCount = new java.util.concurrent.atomic.AtomicInteger(0);
+
+        AiService service = new AiService(itemRepository, categoryRepository, objectMapper, HttpClient.newHttpClient(),
+                "test-key", "gemini-3.5-flash", "https://example.test") {
+            @Override
+            protected JsonNode callGemini(Map<String, Object> requestBody) {
+                if (callCount.getAndIncrement() == 0) {
+                    return intentResponse;
+                }
+                throw new ResponseStatusException(BAD_GATEWAY,
+                        "Gemini API request failed with status 429: quota exceeded");
+            }
+        };
+
+        String answer = service.chat("iphone");
+
+        assertTrue(answer.contains("I checked the LFRS records"));
+        assertTrue(answer.contains("#81"));
+        assertTrue(answer.contains("Found items may be claimable"));
+        assertTrue(answer.contains("Claimed items are not currently available"));
+        assertTrue(answer.contains("Matching records:"));
+        assertTrue(answer.contains("Record #81 - Found iPhone with Cracked Screen"));
+        assertTrue(answer.contains("Status: Found"));
+        assertTrue(answer.contains("Where: Main Gate"));
+        assertTrue(answer.contains("Confidence:"));
+        assertFalse(answer.contains(" | "));
+        assertFalse(answer.contains("match="));
+        assertFalse(answer.contains("Private Reporter"));
+        assertEquals(2, callCount.get());
+    }
+
+    @Test
     void missingApiKeyFailsBeforeNetworkCall() {
         AiService service = new AiService(mock(ItemRepository.class), mock(CategoryRepository.class), objectMapper,
                 HttpClient.newHttpClient(), "", "gemini-3.5-flash", "https://example.test");
@@ -453,6 +537,7 @@ class AiServiceTest {
 
     private static final class CapturingAiService extends AiService {
         private final JsonNode response;
+        private final ObjectMapper objectMapper;
         private Map<String, Object> lastRequest;
 
         private CapturingAiService(ItemRepository itemRepository,
@@ -462,11 +547,114 @@ class AiServiceTest {
             super(itemRepository, categoryRepository, objectMapper, HttpClient.newHttpClient(),
                     "test-key", "gemini-3.5-flash", "https://example.test");
             this.response = response;
+            this.objectMapper = objectMapper;
         }
 
         @Override
         protected JsonNode callGemini(Map<String, Object> requestBody) {
             lastRequest = requestBody;
+            @SuppressWarnings("unchecked")
+            Map<String, Object> config = (Map<String, Object>) requestBody.get("generationConfig");
+            String mimeType = config != null ? (String) config.get("responseMimeType") : "text/plain";
+            
+            if ("application/json".equals(mimeType)) {
+                @SuppressWarnings("unchecked")
+                List<Map<String, Object>> contents = (List<Map<String, Object>>) requestBody.get("contents");
+                @SuppressWarnings("unchecked")
+                List<Map<String, Object>> parts = (List<Map<String, Object>>) contents.getFirst().get("parts");
+                String promptText = (String) parts.getFirst().get("text");
+                
+                if (promptText.contains("ItemSearchCriteria") || promptText.contains("Convert the user")) {
+                    return response;
+                }
+                
+                String searchTarget = promptText;
+                int ctxIdx = promptText.indexOf("Recent conversation context:");
+                if (ctxIdx != -1) {
+                    searchTarget = promptText.substring(ctxIdx);
+                }
+                String targetLower = searchTarget.toLowerCase(java.util.Locale.ENGLISH);
+                
+                String itemType = null;
+                String preferredStatus = null;
+                Integer categoryId = null;
+                boolean isClaimGuidance = false;
+                List<String> descriptors = new java.util.ArrayList<>();
+                String locationHint = null;
+                
+                if (targetLower.contains("umbrella")) {
+                    itemType = "umbrella";
+                } else if (targetLower.contains("backpack")) {
+                    itemType = "backpack";
+                } else if (targetLower.contains("keys")) {
+                    itemType = "keys";
+                    if (targetLower.contains("lego")) {
+                        descriptors.addAll(List.of("red", "lego", "keychain"));
+                        locationHint = "parking lot";
+                        categoryId = 3;
+                    }
+                } else if (targetLower.contains("wallet")) {
+                    itemType = "wallet";
+                    if (targetLower.contains("blue")) {
+                        descriptors.add("blue");
+                    }
+                    if (targetLower.contains("gym")) {
+                        locationHint = "gym";
+                    }
+                } else if (targetLower.contains("iphone")) {
+                    itemType = "iphone";
+                }
+                
+                if (targetLower.contains("claim") || targetLower.contains("claiming") || targetLower.contains("how do i claim")) {
+                    isClaimGuidance = true;
+                }
+                if (targetLower.contains("lost")) {
+                    preferredStatus = "Found";
+                } else if (targetLower.contains("found")) {
+                    preferredStatus = "Lost";
+                }
+                
+                try {
+                    String descriptorsJson = objectMapper.writeValueAsString(descriptors);
+                    String rawJson = """
+                            {
+                              "itemType": %s,
+                              "brandOrModel": null,
+                              "descriptors": %s,
+                              "preferredStatus": %s,
+                              "locationHint": %s,
+                              "categoryId": %s,
+                              "year": null,
+                              "month": null,
+                              "isClaimGuidance": %b,
+                              "isAvailabilityQuery": true
+                            }
+                            """.formatted(
+                                    itemType == null ? "null" : "\"" + itemType + "\"",
+                                    descriptorsJson,
+                                    preferredStatus == null ? "null" : "\"" + preferredStatus + "\"",
+                                    locationHint == null ? "null" : "\"" + locationHint + "\"",
+                                    categoryId == null ? "null" : String.valueOf(categoryId),
+                                    isClaimGuidance
+                            );
+                    return objectMapper.readTree("""
+                            {
+                              "candidates": [
+                                {
+                                  "content": {
+                                    "parts": [
+                                      {"text": %s}
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                            """.formatted(objectMapper.writeValueAsString(rawJson)));
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            }
+            
             return response;
         }
 

@@ -49,6 +49,7 @@ public class DashboardController {
 
     private static final Logger LOGGER = Logger.getLogger(DashboardController.class.getName());
     private static final String STYLE_ACTIVE = "active";
+    private static final int CHAT_BUBBLE_MAX_WIDTH = 320;
 
     @FXML
     private Label welcomeLabel;
@@ -121,9 +122,6 @@ public class DashboardController {
 
     @FXML
     private Button searchButton;
-
-    @FXML
-    private Button aiSearchButton;
 
     @FXML
     private Button chatbotToggleButton;
@@ -205,8 +203,6 @@ public class DashboardController {
     private boolean chatSeeded = false;
 
     private boolean chatWaiting = false;
-
-    private Function<String, ItemSearchCriteria> aiSearchClient = HttpClientUtils::postParseSearch;
 
     private Function<String, String> aiChatClient = HttpClientUtils::postChat;
 
@@ -298,9 +294,6 @@ public class DashboardController {
     }
 
     private void setupAiControls() {
-        if (aiSearchButton != null) {
-            org.example.lfrs_group_4_oop.util.AnimationUtils.makeTactile(aiSearchButton);
-        }
         if (chatbotToggleButton != null) {
             org.example.lfrs_group_4_oop.util.AnimationUtils.makeTactile(chatbotToggleButton);
         }
@@ -561,70 +554,6 @@ public class DashboardController {
     }
 
     @FXML
-    public void onAiSearchClick() {
-        if (searchField == null || searchField.getText() == null || searchField.getText().isBlank()) {
-            return;
-        }
-        String query = searchField.getText().trim();
-        setAiSearchLoading(true);
-        FxAsync.supply(() -> aiSearchClient.apply(query))
-                .whenComplete((criteria, throwable) -> FxAsync.runOnFxThread(() -> {
-                    setAiSearchLoading(false);
-                    if (throwable != null || criteria == null) {
-                        LOGGER.log(java.util.logging.Level.WARNING, "AI search parsing failed", throwable);
-                        return;
-                    }
-                    applyAiSearchCriteria(criteria);
-                    loadDashboardPage(1);
-                }));
-    }
-
-    private void applyAiSearchCriteria(ItemSearchCriteria criteria) {
-        if (searchField != null) {
-            searchField.setText(criteria.keyword() == null ? "" : criteria.keyword());
-        }
-        if (statusFilter != null) {
-            statusFilter.setValue(criteria.status() == null ? "All" : criteria.status());
-        }
-        if (categoryFilter != null) {
-            selectCategory(criteria.categoryId());
-        }
-        if (yearFilter != null) {
-            yearFilter.setValue(criteria.year());
-        }
-        if (monthFilter != null) {
-            monthFilter.setValue(toMonthName(criteria.month()));
-        }
-    }
-
-    private void selectCategory(Integer categoryId) {
-        if (categoryId == null || categoryFilter.getItems() == null) {
-            categoryFilter.getSelectionModel().selectFirst();
-            return;
-        }
-        categoryFilter.getItems().stream()
-                .filter(category -> category != null && categoryId.equals(category.getId()))
-                .findFirst()
-                .ifPresentOrElse(categoryFilter::setValue, () -> categoryFilter.getSelectionModel().selectFirst());
-    }
-
-    private String toMonthName(Integer month) {
-        if (month == null || month < 1 || month > 12) {
-            return null;
-        }
-        java.time.Month value = java.time.Month.of(month);
-        String name = value.name();
-        return name.substring(0, 1).toUpperCase() + name.substring(1).toLowerCase();
-    }
-
-    private void setAiSearchLoading(boolean loading) {
-        if (aiSearchButton != null) {
-            aiSearchButton.setDisable(loading);
-            aiSearchButton.setText(loading ? "Thinking..." : "AI Search");
-        }
-    }
-
-    @FXML
     public void onToggleChatClick() {
         if (chatPanel == null) {
             return;
@@ -665,10 +594,12 @@ public class DashboardController {
         }
         seedChatIfNeeded();
         appendChatMessage(message, true);
+        HBox thinkingRow = appendChatMessage("Thinking...", false);
         setChatWaiting(true);
         FxAsync.supply(() -> aiChatClient.apply(message))
                 .whenComplete((response, throwable) -> FxAsync.runOnFxThread(() -> {
                     setChatWaiting(false);
+                    removeChatMessage(thinkingRow);
                     if (throwable != null || response == null || response.isBlank()) {
                         LOGGER.log(java.util.logging.Level.WARNING, "AI chat failed", throwable);
                         appendChatMessage("I could not reach the assistant right now. Please try again later.", false);
@@ -686,17 +617,24 @@ public class DashboardController {
         appendChatMessage("Ask me about recently reported lost and found items or claim steps.", false);
     }
 
-    private void appendChatMessage(String text, boolean userMessage) {
+    private HBox appendChatMessage(String text, boolean userMessage) {
         if (chatMessages == null) {
-            return;
+            return null;
         }
         Label bubble = new Label(text);
         bubble.setWrapText(true);
-        bubble.setMaxWidth(270);
+        bubble.setMaxWidth(CHAT_BUBBLE_MAX_WIDTH);
         bubble.getStyleClass().add(userMessage ? "chat-message-user" : "chat-message-ai");
         HBox row = new HBox(bubble);
         row.setAlignment(userMessage ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT);
         chatMessages.getChildren().add(row);
+        return row;
+    }
+
+    private void removeChatMessage(HBox row) {
+        if (chatMessages != null && row != null) {
+            chatMessages.getChildren().remove(row);
+        }
     }
 
     private void setChatWaiting(boolean waiting) {
@@ -1053,9 +991,6 @@ public class DashboardController {
         if (searchButton != null) {
             searchButton.setDisable(loading);
             searchButton.setText(loading ? "Loading..." : "Search");
-        }
-        if (aiSearchButton != null) {
-            aiSearchButton.setDisable(loading);
         }
         updatePaginationControls(loading);
         if (loading && itemTable != null) {
