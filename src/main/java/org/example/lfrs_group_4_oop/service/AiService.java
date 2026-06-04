@@ -107,10 +107,14 @@ public class AiService {
         String prompt = buildChatPrompt(message, conversationContext, intent, rankedItems, categoryNames);
         Map<String, Object> request = buildTextRequest(prompt, "text/plain", null, CHAT_MAX_OUTPUT_TOKENS);
         try {
-            return extractText(callGemini(request));
+            String aiResponse = extractText(callGemini(request));
+            if (!rankedItems.isEmpty()) {
+                return buildGroundedMatchResponse(intent, rankedItems, categoryNames);
+            }
+            return aiResponse;
         } catch (ResponseStatusException exception) {
             if (isGeminiQuotaException(exception)) {
-                return buildQuotaFallbackResponse(intent, rankedItems, categoryNames);
+                return buildGroundedMatchResponse(intent, rankedItems, categoryNames);
             }
             throw exception;
         }
@@ -601,7 +605,7 @@ public class AiService {
         return sb.toString().trim();
     }
 
-    private String buildQuotaFallbackResponse(ChatIntent intent, List<RankedItem> rankedItems, Map<Integer, String> categoryNames) {
+    private String buildGroundedMatchResponse(ChatIntent intent, List<RankedItem> rankedItems, Map<Integer, String> categoryNames) {
         String fallbackIntro = "I checked the LFRS records I can access.";
         if (rankedItems == null || rankedItems.isEmpty()) {
             if (intent.preferredStatus() == null && intent.hasItemQuery()) {

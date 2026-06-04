@@ -50,7 +50,15 @@ class AiServiceTest {
 
         String response = service.chat("Is there an umbrella?");
 
-        assertEquals("The umbrella is listed as found.", response);
+        assertTrue(response.contains("I checked the LFRS records I can access."));
+        assertTrue(response.contains("Matching records:"));
+        assertTrue(response.contains("Record #12 - Red Umbrella"));
+        assertTrue(response.contains("Status: Found"));
+        assertTrue(response.contains("Category: Accessories"));
+        assertTrue(response.contains("Where: Library"));
+        assertTrue(response.contains("Reported: 2026-05-31 09:30"));
+        assertFalse(response.contains(" | "));
+        assertFalse(response.contains("match="));
         String prompt = service.lastPrompt();
         assertTrue(prompt.contains("PUP Administrative Office"));
         assertTrue(prompt.contains("student ID and proof of ownership"));
@@ -367,7 +375,12 @@ class AiServiceTest {
         };
         
         String answer = service.chat("I lost my blue iphone 15 near the canteen");
-        assertEquals("Yes, the iPhone 15 Pro #42 was found in the canteen.", answer);
+        assertTrue(answer.contains("Matching records:"));
+        assertTrue(answer.contains("Record #42 - iPhone 15 Pro"));
+        assertTrue(answer.contains("Status: Found"));
+        assertTrue(answer.contains("Where: Canteen"));
+        assertFalse(answer.contains(" | "));
+        assertFalse(answer.contains("match="));
         assertEquals(2, callCount.get());
     }
 
@@ -402,7 +415,11 @@ class AiServiceTest {
         };
         
         String answer = service.chat("iphone lost");
-        assertEquals("Grounded answer.", answer);
+        assertTrue(answer.contains("Matching records:"));
+        assertTrue(answer.contains("Record #55 - iPhone"));
+        assertTrue(answer.contains("Status: Found"));
+        assertFalse(answer.contains(" | "));
+        assertFalse(answer.contains("match="));
         assertEquals(2, callCount.get());
     }
 
