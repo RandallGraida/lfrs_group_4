@@ -303,7 +303,9 @@ public class DatabaseManager {
     private static void seedUsers(Statement stmt) throws SQLException {
         String[] userInserts = {
             "INSERT INTO users (id, name, email, password, role, student_no, program, section) " +
-                "VALUES (1, 'Randall Graida', 'randall.graida@gmail.com', 'randall123', 'Administrator', 'ADMIN-001', 'ADMIN', '001') ON CONFLICT (id) DO NOTHING;",
+                "VALUES (1, 'Randall Graida', 'randall.graida@gmail.com', 'randall123', 'Administrator', 'ADMIN-001', 'ADMIN', '001') " +
+                "ON CONFLICT (id) DO UPDATE SET name = excluded.name, email = excluded.email, password = excluded.password, " +
+                "role = excluded.role, student_no = excluded.student_no, program = excluded.program, section = excluded.section;",
             "INSERT INTO users (id, name, email, password, role, student_no, program, section) " +
                 "VALUES (2, 'John Doe', 'john.doe@example.com', 'john123', 'Standard User', '2023-00001', 'BSIT', '3A') ON CONFLICT (id) DO NOTHING;",
             "INSERT INTO users (id, name, email, password, role, student_no, program, section) " +
