@@ -6,7 +6,7 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-42.7-336791?style=for-the-badge&logo=PostgreSQL&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-3.45-003B57?style=for-the-badge&logo=SQLite&logoColor=white)
 
-A high-performance, modular JavaFX and Spring Boot hybrid desktop application designed to bridge the gap between scattered social media reports and unresolved lost item cases on campus. The system supports full JPMS modularity, automated ownership matching, Month-over-Month trend analytics, and seamless database routing.
+A high-performance, modular JavaFX and Spring Boot hybrid desktop application designed to bridge the gap between scattered social media reports and unresolved lost item cases on campus. The system supports full JPMS modularity, automated ownership matching, Month-over-Month trend analytics, seamless database routing, and a Gemini-backed AI chatbot for grounded lost-and-found assistance.
 
 ---
 
@@ -81,6 +81,32 @@ To configure your JavaFX Desktop Client to talk to your **local server** instead
 
 ---
 
+## 🤖 Gemini AI Chatbot
+
+The Dashboard includes a floating **LFRS Assistant** chatbot powered by the Spring Boot `/api/ai/chat` endpoint and Google Gemini API. The chatbot helps users ask about likely matching lost/found records and claim/reporting guidance while staying grounded in LFRS database candidates and policy.
+
+Frontend behavior:
+* Gemini is exposed through the chatbot only; the previous Dashboard **AI Search** button has been removed.
+* Chat sends run asynchronously and show an in-chat `Thinking...` assistant bubble while the AI response is pending.
+* Chat bubbles use the normal dashboard chat UI and display backend responses without raw database-row styling.
+
+Backend behavior:
+* `AiService` extracts intent, loads/ranks LFRS candidate records, and prompts Gemini to answer only from those records plus policy.
+* Responses avoid private reporter data, raw pipe-delimited rows, Markdown asterisks/bold, and vague record counts.
+* Gemini quota/rate-limit failures fall back to a deterministic, database-grounded response format.
+
+### Gemini Environment Variables
+
+Configure these in local shell, `.env` tooling, or Railway service variables:
+
+| Variable Key | Required | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `GEMINI_API_KEY` | Yes | none | Google Gemini API key used by `/api/ai/chat`. |
+| `GEMINI_MODEL` | No | `gemini-3.5-flash` | Gemini model name. |
+| `GEMINI_API_BASE_URL` | No | `https://generativelanguage.googleapis.com/v1beta/models` | Gemini API base URL. |
+
+---
+
 ## 🚀 Cloud Deployment Configuration (Railway + PostgreSQL)
 
 The Spring Boot backend is optimized to deploy seamlessly as a Docker container on [Railway](https://railway.app). 
@@ -94,6 +120,9 @@ When linking your GitHub repository to Railway, configure these variables in you
 | `SPRING_DATASOURCE_URL` | `jdbc:postgresql://${{Postgres.PGHOST}}:${{Postgres.PGPORT}}/${{Postgres.PGDATABASE}}` | Dynamically maps your Railway PostgreSQL host. |
 | `SPRING_DATASOURCE_USERNAME` | `${{Postgres.PGUSER}}` | Maps the database username. |
 | `SPRING_DATASOURCE_PASSWORD` | `${{Postgres.PGPASSWORD}}` | Maps the database password. |
+| `GEMINI_API_KEY` | Your Gemini key | Enables live Gemini chatbot responses. |
+| `GEMINI_MODEL` | `gemini-3.5-flash` | Optional Gemini model override. |
+| `GEMINI_API_BASE_URL` | `https://generativelanguage.googleapis.com/v1beta/models` | Optional Gemini API base URL override. |
 
 ---
 

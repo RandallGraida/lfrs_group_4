@@ -38,12 +38,22 @@ The project follows a **Layered Architecture** with dynamic interceptors support
     - **Trend Computations:** MoM trends continue to group reporting trends into single efficient queries using SQLite/PostgreSQL `strftime`/`to_char` formatters to eliminate N+1 loop fetches.
 - **Matching Engine:** `ItemMatcherService` identifies potential matches using keyword analysis and category filtering.
 - **Search Engine:** Keyword-based searching and multi-parameter filtering (including `reporterId` for "My Reports") via `ItemRepository`. Optimized using SQL `LEFT JOIN` on `users` table to retrieve `reporter_name` efficiently.
+- **Gemini AI Chatbot:** `AiController` exposes `/api/ai/chat`, and `AiService` proxies grounded chatbot requests to the Google Gemini API. The service extracts structured intent, loads candidate LFRS records, ranks matches locally, and prompts Gemini to answer only from ranked records plus LFRS policy. The frontend no longer exposes AI Search, but `/api/ai/parse-search` remains available as a backend endpoint for structured natural-language search parsing.
+- **AI Response Safety & Fallbacks:** Chatbot responses must not expose private reporter data, invent available items, approve claims, or return raw database rows. If Gemini quota/rate limits occur, `AiService` returns a deterministic database-grounded fallback using the same user-friendly record format (`Matching records:`, `Record`, `Status`, `Category`, `Where`, `Reported`, `Confidence`, `Details`). Chat output uses an expanded token budget to reduce incomplete answers.
 
 ## Database & Profile Management
 ### Multi-Profile Configurations
 The application manages two distinct execution configurations:
 1.  **Default (SQLite / Local Dev):** Configured in `application.properties`. Spares developers from requiring a running PostgreSQL server locally. Runs instantly.
 2.  **Production (PostgreSQL / Railway):** Configured in `application-prod.properties`. Activated by configuring `SPRING_PROFILES_ACTIVE=prod` in Railway environment variables.
+
+### Gemini API Configuration
+Gemini-backed AI endpoints require Google Gemini API configuration through Spring properties or environment variables:
+- `GEMINI_API_KEY` maps to `gemini.api.key` and is required for live Gemini calls.
+- `GEMINI_MODEL` maps to `gemini.api.model` and defaults to `gemini-3.5-flash`.
+- `GEMINI_API_BASE_URL` maps to `gemini.api.base-url` and defaults to `https://generativelanguage.googleapis.com/v1beta/models`.
+
+If the API key is missing, Gemini calls return a service-unavailable response rather than attempting a network call.
 
 ### Hybrid Execution Modes
 -   **Standalone JDBC Mode:** Directly connects to local SQLite database: `src/main/java/org/example/lfrs_group_4_oop/database/lfrs.db`.
@@ -65,4 +75,3 @@ The application manages two distinct execution configurations:
 4.  **Simulation:** Full lifecycle testing in `SystemEndToEndSimulationTest.java`.
 
 Run all tests: `./mvnw test` (All 117 tests pass successfully)
-

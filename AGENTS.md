@@ -27,6 +27,8 @@ Recent history uses concise conventional-style messages such as `fix: ...`, `fea
 ## Configuration & Architecture Notes
 `HelloApplication` launches the desktop client; `LfrsApplication` starts the backend. Local development defaults to SQLite via `application.properties`; production uses PostgreSQL via `application-prod.properties`. Follow the `docs/` folder as the primary source of truth when changing architecture, database behavior, or frontend flows.
 
+## Gemini AI Chatbot Notes
+The dashboard frontend keeps Gemini AI interaction inside the floating chatbot only; do not reintroduce the removed `AI Search` dashboard button unless explicitly requested. Chatbot sends must stay asynchronous through `FxAsync`, show an in-chat `Thinking...` assistant bubble while waiting, and replace that bubble with the final response or fallback error. Chat response formatting is handled by `AiService`; keep responses grounded in ranked LFRS records and avoid raw pipe-delimited rows, Markdown asterisks/bold, or private reporter data.
+
 ## Agent & Skills Guidance
 AI contributors should also follow the rules and skills defined in `cursor-codex-rules/`, especially `cursor-codex-rules/llm-coding-rules/` and its `skills/*/SKILL.md` files. Use those skill documents for task-specific workflows such as Spring Boot patterns, verification, refactoring, testing, and documentation lookup.
-
