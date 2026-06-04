@@ -8,6 +8,7 @@ import javafx.geometry.Pos;
 import javafx.scene.control.*;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import javafx.util.StringConverter;
@@ -624,6 +625,8 @@ public class DashboardController {
         Label bubble = new Label(text);
         bubble.setWrapText(true);
         bubble.setMaxWidth(CHAT_BUBBLE_MAX_WIDTH);
+        bubble.setPrefWidth(CHAT_BUBBLE_MAX_WIDTH);
+        bubble.setMinHeight(Region.USE_PREF_SIZE);
         bubble.getStyleClass().add(userMessage ? "chat-message-user" : "chat-message-ai");
         HBox row = new HBox(bubble);
         row.setAlignment(userMessage ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT);

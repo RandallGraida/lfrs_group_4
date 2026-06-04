@@ -4,6 +4,7 @@ import javafx.application.Platform;
 import javafx.collections.ObservableList;
 import javafx.scene.control.*;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import org.example.lfrs_group_4_oop.dto.DashboardMetrics;
 import org.example.lfrs_group_4_oop.dto.ItemSearchCriteria;
@@ -320,6 +321,8 @@ public class DashboardControllerTest {
         assertEquals(assistantResponse, assistantBubble.getText());
         assertTrue(assistantBubble.isWrapText());
         assertEquals(320.0, assistantBubble.getMaxWidth());
+        assertEquals(320.0, assistantBubble.getPrefWidth());
+        assertEquals(Region.USE_PREF_SIZE, assistantBubble.getMinHeight());
         assertTrue(assistantBubble.getStyleClass().contains("chat-message-ai"));
     }
 }
