@@ -225,7 +225,7 @@
             <Label text="LFRS Assistant" styleClass="chat-title" HBox.hgrow="ALWAYS" />
             <Button onAction="#onToggleChatClick" text="×" styleClass="chat-close-button" />
         </HBox>
-        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS" styleClass="chat-scroll">
+        <ScrollPane fx:id="chatScrollPane" fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS" styleClass="chat-scroll">
             <content>
                 <VBox fx:id="chatMessages" spacing="8.0" styleClass="chat-messages" />
             </content>

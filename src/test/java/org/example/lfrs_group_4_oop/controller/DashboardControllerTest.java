@@ -66,6 +66,7 @@ public class DashboardControllerTest {
     private ComboBox<String> monthFilter;
     private VBox chatPanel;
     private VBox chatMessages;
+    private ScrollPane chatScrollPane;
     private TextField chatInputField;
     private Button chatSendButton;
 
@@ -99,6 +100,7 @@ public class DashboardControllerTest {
         monthFilter = new ComboBox<>();
         chatPanel = new VBox();
         chatMessages = new VBox();
+        chatScrollPane = new ScrollPane(chatMessages);
         chatInputField = new TextField();
         chatSendButton = new Button("Send");
 
@@ -117,6 +119,7 @@ public class DashboardControllerTest {
         setPrivateField(dashboardController, "monthFilter", monthFilter);
         setPrivateField(dashboardController, "chatPanel", chatPanel);
         setPrivateField(dashboardController, "chatMessages", chatMessages);
+        setPrivateField(dashboardController, "chatScrollPane", chatScrollPane);
         setPrivateField(dashboardController, "chatInputField", chatInputField);
         setPrivateField(dashboardController, "chatSendButton", chatSendButton);
 
@@ -302,6 +305,8 @@ public class DashboardControllerTest {
         HBox thinkingRow = (HBox) chatMessages.getChildren().get(2);
         Label thinkingBubble = (Label) thinkingRow.getChildren().getFirst();
         assertEquals("Thinking...", thinkingBubble.getText());
+        assertEquals(Double.MAX_VALUE, thinkingRow.getMaxWidth());
+        assertEquals(javafx.geometry.Pos.CENTER_LEFT, thinkingRow.getAlignment());
 
         responseRelease.countDown();
         waitForFx(() -> {
@@ -324,5 +329,12 @@ public class DashboardControllerTest {
         assertEquals(320.0, assistantBubble.getPrefWidth());
         assertEquals(Region.USE_PREF_SIZE, assistantBubble.getMinHeight());
         assertTrue(assistantBubble.getStyleClass().contains("chat-message-ai"));
+        assertEquals(Double.MAX_VALUE, assistantRow.getMaxWidth());
+        assertEquals(javafx.geometry.Pos.CENTER_LEFT, assistantRow.getAlignment());
+        assertEquals(1.0, chatScrollPane.getVvalue());
+
+        HBox userRow = (HBox) chatMessages.getChildren().get(1);
+        assertEquals(Double.MAX_VALUE, userRow.getMaxWidth());
+        assertEquals(javafx.geometry.Pos.CENTER_RIGHT, userRow.getAlignment());
     }
 }

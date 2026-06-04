@@ -134,6 +134,9 @@ public class DashboardController {
     private VBox chatMessages;
 
     @FXML
+    private ScrollPane chatScrollPane;
+
+    @FXML
     private TextField chatInputField;
 
     @FXML
@@ -629,14 +632,23 @@ public class DashboardController {
         bubble.setMinHeight(Region.USE_PREF_SIZE);
         bubble.getStyleClass().add(userMessage ? "chat-message-user" : "chat-message-ai");
         HBox row = new HBox(bubble);
+        row.setMaxWidth(Double.MAX_VALUE);
         row.setAlignment(userMessage ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT);
         chatMessages.getChildren().add(row);
+        scrollChatToBottom();
         return row;
     }
 
     private void removeChatMessage(HBox row) {
         if (chatMessages != null && row != null) {
             chatMessages.getChildren().remove(row);
+            scrollChatToBottom();
+        }
+    }
+
+    private void scrollChatToBottom() {
+        if (chatScrollPane != null) {
+            FxAsync.runOnFxThread(() -> chatScrollPane.setVvalue(1.0));
         }
     }
 
