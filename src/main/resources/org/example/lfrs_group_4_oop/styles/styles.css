@@ -15,9 +15,9 @@
     /* --- Semantic Colors --- */
     -fx-status-found: #388E3C;    /* Success, 'Found' Status */
     -fx-status-claimed: #1976D2;  /* 'Claimed' Status */
-    
+
     /* --- Universal Styling --- */
-    -fx-font-family: 'Segoe UI', 'Roboto', 'Open Sans', sans-serif;
+    -fx-font-family: 'Helvetica';
     -fx-background-color: -fx-color-bg;
 }
 
@@ -82,7 +82,7 @@
     -fx-font-weight: bold;
     -fx-cursor: hand;
     -fx-padding: 10 20;
-    -fx-font-family: 'Segoe UI', 'Roboto', 'Open Sans', sans-serif;
+    -fx-font-family: 'Helvetica';
 }
 
 /* Primary Action */
@@ -435,7 +435,7 @@
 
 .auth-header {
     -fx-font-size: 28px;
-    -fx-font-family: 'Segoe UI', 'Roboto', 'Open Sans', sans-serif;
+    -fx-font-family: 'Helvetica';
     -fx-font-weight: bold;
     -fx-text-fill: -fx-color-text-primary;
 }
@@ -444,13 +444,13 @@
     -fx-font-size: 36px;
     -fx-font-weight: bold;
     -fx-text-fill: white;
-    -fx-font-family: 'Segoe UI', 'Roboto', 'Open Sans', sans-serif;
+    -fx-font-family: 'Helvetica';
 }
 
 .marketing-subtext {
     -fx-font-size: 16px;
     -fx-text-fill: rgba(255, 255, 255, 0.9);
-    -fx-font-family: 'Segoe UI', 'Roboto', 'Open Sans', sans-serif;
+    -fx-font-family: 'Helvetica';
 }
 
 .error-label {
