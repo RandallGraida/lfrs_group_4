@@ -30,6 +30,7 @@ import org.example.lfrs_group_4_oop.util.ClientCacheService;
 import org.example.lfrs_group_4_oop.util.FxAsync;
 import org.example.lfrs_group_4_oop.util.HttpClientUtils;
 
+import java.awt.event.ActionEvent;
 import java.time.Year;
 import java.util.List;
 import java.util.Map;
@@ -226,7 +227,7 @@ public class DashboardController {
      */
     public void setMyReportsMode(boolean isMyReportsView) {
         this.isMyReportsView = isMyReportsView;
-        
+
         if (welcomeContainer != null) {
             welcomeContainer.setVisible(!isMyReportsView);
             welcomeContainer.setManaged(!isMyReportsView);
@@ -235,7 +236,7 @@ public class DashboardController {
         if (isMyReportsView && currentUser != null) {
             welcomeLabel.setText("My Reports - " + currentUser.getName() + " (" + currentUser.getRole() + ")");
         }
-        
+
         if (reportedByColumn != null) {
             reportedByColumn.setVisible(!isMyReportsView);
         }
@@ -282,7 +283,7 @@ public class DashboardController {
         if (statusFilter != null) {
             statusFilter.setItems(FXCollections.observableArrayList("All", "Lost", "Found", "Claimed"));
         }
-        
+
         if (pageSizeComboBox != null) {
             pageSizeComboBox.setItems(FXCollections.observableArrayList(10, 25, 50, 100));
             pageSizeComboBox.setValue(10);
@@ -291,7 +292,7 @@ public class DashboardController {
                 loadDashboardPage(1);
             });
         }
-        
+
         if (searchButton != null) {
             org.example.lfrs_group_4_oop.util.AnimationUtils.makeTactile(searchButton);
         }
@@ -320,14 +321,15 @@ public class DashboardController {
                 row.setOnMouseClicked(event -> {
                     if (event.getClickCount() == 2 && (!row.isEmpty())) {
                         ItemDisplayDto rowData = row.getItem();
-                        SceneManager.showItemDetail(rowData);
+
+                        // FIXED: Changed selectedItem to rowData
+                        SceneManager.showItemDetails(rowData, currentUser);
                     }
                 });
                 return row;
             });
         }
     }
-
     /**
      * Configures cell styling factories to customize column renderings (e.g. status badges).
      */
@@ -339,7 +341,7 @@ public class DashboardController {
         if (statusColumn != null) {
             statusColumn.setCellFactory(_ -> createStatusCell());
         }
-        
+
         if (dateColumn != null) {
             dateColumn.setCellFactory(_ -> createDateCell());
         }
@@ -432,14 +434,14 @@ public class DashboardController {
 
     /**
      * Injects dependencies and initializes the active dashboard view.
-     * 
+     *
      * @param reportService      Business logic service handles trends and dashboard counts.
      * @param itemRepository     Repository coordinating database writes and filters.
      * @param categoryRepository Repository coordinating categories search.
      * @param itemDataAggregator Aggregator helper creating display DTO elements.
      * @param currentUser        The currently active session user.
      */
-    public void setDependencies(ReportService reportService, 
+    public void setDependencies(ReportService reportService,
                                 ItemRepository itemRepository,
                                 CategoryRepository categoryRepository,
                                 ItemDataAggregator itemDataAggregator,
@@ -557,6 +559,39 @@ public class DashboardController {
         loadDashboardPage(1);
     }
 
+    @FXML
+    private void onGalleryClick(javafx.event.ActionEvent event) {
+        SceneManager.showGallery(currentUser);
+    }
+    @FXML
+    private void onMapClick(javafx.event.ActionEvent event) {
+        SceneManager.showGallery(currentUser);
+    }
+    @FXML
+    private void onOpenAssistantChatClick(javafx.event.ActionEvent event) {
+        try {
+            // 1. Load the ChatPopup FXML layout
+            javafx.fxml.FXMLLoader loader = new javafx.fxml.FXMLLoader(
+                    getClass().getResource("/org/example/lfrs_group_4_oop/fxml/ChatPopup.fxml")
+            );
+            javafx.scene.Parent root = loader.load();
+
+            // 2. Fetch the controller and inject dependencies (ItemRepository & Current User)
+            ChatPopupController controller = loader.getController();
+            controller.setDependencies(this.itemRepository, this.currentUser);
+
+            // 3. Construct a brand new Stage (Window) for Dumbot
+            javafx.stage.Stage popupStage = new javafx.stage.Stage();
+            popupStage.setTitle("LFRS Smart Assistant - Dumbot");
+            popupStage.setScene(new javafx.scene.Scene(root));
+            popupStage.setResizable(false);
+            popupStage.show();
+
+        } catch (Exception e) {
+            System.err.println("CRITICAL: Failed to launch Dumbot Assistant View!");
+            e.printStackTrace();
+        }
+    }
     @FXML
     public void onToggleChatClick() {
         if (chatPanel == null) {

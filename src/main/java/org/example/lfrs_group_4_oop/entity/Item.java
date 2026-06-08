@@ -16,6 +16,15 @@ public class Item extends BaseEntity {
     private Integer reporterId;
     private String reporterName;
 
+    //gabs
+    private MapZone mapZone;
+    public MapZone getMapZone() {
+        return this.mapZone;
+    }
+    public void setMapZone(MapZone mapZone) {
+        this.mapZone = mapZone;
+    }
+
     /**
      * Default constructor for reflection and persistence frameworks.
      */

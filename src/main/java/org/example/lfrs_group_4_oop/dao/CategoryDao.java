@@ -13,38 +13,37 @@ import org.springframework.stereotype.Repository;
 
 /**
  * Concrete JDBC SQLite implementation of the {@link CategoryRepository} interface.
- * This class handles transactional database persistence for item categories,
- * utilizing the explicit column projection pattern (avoiding SELECT *) to prevent SQL vulnerabilities,
- * structured JDBC try-with-resources blocks to guarantee connection/statement closing,
- * and wrapping underlying {@link SQLException} errors into system {@link DatabaseException}s.
+ * Handles transactional database persistence for item categories, utilizing adaptive
+ * remote HTTP routing flags, explicit column projections, structured JDBC try-with-resources,
+ * and declarative Spring performance caching.
  */
 @Repository
 public class CategoryDao extends BaseDao implements CategoryRepository {
 
     /**
-     * Default constructor required for instantiation.
+     * Default constructor required for automated instantiation frameworks.
      */
     public CategoryDao() {
         super();
     }
 
     /**
-     * Persists a new category record into the SQLite database.
+     * Persists a new category record into the SQLite database or flushes it to the cloud.
      * Automatically retrieves and binds the generated auto-increment primary key ID to the entity.
      *
      * @param category The category entity to save.
      * @throws DatabaseException If a low-level SQLite database error occurs during query execution.
-    */
+     */
     @Override
     @CacheEvict(cacheNames = "categories", allEntries = true)
     public void save(Category category) {
         if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
-            return;
+            return; // Managed remotely via HTTP web endpoint layers
         }
         String sql = "INSERT INTO categories (category_name) VALUES (?)";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-            
+
             pstmt.setString(1, category.getCategoryName());
             pstmt.executeUpdate();
 
@@ -59,11 +58,11 @@ public class CategoryDao extends BaseDao implements CategoryRepository {
     }
 
     /**
-     * Updates an existing category record in the database.
+     * Updates an existing category record in the database and clears active caches.
      *
      * @param category The category entity to update, identified by its primary key ID.
      * @throws DatabaseException If a database error occurs during query execution.
-    */
+     */
     @Override
     @CacheEvict(cacheNames = "categories", allEntries = true)
     public void update(Category category) {
@@ -73,7 +72,7 @@ public class CategoryDao extends BaseDao implements CategoryRepository {
         String sql = "UPDATE categories SET category_name = ? WHERE id = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            
+
             pstmt.setString(1, category.getCategoryName());
             pstmt.setInt(2, category.getId());
             pstmt.executeUpdate();
@@ -83,12 +82,12 @@ public class CategoryDao extends BaseDao implements CategoryRepository {
     }
 
     /**
-     * Deletes a category record by its primary key ID.
+     * Deletes a category record by its primary key ID and resets category memory logs.
      * Note: This method is primarily used in unit testing routines to clean up transactional data.
      *
      * @param id The primary key ID of the category record to delete.
      * @throws DatabaseException If a database error occurs during query execution.
-    */
+     */
     @Override
     @CacheEvict(cacheNames = "categories", allEntries = true)
     public void delete(Integer id) {
@@ -106,12 +105,12 @@ public class CategoryDao extends BaseDao implements CategoryRepository {
     }
 
     /**
-     * Retrieves a category record by its primary key ID.
+     * Retrieves a category record by its primary key ID from the cache or disk.
      *
      * @param id The primary key ID of the category.
      * @return The populated {@link Category} entity, or {@code null} if no matching record is found.
      * @throws DatabaseException If a database error occurs during query execution.
-    */
+     */
     @Override
     @Cacheable(cacheNames = "categories", key = "'id:' + #id", unless = "#result == null")
     public Category findById(Integer id) {
@@ -124,7 +123,7 @@ public class CategoryDao extends BaseDao implements CategoryRepository {
         String sql = "SELECT id, category_name FROM categories WHERE id = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            
+
             pstmt.setInt(1, id);
             try (ResultSet rs = pstmt.executeQuery()) {
                 if (rs.next()) {
@@ -139,10 +138,11 @@ public class CategoryDao extends BaseDao implements CategoryRepository {
 
     /**
      * Lists all category records persisted in the categories table.
+     * Pulls automatically from application caching if present.
      *
      * @return A list containing all {@link Category} entities, or an empty list if no categories exist.
      * @throws DatabaseException If a database error occurs during query execution.
-    */
+     */
     @Override
     @Cacheable(cacheNames = "categories", key = "'all'")
     public List<Category> findAll() {
@@ -154,7 +154,7 @@ public class CategoryDao extends BaseDao implements CategoryRepository {
         try (Connection conn = getConnection();
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
-            
+
             while (rs.next()) {
                 categories.add(mapResultSetToCategory(rs));
             }
@@ -170,7 +170,7 @@ public class CategoryDao extends BaseDao implements CategoryRepository {
      * @param categoryName The unique name of the category.
      * @return The populated {@link Category} entity, or {@code null} if no matching record is found.
      * @throws DatabaseException If a database error occurs during query execution.
-    */
+     */
     @Override
     @Cacheable(cacheNames = "categories", key = "'name:' + #categoryName", unless = "#result == null")
     public Category findByCategoryName(String categoryName) {
@@ -183,7 +183,7 @@ public class CategoryDao extends BaseDao implements CategoryRepository {
         String sql = "SELECT id, category_name FROM categories WHERE category_name = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            
+
             pstmt.setString(1, categoryName);
             try (ResultSet rs = pstmt.executeQuery()) {
                 if (rs.next()) {
@@ -199,7 +199,7 @@ public class CategoryDao extends BaseDao implements CategoryRepository {
     /**
      * Maps the active row of a database {@link ResultSet} to a new {@link Category} POJO.
      *
-     * @param rs The ResultSet cursors.
+     * @param rs The ResultSet cursor.
      * @return The mapped {@link Category} entity.
      * @throws SQLException If an error occurs while accessing ResultSet columns.
      */

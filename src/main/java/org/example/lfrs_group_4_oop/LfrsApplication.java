@@ -1,6 +1,8 @@
 package org.example.lfrs_group_4_oop;
 
+import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.context.ApplicationContext;
 
 /**
  * Spring Boot Application class for managing backend services and repositories.
@@ -9,8 +11,9 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 public class LfrsApplication {
 
     public static void main(String[] args) {
-        org.springframework.context.ConfigurableApplicationContext context = 
-                org.springframework.boot.SpringApplication.run(LfrsApplication.class, args);
-        org.example.lfrs_group_4_oop.database.DatabaseManager.initializeDatabase(context);
+        ApplicationContext context = SpringApplication.run(LfrsApplication.class, args);
+
+        // FIXED: Remove 'context' from inside the parentheses so it matches your local method
+        org.example.lfrs_group_4_oop.database.DatabaseManager.initializeDatabase();
     }
 }

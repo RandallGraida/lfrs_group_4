@@ -279,26 +279,26 @@ public class LoginController {
         clearError(statusLabel, null);
 
         org.example.lfrs_group_4_oop.util.FxAsync.supply(() -> userRepository.findByEmail(email))
-            .thenAccept(user -> org.example.lfrs_group_4_oop.util.FxAsync.runOnFxThread(() -> {
-                setLoading(false);
-                if (user != null) {
-                    if (user.getPassword().equals(password)) {
-                        statusLabel.setText("Login successful! Welcome, " + user.getName());
-                        SceneManager.showDashboard(user);
-                    } else {
-                        showError(statusLabel, null, "Invalid password.");
-                    }
-                } else {
-                    showError(statusLabel, null, "User not found.");
-                }
-            }))
-            .exceptionally(ex -> {
-                org.example.lfrs_group_4_oop.util.FxAsync.runOnFxThread(() -> {
+                .thenAccept(user -> org.example.lfrs_group_4_oop.util.FxAsync.runOnFxThread(() -> {
                     setLoading(false);
-                    showError(statusLabel, null, "Login error: " + ex.getMessage());
+                    if (user != null) {
+                        if (user.getPassword().equals(password)) {
+                            statusLabel.setText("Login successful! Welcome, " + user.getName());
+                            SceneManager.showDashboard(user);
+                        } else {
+                            showError(statusLabel, null, "Invalid password.");
+                        }
+                    } else {
+                        showError(statusLabel, null, "User not found.");
+                    }
+                }))
+                .exceptionally(ex -> {
+                    org.example.lfrs_group_4_oop.util.FxAsync.runOnFxThread(() -> {
+                        setLoading(false);
+                        showError(statusLabel, null, "Login error: " + ex.getMessage());
+                    });
+                    return null;
                 });
-                return null;
-            });
     }
 
     /**

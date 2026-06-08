@@ -13,13 +13,18 @@ import org.springframework.stereotype.Repository;
  * Concrete JDBC SQLite implementation of the {@link ClaimantRepository} interface.
  * This class coordinates database transactions for claimants (individuals receiving claimed items),
  * using explicit SQL column projections, try-with-resources parameter mappings,
- * and wrapping low-level sql exceptions into {@link DatabaseException} wrappers.
+ * thread-isolated HTTP state buffers, and wrapping low-level sql exceptions into {@link DatabaseException} wrappers.
  */
 @Repository
 public class ClaimantDao extends BaseDao implements ClaimantRepository {
 
+    // ThreadLocal container used to safely pass claimant entities across execution layers during async HTTP transmissions
     private static final ThreadLocal<Claimant> currentClaimant = new ThreadLocal<>();
 
+    /**
+     * Atomically extracts and removes the thread-bound claimant entity to prevent memory leaks.
+     * * @return The cached {@link Claimant} instance, or {@code null} if none exists.
+     */
     public static Claimant getAndClearThreadLocalClaimant() {
         Claimant claimant = currentClaimant.get();
         currentClaimant.remove();
@@ -51,7 +56,7 @@ public class ClaimantDao extends BaseDao implements ClaimantRepository {
         String sql = "INSERT INTO claimants (name, id_number) VALUES (?, ?)";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-            
+
             pstmt.setString(1, claimant.getName());
             pstmt.setString(2, claimant.getIdNumber());
             pstmt.executeUpdate();
@@ -80,7 +85,7 @@ public class ClaimantDao extends BaseDao implements ClaimantRepository {
         String sql = "UPDATE claimants SET name = ?, id_number = ? WHERE id = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            
+
             pstmt.setString(1, claimant.getName());
             pstmt.setString(2, claimant.getIdNumber());
             pstmt.setInt(3, claimant.getId());
@@ -127,7 +132,7 @@ public class ClaimantDao extends BaseDao implements ClaimantRepository {
         String sql = "SELECT id, name, id_number FROM claimants WHERE id = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            
+
             pstmt.setInt(1, id);
             try (ResultSet rs = pstmt.executeQuery()) {
                 if (rs.next()) {
@@ -156,7 +161,7 @@ public class ClaimantDao extends BaseDao implements ClaimantRepository {
         try (Connection conn = getConnection();
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
-            
+
             while (rs.next()) {
                 claimants.add(mapResultSetToClaimant(rs));
             }
@@ -181,7 +186,7 @@ public class ClaimantDao extends BaseDao implements ClaimantRepository {
         String sql = "SELECT id, name, id_number FROM claimants WHERE id_number = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            
+
             pstmt.setString(1, idNumber);
             try (ResultSet rs = pstmt.executeQuery()) {
                 if (rs.next()) {

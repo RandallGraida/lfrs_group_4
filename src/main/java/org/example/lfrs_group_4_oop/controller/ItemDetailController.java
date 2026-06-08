@@ -106,7 +106,7 @@ public class ItemDetailController {
         this.currentUser = currentUser;
 
         org.example.lfrs_group_4_oop.util.ImageUtils.loadHeaderAvatar(headerAvatar, currentUser);
-        
+
         if (updateStatusButton != null) {
             org.example.lfrs_group_4_oop.util.AnimationUtils.makeTactile(updateStatusButton);
         }
@@ -114,11 +114,6 @@ public class ItemDetailController {
 
     /**
      * Initializes the view with the specific details of the selected item.
-     * This method orchestrates several view updates:
-     * Populates standard text fields (title, description, location, etc.).
-     * Resolves and displays the item's image, hiding the container if no image exists.
-     * Evaluates the user's role to show or hide the administrator status update controls.
-     * Injects dynamic contextual instructions depending on whether the item is "Lost" or "Found".
      *
      * @param item The {@link ItemDisplayDto} containing the presentation-ready data of the item.
      */
@@ -141,6 +136,7 @@ public class ItemDetailController {
         dateLabel.setText(item.getDisplayDate());
     }
 
+    // --- ABSORBED FROM GITHUB (Uses clean shared ImageUtils helper) ---
     private void handleImageRendering(ItemDisplayDto item) {
         if (item.getImagePath() != null && !item.getImagePath().isEmpty()) {
             Image image = org.example.lfrs_group_4_oop.util.ImageUtils.loadFileImage(item.getImagePath());
@@ -184,18 +180,30 @@ public class ItemDetailController {
         }
     }
 
-    /**
-     * Handles the action triggered when the user clicks the "Back" button.
-     * Returns the user to the main dashboard view.
-     */
+    // ==========================================
+    //       COMBINED NAVIGATION HANDLERS
+    // ==========================================
+
     @FXML
     public void onBackClick() {
         SceneManager.showDashboard(currentUser);
     }
 
+    // --- FROM YOU (Kept custom navigation targets) ---
+    @FXML
+    public void onGalleryClick() {
+        SceneManager.showGallery(currentUser);
+    }
+
     @FXML
     public void onProfileClick() {
         SceneManager.showProfile();
+    }
+
+    // --- FROM YOU ---
+    @FXML
+    public void onMapClick() {
+        SceneManager.showMap(currentUser);
     }
 
     @FXML
@@ -218,15 +226,21 @@ public class ItemDetailController {
         SceneManager.showLogin();
     }
 
+    // ==========================================
+    //    ABSORBED ASYNC MULTI-THREADING (GitHub)
+    // ==========================================
     @FXML
     public void onUpdateStatusClick() {
         if (adminStatusComboBox.getValue() != null && currentItem != null && itemRepository != null) {
             String newStatus = adminStatusComboBox.getValue();
             setStatusUpdateLoading(true);
+
+            // Runs the database save operations on a separate background thread
             FxAsync.supply(() -> {
                         itemRepository.updateStatus(currentItem.getId(), newStatus);
                         return newStatus;
                     })
+                    // Once the DB finishes, smoothly update the desktop interface elements
                     .whenComplete((updatedStatus, throwable) -> FxAsync.runOnFxThread(() -> {
                         setStatusUpdateLoading(false);
                         if (throwable != null) {

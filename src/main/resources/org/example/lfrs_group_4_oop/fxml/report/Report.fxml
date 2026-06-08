@@ -2,156 +2,230 @@
 
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.*?>
+<?import javafx.scene.image.*?>
 <?import javafx.scene.layout.*?>
-<?import javafx.scene.text.Font?>
-<?import javafx.scene.image.ImageView?>
-<?import javafx.scene.image.Image?>
 <?import javafx.scene.shape.Circle?>
+<?import javafx.scene.shape.Polygon?>
+<?import javafx.scene.text.Font?>
 
-<VBox prefHeight="650.0" prefWidth="850.0" spacing="20.0" stylesheets="@../../styles/styles.css" styleClass="root" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.example.lfrs_group_4_oop.controller.ReportController">
-    <padding>
-        <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
-    </padding>
+<StackPane stylesheets="@../../styles/styles.css" styleClass="root" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.example.lfrs_group_4_oop.controller.ReportController">
+    <VBox prefHeight="650.0" prefWidth="850.0">
 
-    <!-- Header / Navigation Bar -->
-    <HBox alignment="CENTER_LEFT" styleClass="nav-bar" spacing="15.0">
-        <VBox.margin>
-            <Insets top="-20.0" left="-20.0" right="-20.0" />
-        </VBox.margin>
-        <HBox alignment="CENTER_LEFT" spacing="10.0" style="-fx-background-color: -fx-brand-red; -fx-background-radius: 4px; -fx-padding: 2 5;">
-            <ImageView fitHeight="30.0" preserveRatio="true">
-                <Image url="@../../images/Polytechnic_University_of_the_Philippines.svg.png" />
-            </ImageView>
-        </HBox>
-        <Button fx:id="navDashboard" onAction="#onDashboardClick" text="Dashboard" styleClass="nav-link" />
-        <Button fx:id="navMyReports" onAction="#onMyReportsClick" text="My Reports" styleClass="nav-link" />
-        <Button fx:id="navReport" onAction="#onReportClick" text="Report" styleClass="nav-link, active" />
-
-        <Region HBox.hgrow="ALWAYS" />
-
-        <HBox alignment="CENTER_RIGHT" spacing="15.0">
-            <StackPane fx:id="navAvatarContainer" onMouseClicked="#onProfileClick" styleClass="nav-avatar-container">
-                <ImageView fx:id="headerAvatar" fitHeight="35.0" fitWidth="35.0" pickOnBounds="true" preserveRatio="true">
-                    <clip>
-                        <Circle radius="17.5" centerX="17.5" centerY="17.5" />
-                    </clip>
+        <HBox alignment="CENTER_LEFT" styleClass="nav-bar" spacing="15.0">
+            <HBox alignment="CENTER_LEFT" spacing="10.0" style="-fx-background-color: -fx-brand-red; -fx-background-radius: 4px; -fx-padding: 2 5;">
+                <ImageView fitHeight="30.0" preserveRatio="true">
+                    <Image url="@../../images/Polytechnic_University_of_the_Philippines.svg.png" />
                 </ImageView>
-            </StackPane>
-        </HBox>
-    </HBox>
-
-    <!-- Main Content Form Section -->
-    <VBox alignment="TOP_CENTER" VBox.vgrow="ALWAYS">
-        <VBox styleClass="card" spacing="25.0" maxWidth="800.0" alignment="TOP_CENTER">
-            <Label styleClass="h1" text="Report an Item" />
-            
-            <!-- Segmented Toggle Buttons for Mode Selection -->
-            <HBox alignment="CENTER" spacing="0.0" style="-fx-padding: 0 0 10 0;">
-                <fx:define>
-                    <ToggleGroup fx:id="reportTypeGroup" />
-                </fx:define>
-                <ToggleButton fx:id="btnLost" text="I Lost an Item" toggleGroup="$reportTypeGroup" selected="true" styleClass="segmented-button, segmented-button-left" />
-                <ToggleButton fx:id="btnFound" text="I Found an Item" toggleGroup="$reportTypeGroup" styleClass="segmented-button, segmented-button-right" />
             </HBox>
+            <Button fx:id="navDashboard" onAction="#onDashboardClick" text="Dashboard" styleClass="nav-link" />
+            <Button fx:id="navMyReports" onAction="#onMyReportsClick" text="My Reports" styleClass="nav-link" />
+            <Button fx:id="navReport" onAction="#onReportClick" text="Report" styleClass="nav-link, active" />
+            <Button fx:id="navGallery" onAction="#onGalleryClick" text="Gallery" styleClass="nav-link" />
+            <Button fx:id="navMap" mnemonicParsing="false" onAction="#onMapClick" style="-fx-background-color: transparent; -fx-text-fill: #E2E8F0; -fx-font-size: 14px; -fx-cursor: hand;" text="Campus Map" />
 
-            <Separator />
+            <Region HBox.hgrow="ALWAYS" />
 
-            <!-- Lost Item Submission Form (Stacked Inputs) -->
-            <VBox fx:id="lostItemForm" spacing="20.0" alignment="TOP_LEFT">
-                <GridPane hgap="20.0" vgap="18.0" alignment="TOP_CENTER">
-                    <columnConstraints>
-                        <ColumnConstraints hgrow="SOMETIMES" percentWidth="50.0" />
-                        <ColumnConstraints hgrow="SOMETIMES" percentWidth="50.0" />
-                    </columnConstraints>
+            <HBox alignment="CENTER_RIGHT" spacing="15.0">
+                <StackPane fx:id="navAvatarContainer" onMouseClicked="#onProfileClick" styleClass="nav-avatar-container">
+                    <ImageView fx:id="headerAvatar" fitHeight="35.0" fitWidth="35.0" pickOnBounds="true" preserveRatio="true">
+                        <clip>
+                            <Circle radius="17.5" centerX="17.5" centerY="17.5" />
+                        </clip>
+                    </ImageView>
+                </StackPane>
+            </HBox>
+        </HBox>
 
-                    <!-- Title Form Group -->
-                    <VBox spacing="6.0" GridPane.columnIndex="0" GridPane.rowIndex="0" GridPane.columnSpan="2">
-                        <Label text="ITEM TITLE" styleClass="form-group-label" />
-                        <TextField fx:id="titleField" promptText="e.g. Blue Hydro Flask water bottle" styleClass="text-field" />
-                    </VBox>
+        <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS" style="-fx-background-color: transparent; -fx-background: transparent;">
+            <content>
+                <VBox alignment="TOP_CENTER" spacing="20.0">
+                    <padding>
+                        <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
+                    </padding>
 
-                    <!-- Category Form Group -->
-                    <VBox spacing="6.0" GridPane.columnIndex="0" GridPane.rowIndex="1" GridPane.columnSpan="2">
-                        <Label text="CATEGORY" styleClass="form-group-label" />
-                        <ComboBox fx:id="categoryComboBox" maxWidth="1.7976931348623157E308" styleClass="combo-box" />
-                    </VBox>
+                    <VBox styleClass="card" spacing="25.0" maxWidth="800.0" alignment="TOP_CENTER">
+                        <Label fx:id="mainFormHeaderLabel" styleClass="h1" text="Report an Item" />
 
-                    <!-- Description Form Group -->
-                    <VBox spacing="6.0" GridPane.columnIndex="0" GridPane.rowIndex="2" GridPane.columnSpan="2">
-                        <Label text="DETAILED DESCRIPTION" styleClass="form-group-label" />
-                        <TextArea fx:id="descriptionField" promptText="Describe unique colors, brand, stickers, keychains, scratches..." styleClass="text-area" prefRowCount="4" minHeight="100.0" wrapText="true" />
-                    </VBox>
+                        <HBox alignment="CENTER" spacing="0.0" style="-fx-padding: 0 0 10 0;">
+                            <fx:define>
+                                <ToggleGroup fx:id="reportTypeGroup" />
+                            </fx:define>
+                            <ToggleButton fx:id="btnLost" text="I Lost an Item" toggleGroup="$reportTypeGroup" selected="true" styleClass="segmented-button, segmented-button-left" />
+                            <ToggleButton fx:id="btnFound" text="I Found an Item" toggleGroup="$reportTypeGroup" styleClass="segmented-button, segmented-button-right" />
+                        </HBox>
 
-                    <!-- Upload Photo Drag & Drop Styled Zone -->
-                    <VBox spacing="6.0" GridPane.columnIndex="0" GridPane.rowIndex="3" GridPane.columnSpan="2">
-                        <Label text="ATTACH PHOTO (OPTIONAL)" styleClass="form-group-label" />
-                        <VBox onMouseClicked="#onSelectImageClick" styleClass="upload-drop-zone" spacing="12.0">
-                            <Label text="📷" styleClass="upload-drop-zone-icon" />
-                            <VBox alignment="CENTER" spacing="4.0">
-                                <Label text="Click to browse image files" styleClass="upload-drop-zone-text" />
-                                <Label text="Supports PNG, JPG, or JPEG" styleClass="upload-drop-zone-subtext" />
+                        <Separator />
+
+                        <VBox fx:id="lostItemForm" spacing="20.0" alignment="TOP_LEFT">
+                            <GridPane hgap="20.0" vgap="18.0" alignment="TOP_CENTER">
+                                <columnConstraints>
+                                    <ColumnConstraints hgrow="SOMETIMES" percentWidth="50.0" />
+                                    <ColumnConstraints hgrow="SOMETIMES" percentWidth="50.0" />
+                                </columnConstraints>
+                                <rowConstraints>
+                                    <RowConstraints />
+                                    <RowConstraints />
+                                    <RowConstraints />
+                                    <RowConstraints />
+                                    <RowConstraints />
+                                </rowConstraints>
+
+                                <VBox spacing="6.0" GridPane.columnIndex="0" GridPane.rowIndex="0" GridPane.columnSpan="2">
+                                    <Label text="LOST ITEM TITLE" styleClass="form-group-label" />
+                                    <TextField fx:id="titleField" promptText="e.g. Blue Hydro Flask water bottle" styleClass="text-field" />
+                                </VBox>
+
+                                <VBox spacing="6.0" GridPane.columnIndex="0" GridPane.rowIndex="1">
+                                    <Label text="CATEGORY" styleClass="form-group-label" />
+                                    <ComboBox fx:id="categoryComboBox" maxWidth="1.7976931348623157E308" styleClass="combo-box" />
+                                </VBox>
+
+                                <VBox spacing="6.0" GridPane.columnIndex="1" GridPane.rowIndex="1">
+                                    <ComboBox fx:id="locationComboBox" managed="false" visible="false" />
+                                </VBox>
+
+                                <VBox spacing="8.0" GridPane.columnIndex="0" GridPane.rowIndex="2" GridPane.columnSpan="2" alignment="TOP_CENTER">
+                                    <Label text="SELECT LAST KNOWN LOCATION (CLICK MAP REGION)" styleClass="form-group-label" alignment="TOP_LEFT" maxWidth="1.7976931348623157E308" />
+                                    <Pane maxWidth="400.0" prefWidth="400.0" prefHeight="420.0" style="-fx-background-color: #F8FAFC; -fx-border-color: #CBD5E1; -fx-border-radius: 8px;">
+                                        <ImageView fitWidth="400.0" fitHeight="420.0" pickOnBounds="true">
+                                            <Image url="@../../images/image_f887a4.png" />
+                                        </ImageView>
+                                        <Polygon fx:id="studentZoneMainBuilding" points="20,10, 150,10, 150,345, 20,345" onMouseClicked="#onMapZoneSelected" onMouseEntered="#onMapZoneHover" onMouseExited="#onMapZoneExit" style="-fx-fill: transparent; -fx-stroke: transparent;" />
+                                        <Polygon fx:id="studentZoneKubos" points="160,10, 255,10, 255,210, 160,210" onMouseClicked="#onMapZoneSelected" onMouseEntered="#onMapZoneHover" onMouseExited="#onMapZoneExit" style="-fx-fill: transparent; -fx-stroke: transparent;" />
+                                        <Polygon fx:id="studentZoneNearCourt" points="160,215, 255,215, 255,345, 160,345" onMouseClicked="#onMapZoneSelected" onMouseEntered="#onMapZoneHover" onMouseExited="#onMapZoneExit" style="-fx-fill: transparent; -fx-stroke: transparent;" />
+                                        <Polygon fx:id="studentZoneParking" points="260,10, 390,10, 390,210, 260,210" onMouseClicked="#onMapZoneSelected" onMouseEntered="#onMapZoneHover" onMouseExited="#onMapZoneExit" style="-fx-fill: transparent; -fx-stroke: transparent;" />
+                                        <Polygon fx:id="studentZoneCourt" points="260,215, 390,215, 390,410, 260,410" onMouseClicked="#onMapZoneSelected" onMouseEntered="#onMapZoneHover" onMouseExited="#onMapZoneExit" style="-fx-fill: transparent; -fx-stroke: transparent;" />
+                                        <Polygon fx:id="studentZoneCanteen" points="40,355, 255,355, 255,415, 40,415" onMouseClicked="#onMapZoneSelected" onMouseEntered="#onMapZoneHover" onMouseExited="#onMapZoneExit" style="-fx-fill: transparent; -fx-stroke: transparent;" />
+                                    </Pane>
+                                    <Label fx:id="studentMapLocationDisplayLabel" text="Selected Zone: None Selected" style="-fx-font-weight: bold; -fx-text-fill: -fx-brand-red;" />
+                                </VBox>
+
+                                <VBox spacing="6.0" GridPane.columnIndex="0" GridPane.rowIndex="3" GridPane.columnSpan="2">
+                                    <Label text="DETAILED DESCRIPTION" styleClass="form-group-label" />
+                                    <TextArea fx:id="descriptionField" promptText="Describe unique colors, brand, stickers, keychains, scratches..." styleClass="text-area" prefRowCount="4" minHeight="100.0" wrapText="true" />
+                                </VBox>
+
+                                <VBox spacing="6.0" GridPane.columnIndex="0" GridPane.rowIndex="4" GridPane.columnSpan="2">
+                                    <Label text="ATTACH PHOTO (OPTIONAL)" styleClass="form-group-label" />
+                                    <VBox onMouseClicked="#onSelectImageClick" styleClass="upload-drop-zone" spacing="12.0" alignment="CENTER" style="-fx-min-height: 160px; -fx-cursor: hand;">
+                                        <ImageView fx:id="uploadPreview" fitHeight="140.0" fitWidth="300.0" preserveRatio="true" managed="false" visible="false" />
+                                        <Label text="📷" styleClass="upload-drop-zone-icon" />
+                                        <Label text="Click to browse image files" styleClass="upload-drop-zone-text" />
+                                        <Label fx:id="imagePathLabel" text="No file selected" textFill="#94A3B8" style="-fx-font-weight: bold; -fx-font-size: 12px;" />
+                                    </VBox>
+                                </VBox>
+                            </GridPane>
+
+                            <HBox spacing="15.0" alignment="CENTER_RIGHT" style="-fx-padding: 15 0 0 0;">
+                                <Button onAction="#onDashboardClick" text="Cancel" styleClass="btn-secondary" prefWidth="105.0" />
+                                <Button fx:id="submitButton" onAction="#onSubmitClick" text="Submit Lost Report" styleClass="btn-primary" prefWidth="165.0" />
+                            </HBox>
+                            <Label fx:id="statusLabel" wrapText="true" alignment="CENTER" maxWidth="1.7976931348623157E308" style="-fx-font-weight: bold; -fx-font-size: 13px;" />
+                        </VBox>
+
+                        <VBox fx:id="adminFoundForm" spacing="20.0" alignment="TOP_LEFT" managed="false" visible="false" style="-fx-border-color: -fx-brand-red; -fx-border-width: 1 0 0 0; -fx-padding: 15 0 0 0;">
+                            <Label text="Administrative Cataloging Form" styleClass="subtitle" style="-fx-font-weight: bold; -fx-text-fill: -fx-brand-red;"/>
+                            <GridPane hgap="20.0" vgap="18.0" alignment="TOP_CENTER">
+                                <columnConstraints>
+                                    <ColumnConstraints hgrow="SOMETIMES" percentWidth="50.0" />
+                                    <ColumnConstraints hgrow="SOMETIMES" percentWidth="50.0" />
+                                </columnConstraints>
+                                <rowConstraints>
+                                    <RowConstraints />
+                                    <RowConstraints />
+                                    <RowConstraints />
+                                    <RowConstraints />
+                                    <RowConstraints />
+                                </rowConstraints>
+
+                                <VBox spacing="6.0" GridPane.columnIndex="0" GridPane.rowIndex="0" GridPane.columnSpan="2">
+                                    <Label text="FOUND ITEM TITLE" styleClass="form-group-label" />
+                                    <TextField fx:id="adminTitleField" promptText="e.g. Unclaimed Keys with Red Lanyard" styleClass="text-field" />
+                                </VBox>
+
+                                <VBox spacing="6.0" GridPane.columnIndex="0" GridPane.rowIndex="1">
+                                    <Label text="CATEGORY" styleClass="form-group-label" />
+                                    <ComboBox fx:id="adminCategoryComboBox" maxWidth="1.7976931348623157E308" styleClass="combo-box" />
+                                </VBox>
+
+                                <VBox spacing="6.0" GridPane.columnIndex="1" GridPane.rowIndex="1">
+                                    <ComboBox fx:id="adminLocationComboBox" managed="false" visible="false" />
+                                </VBox>
+
+                                <VBox spacing="8.0" GridPane.columnIndex="0" GridPane.rowIndex="2" GridPane.columnSpan="2" alignment="TOP_CENTER">
+                                    <Label text="SELECT RECOVERY LOCATION (CLICK MAP REGION)" styleClass="form-group-label" alignment="TOP_LEFT" maxWidth="1.7976931348623157E308" />
+                                    <Pane maxWidth="400.0" prefWidth="400.0" prefHeight="420.0" style="-fx-background-color: #F8FAFC; -fx-border-color: #CBD5E1; -fx-border-radius: 8px;">
+                                        <ImageView fitWidth="400.0" fitHeight="420.0" pickOnBounds="true">
+                                            <Image url="@../../images/image_f887a4.png" />
+                                        </ImageView>
+                                        <Polygon fx:id="adminZoneMainBuilding" points="20,10, 150,10, 150,345, 20,345" onMouseClicked="#onMapZoneSelected" onMouseEntered="#onMapZoneHover" onMouseExited="#onMapZoneExit" style="-fx-fill: transparent; -fx-stroke: transparent;" />
+                                        <Polygon fx:id="adminZoneKubos" points="160,10, 255,10, 255,210, 160,210" onMouseClicked="#onMapZoneSelected" onMouseEntered="#onMapZoneHover" onMouseExited="#onMapZoneExit" style="-fx-fill: transparent; -fx-stroke: transparent;" />
+                                        <Polygon fx:id="adminZoneNearCourt" points="160,215, 255,215, 255,345, 160,345" onMouseClicked="#onMapZoneSelected" onMouseEntered="#onMapZoneHover" onMouseExited="#onMapZoneExit" style="-fx-fill: transparent; -fx-stroke: transparent;" />
+                                        <Polygon fx:id="adminZoneParking" points="260,10, 390,10, 390,210, 260,210" onMouseClicked="#onMapZoneSelected" onMouseEntered="#onMapZoneHover" onMouseExited="#onMapZoneExit" style="-fx-fill: transparent; -fx-stroke: transparent;" />
+                                        <Polygon fx:id="adminZoneCourt" points="260,215, 390,215, 390,410, 260,410" onMouseClicked="#onMapZoneSelected" onMouseEntered="#onMapZoneHover" onMouseExited="#onMapZoneExit" style="-fx-fill: transparent; -fx-stroke: transparent;" />
+                                        <Polygon fx:id="adminZoneCanteen" points="40,355, 255,355, 255,415, 40,415" onMouseClicked="#onMapZoneSelected" onMouseEntered="#onMapZoneHover" onMouseExited="#onMapZoneExit" style="-fx-fill: transparent; -fx-stroke: transparent;" />
+                                    </Pane>
+                                    <Label fx:id="adminMapLocationDisplayLabel" text="Selected Zone: None Selected" style="-fx-font-weight: bold; -fx-text-fill: -fx-brand-red;" />
+                                </VBox>
+
+                                <VBox spacing="6.0" GridPane.columnIndex="0" GridPane.rowIndex="3" GridPane.columnSpan="2">
+                                    <Label text="OFFICIAL ADMINISTRATIVE DESCRIPTION" styleClass="form-group-label" />
+                                    <TextArea fx:id="adminDescriptionField" promptText="Include temporary inventory codes, physical bin numbers..." styleClass="text-area" prefRowCount="4" minHeight="100.0" wrapText="true" />
+                                </VBox>
+
+                                <VBox spacing="6.0" GridPane.columnIndex="0" GridPane.rowIndex="4" GridPane.columnSpan="2">
+                                    <Label text="ATTACH PHOTO OF FOUND ASSET (OPTIONAL)" styleClass="form-group-label" />
+                                    <VBox onMouseClicked="#onAdminSelectImageClick" styleClass="upload-drop-zone" spacing="12.0" alignment="CENTER" style="-fx-min-height: 160px; -fx-cursor: hand;">
+                                        <ImageView fx:id="adminUploadPreview" fitHeight="140.0" fitWidth="300.0" preserveRatio="true" managed="false" visible="false" />
+                                        <Label fx:id="adminUploadIcon" text="📷" styleClass="upload-drop-zone-icon" />
+                                        <VBox fx:id="adminUploadInstructions" alignment="CENTER" spacing="4.0">
+                                            <Label text="Click to browse asset image files" styleClass="upload-drop-zone-text" />
+                                            <Label text="Supports PNG, JPG, or JPEG" styleClass="upload-drop-zone-subtext" />
+                                        </VBox>
+                                        <Label fx:id="adminImagePathLabel" text="No file selected" textFill="#94A3B8" style="-fx-font-weight: bold; -fx-font-size: 12px;" />
+                                    </VBox>
+                                </VBox>
+                            </GridPane>
+
+                            <HBox spacing="15.0" alignment="CENTER_RIGHT" style="-fx-padding: 15 0 0 0;">
+                                <Button onAction="#onDashboardClick" text="Cancel" styleClass="btn-secondary" prefWidth="105.0" />
+                                <Button onAction="#onAdminSubmitFoundClick" text="Catalog Found Item" styleClass="btn-primary" prefWidth="180.0" style="-fx-background-color: -fx-brand-red;" />
+                            </HBox>
+                        </VBox>
+
+                        <VBox fx:id="lostItemInstruction" spacing="25.0" visible="false" managed="false" alignment="CENTER" styleClass="alert-card-info">
+                            <Label text="Lost Item Registration Support" styleClass="alert-card-info-title" />
+                            <VBox alignment="CENTER" spacing="10.0">
+                                <Label text="To keep our database organized and speed up matching, all lost item submissions must be logged through an administrator." wrapText="true" textAlignment="CENTER" styleClass="alert-card-info-desc" />
+                                <Label text="Please visit or contact the PUP Administrative Office to submit the details of your lost item." wrapText="true" textAlignment="CENTER" styleClass="alert-card-info-note" />
                             </VBox>
-                            <Label fx:id="imagePathLabel" text="No file selected" textFill="#94A3B8" wrapText="true" style="-fx-font-weight: bold; -fx-font-size: 12px;" />
+                            <HBox spacing="15.0" alignment="CENTER" style="-fx-padding: 15 0 0 0;">
+                                <Button onAction="#onDashboardClick" text="Return to Dashboard" styleClass="btn-primary" />
+                            </HBox>
+                        </VBox>
+
+                        <VBox fx:id="foundItemInstruction" spacing="25.0" visible="false" managed="false" alignment="CENTER" styleClass="alert-card-success">
+                            <Label text="Thank You for Your Honesty! 🌟" styleClass="alert-card-success-title" />
+                            <VBox alignment="CENTER" spacing="10.0">
+                                <Label text="To ensure this item is safely reunited with its owner, please surrender it directly to the PUP Administrative Office." wrapText="true" textAlignment="CENTER" styleClass="alert-card-success-desc" />
+                                <Label text="Our team will immediately catalog it and look for matching lost reports." wrapText="true" textAlignment="CENTER" style="-fx-text-fill: #276749; -fx-font-size: 13px;" />
+                            </VBox>
+                            <HBox spacing="15.0" alignment="CENTER" style="-fx-padding: 15 0 0 0;">
+                                <Button onAction="#onDashboardClick" text="Return to Dashboard" styleClass="btn-primary" style="-fx-background-color: #388E3C; -fx-text-fill: white; -fx-padding: 12 24;" />
+                            </HBox>
                         </VBox>
                     </VBox>
-               <rowConstraints>
-                  <RowConstraints />
-                  <RowConstraints />
-                  <RowConstraints />
-                  <RowConstraints />
-               </rowConstraints>
-                </GridPane>
-
-                <!-- Form Action Buttons -->
-                <HBox spacing="15.0" alignment="CENTER_RIGHT" style="-fx-padding: 15 0 0 0;">
-                    <Button onAction="#onDashboardClick" text="Cancel" styleClass="btn-secondary" prefWidth="105.0" />
-                    <Button fx:id="submitButton" onAction="#onSubmitClick" text="Submit Report" styleClass="btn-primary" prefWidth="165.0" />
-                </HBox>
-
-                <!-- Global Action Status Messaging -->
-                <Label fx:id="statusLabel" wrapText="true" alignment="CENTER" maxWidth="1.7976931348623157E308" style="-fx-font-weight: bold; -fx-font-size: 13px;" />
-            </VBox>
-
-            <!-- Lost Item Instruction Card for Standard Users -->
-            <VBox fx:id="lostItemInstruction" spacing="25.0" visible="false" managed="false" alignment="CENTER" styleClass="alert-card-info">
-                <Label text="Lost Item Registration Support" styleClass="alert-card-info-title" />
-
-                <VBox alignment="CENTER" spacing="10.0">
-                    <Label text="To keep our database organized and speed up matching, all lost item submissions must be logged through an administrator." wrapText="true" textAlignment="CENTER" styleClass="alert-card-info-desc" />
-                    <Label text="Please visit or contact the PUP Administrative Office to submit the details of your lost item." wrapText="true" textAlignment="CENTER" styleClass="alert-card-info-note" />
                 </VBox>
-
-                <HBox spacing="15.0" alignment="CENTER" style="-fx-padding: 15 0 0 0;">
-                    <Button onAction="#onDashboardClick" text="Return to Dashboard" styleClass="btn-primary" />
-                </HBox>
-            </VBox>
-
-            <!-- Found Item Instruction Success Card -->
-            <VBox fx:id="foundItemInstruction" spacing="25.0" visible="false" managed="false" alignment="CENTER" styleClass="alert-card-success">
-                <Label text="Thank You for Your Honesty! 🌟" styleClass="alert-card-success-title" />
-                
-                <VBox alignment="CENTER" spacing="10.0">
-                    <Label text="To ensure this item is safely reunited with its owner, please surrender it directly to the PUP Administrative Office." wrapText="true" textAlignment="CENTER" styleClass="alert-card-success-desc" />
-                    <Label text="Our team will immediately catalog it and look for matching lost reports." wrapText="true" textAlignment="CENTER" style="-fx-text-fill: #276749; -fx-font-size: 13px;" />
-                </VBox>
-                
-                <HBox spacing="15.0" alignment="CENTER" style="-fx-padding: 15 0 0 0;">
-                    <Button onAction="#onDashboardClick" text="Return to Dashboard" styleClass="btn-primary" style="-fx-background-color: #388E3C; -fx-text-fill: white; -fx-padding: 12 24;" />
-                </HBox>
-            </VBox>
-        </VBox>
+            </content>
+        </ScrollPane>
     </VBox>
 
-    <Region VBox.vgrow="ALWAYS" />
-
-    <!-- Footer -->
-    <HBox styleClass="footer" VBox.vgrow="NEVER" alignment="CENTER" spacing="10.0">
-        <VBox.margin>
-            <Insets bottom="-20.0" left="-20.0" right="-20.0" />
-        </VBox.margin>
-        <ImageView fitHeight="30.0" preserveRatio="true">
-            <Image url="@../../images/Polytechnic_University_of_the_Philippines.svg.png" />
-        </ImageView>
-        <Label text="© 2026 Group 4 OOP - All Rights Reserved." styleClass="footer-text"/>
-    </HBox>
-</VBox>
+    <VBox fx:id="customOverlay" alignment="CENTER" visible="false" managed="false" style="-fx-background-color: rgba(15, 23, 42, 0.75);">
+        <VBox spacing="22.0" alignment="CENTER" styleClass="card" maxWidth="450.0" style="-fx-padding: 35; -fx-background-radius: 12px; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.4), 15, 0, 0, 8);">
+            <Label fx:id="overlayIconLabel" text="🎉" style="-fx-font-size: 55px;" />
+            <Label fx:id="overlayHeaderLabel" text="Report Submitted!" styleClass="h1" style="-fx-text-fill: #1E293B; -fx-font-weight: bold;" textAlignment="CENTER" wrapText="true" />
+            <Label fx:id="overlayMessageLabel" text="Your report has been securely synchronized with the core database stream." styleClass="upload-drop-zone-text" textAlignment="CENTER" wrapText="true" style="-fx-text-fill: #64748B; -fx-font-size: 14px;" />
+            <Button onAction="#onCloseOverlayClick" text="Continue to Dashboard" styleClass="btn-primary" prefWidth="240.0" style="-fx-cursor: hand;" />
+        </VBox>
+    </VBox>
+</StackPane>

@@ -103,17 +103,3 @@ CREATE TABLE IF NOT EXISTS claims (
     FOREIGN KEY (claimant_id) REFERENCES claimants (id)
 );
 ```
-
----
-
-## 🔀 PostgreSQL Dialect Compatibility
-
-For production deployment on Railway, the system dynamically translates the database schema using compatible DDL structures. The core difference lies in key generation and auto-increment mechanisms:
-
-| Data Type / Constraint | SQLite Syntax | PostgreSQL Syntax (Railway) |
-| :--- | :--- | :--- |
-| **Auto-Incrementing Key** | `INTEGER PRIMARY KEY AUTOINCREMENT` | `SERIAL PRIMARY KEY` |
-| **Default Timestamps** | `DATETIME DEFAULT CURRENT_TIMESTAMP` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
-| **Text Columns** | `TEXT` | `TEXT` / `VARCHAR` |
-| **Foreign Key Enforcement** | Requires `PRAGMA foreign_keys = ON` | Handled natively by PostgreSQL server |
-
