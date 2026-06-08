@@ -26,6 +26,8 @@ module org.example.lfrs_group_4_oop {
     
     // Spring web module for Rest Controllers
     requires spring.web;
+    requires javafx.swing;
+    requires webcam.capture;
 
     opens org.example.lfrs_group_4_oop to javafx.fxml, spring.core, spring.beans, spring.context;
     opens org.example.lfrs_group_4_oop.controller to javafx.fxml, spring.core, spring.beans, spring.context;
