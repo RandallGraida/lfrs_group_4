@@ -20,16 +20,7 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Comparator;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 import static org.springframework.http.HttpStatus.BAD_GATEWAY;
@@ -322,7 +313,7 @@ public class AiService {
 
                 Current date for relative date reasoning: %s.
                 Query: %s
-                """.formatted(formatCategories(categoryNames), java.time.LocalDate.now(), query.trim());
+                """.formatted(formatCategories(categoryNames), LocalDate.now(), query.trim());
     }
 
     private void validateInput(String value) {

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
+
+<VBox prefHeight="600.0" prefWidth="800.0" stylesheets="@../styles/styles.css" styleClass="root" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.example.lfrs_group_4_oop.controller.BotMatchesController">
+
+    <HBox alignment="CENTER_LEFT" styleClass="nav-bar" spacing="15.0">
+        <Label text="🤖 Dumbot Match Results" style="-fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 16px;"/>
+        <Region HBox.hgrow="ALWAYS" />
+        <Button onAction="#onBackToDashboardClick" text="Back to Dashboard" style="-fx-background-color: -fx-brand-red; -fx-text-fill: white; -fx-cursor: hand;" />
+    </HBox>
+
+    <VBox spacing="15.0" VBox.vgrow="ALWAYS">
+        <padding>
+            <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
+        </padding>
+
+        <Label fx:id="resultsSummaryLabel" text="Analyzing database possibilities..." styleClass="h1" style="-fx-text-fill: -fx-brand-red;">
+            <font>
+                <Font size="22.0" />
+            </font>
+        </Label>
+
+        <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS" style="-fx-background-color: transparent; -fx-background: transparent;">
+            <content>
+                <FlowPane fx:id="matchesGridPane" hgap="20.0" vgap="20.0" prefWidth="750.0" style="-fx-padding: 10;">
+                </FlowPane>
+            </content>
+        </ScrollPane>
+    </VBox>
+</VBox>

@@ -24,6 +24,7 @@ import java.util.concurrent.Executor;
 @org.springframework.web.bind.annotation.RequestMapping("/api")
 public class ItemController {
 
+    // --- YOUR JAVAFX UI COMPONENT FIELDS ---
     @FXML
     private TextField descriptionField;
 
@@ -42,6 +43,7 @@ public class ItemController {
     @FXML
     private Label statusLabel;
 
+    // --- DEPENDENCIES ---
     private ItemModel itemModel;
     private ItemRepository itemRepository;
     private org.example.lfrs_group_4_oop.repository.CategoryRepository categoryRepository;
@@ -49,15 +51,15 @@ public class ItemController {
     private org.example.lfrs_group_4_oop.service.ItemDataAggregator itemDataAggregator;
     private Executor backendReadExecutor;
 
-    // No-arg constructor for JavaFX
+    // No-arg constructor for JavaFX (Kept for your local testing)
     public ItemController() {
     }
 
-    // Autowired constructor for Spring Boot dependency injection
+    // Autowired constructor for Spring Boot dependency injection (Kept for your friend)
     @org.springframework.beans.factory.annotation.Autowired
-    public ItemController(ItemRepository itemRepository, 
+    public ItemController(ItemRepository itemRepository,
                           org.example.lfrs_group_4_oop.repository.CategoryRepository categoryRepository,
-                          ItemModel itemModel, 
+                          ItemModel itemModel,
                           org.example.lfrs_group_4_oop.service.ItemMatcherService matcherService,
                           org.example.lfrs_group_4_oop.service.ItemDataAggregator itemDataAggregator,
                           @org.springframework.beans.factory.annotation.Qualifier("backendReadExecutor") Executor backendReadExecutor) {
@@ -68,6 +70,10 @@ public class ItemController {
         this.itemDataAggregator = itemDataAggregator;
         this.backendReadExecutor = backendReadExecutor;
     }
+
+    // ==========================================
+    //       FRIEND'S SPRING BOOT WEB API
+    // ==========================================
 
     @org.springframework.web.bind.annotation.GetMapping("/items")
     public CompletableFuture<org.springframework.http.ResponseEntity<?>> getItems(
@@ -198,6 +204,10 @@ public class ItemController {
                 .build();
     }
 
+    // ==========================================
+    //       YOUR JAVAFX UI DESKTOP FUNCTIONS
+    // ==========================================
+
     /**
      * @param itemModel The domain model responsible for item-related business logic.
      * @param itemRepository The persistence repository for item data.
@@ -230,7 +240,7 @@ public class ItemController {
             item.setDescription(descriptionField.getText());
             item.setLocation(locationField.getText());
             item.setStatus(statusComboBox.getValue());
-            
+
             itemModel.registerItem(item);
             statusLabel.setText("Item added successfully.");
             refreshTable();

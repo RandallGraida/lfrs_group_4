@@ -47,19 +47,14 @@ For better organization, FXML files are grouped by domain within the `/fxml` fol
     - **Proportions:** Uses `CONSTRAINED_RESIZE_POLICY` to ensure all columns fill the width equally (25% each in global view, 33% each in "My Reports").
     - **Contextual UI:** The "Reported By" column is programmatically hidden in the "My Reports" view to prevent redundancy.
     - **Filters:** Includes a dedicated "Apply Filters" button within the filter panel for immediate dataset updates, styled with vector SVG path icons for filter/search/reset.
-    - **Pagination Toolbar:** Incorporates a beautiful, high-performance pagination toolbar at the bottom of the TableView. Instead of loading the entire dataset into client memory, it queries the backend or local database dynamically using page and size parameters. Displays:
+    - **Pagination Toolbar:** Incorporates a beautiful, high-performance in-memory pagination toolbar at the bottom of the TableView. Displays:
         - 'Items per page' drop-down selector (10 (default), 25, 50, 100 choices).
         - Boundary-aware navigation controls (`<<`, `<`, `>`, `>>`) that automatically enable/disable based on page position.
         - Page descriptor (`Page X of Y`) and total records indicator (`Total Records: Z`).
-- **Asynchronous GUI & Caching (`FxAsync` & `ClientCacheService`):**
-    - All remote REST fetches, file uploads, and heavy database updates are dispatched using the `FxAsync` framework. This ensures that the primary JavaFX Application Thread remains fluid, completely preventing UI freezing or frame drops.
-    - Front-end views leverage a sophisticated memory caching layer (`ClientCacheService`). Loaded category lists, default images, and queried item pages are saved locally. 
-    - Dashboard metrics are decoupled from pages and cached using a filter-only key (`DashboardQueryState.toFilterCacheKey`). Thus, switching between pages under the same search filter uses cached metrics instantly without re-firing count requests to the server.
-- **Overview Statistics & MoM Trends:** The Dashboard metrics (Total, Lost, Found, Claimed, Unclaimed) are fetched efficiently in a single grouped database call via the `/api/items/dashboard-metrics` endpoint. They are supplemented by database-driven **Month-over-Month (MoM) Trend Labels** (`totalTrendLabel`, etc.) that show percentage differences vs the prior month. Trend styling is context-aware: `.trend-up` (green with ↑), `.trend-down` (red with ↓), and `.trend-neutral` (gray with —).
+        - Global overview metrics cards continue to aggregate global filtered data in-memory for complete consistency.
+- **Overview Statistics & MoM Trends:** The Dashboard metrics (Total, Lost, etc.) update dynamically in-memory based on the current filtered search results. They are supplemented by database-driven **Month-over-Month (MoM) Trend Labels** (`totalTrendLabel`, etc.) that show percentage differences vs the prior month. Trend styling is context-aware: `.trend-up` (green with ↑), `.trend-down` (red with ↓), and `.trend-neutral` (gray with —).
 - **Item Details:** The `ItemDetail.fxml` displays specific information. It dynamically renders contextual instructions ("How to claim" vs "If found") based on item status and conditionally renders status update controls for Administrators.
 - **ComboBox Customization:** Use `StringConverter` to ensure `ComboBox` elements display human-readable names (e.g., Category Name) instead of internal entity strings.
-- **Gemini Chatbot:** The Dashboard includes a floating `LFRS Assistant` chatbot panel. The previous `AI Search` dashboard button has been removed, so Gemini is exposed through the chatbot only. Chat messages use normal `Label` bubbles with wrap text and the existing user/assistant bubble styling. While a response is pending, the chat stream appends an assistant-side `Thinking...` bubble and replaces it with the final answer or error message when the async call completes. Keep all chatbot HTTP work off the JavaFX Application Thread through `FxAsync`.
-- **Chatbot UX Contract:** Do not render chatbot responses as editable/selectable text controls unless specifically requested. The frontend should display the backend response as-is in the normal chat bubble UI. Response readability is controlled by backend prompt/fallback formatting, which avoids raw database rows, Markdown asterisks, and pipe-delimited records.
 
 ### 3. Styling the UI
 - **BootstrapFX:** Apply professional styling using classes like `btn`, `btn-primary`, or `lbl-info`.

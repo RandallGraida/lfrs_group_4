@@ -51,7 +51,7 @@ public class ClaimDao extends BaseDao implements ClaimRepository {
         String sql = "INSERT INTO claims (item_id, claimant_id, claim_date) VALUES (?, ?, ?)";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-            
+
             pstmt.setObject(1, claim.getItemId());
             pstmt.setObject(2, claim.getClaimantId());
             pstmt.setString(3, claim.getClaimDate().format(formatter));
@@ -81,7 +81,7 @@ public class ClaimDao extends BaseDao implements ClaimRepository {
         String sql = "UPDATE claims SET item_id = ?, claimant_id = ?, claim_date = ? WHERE id = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            
+
             pstmt.setObject(1, claim.getItemId());
             pstmt.setObject(2, claim.getClaimantId());
             pstmt.setString(3, claim.getClaimDate().format(formatter));
@@ -129,7 +129,7 @@ public class ClaimDao extends BaseDao implements ClaimRepository {
         String sql = "SELECT id, item_id, claimant_id, claim_date FROM claims WHERE id = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            
+
             pstmt.setInt(1, id);
             try (ResultSet rs = pstmt.executeQuery()) {
                 if (rs.next()) {
@@ -158,7 +158,7 @@ public class ClaimDao extends BaseDao implements ClaimRepository {
         try (Connection conn = getConnection();
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
-            
+
             while (rs.next()) {
                 claims.add(mapResultSetToClaim(rs));
             }
@@ -184,7 +184,7 @@ public class ClaimDao extends BaseDao implements ClaimRepository {
         String sql = "SELECT id, item_id, claimant_id, claim_date FROM claims WHERE item_id = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            
+
             pstmt.setInt(1, itemId);
             try (ResultSet rs = pstmt.executeQuery()) {
                 while (rs.next()) {

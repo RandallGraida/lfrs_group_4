@@ -44,6 +44,7 @@ public class ClaimController {
         this.itemRepository = itemRepository;
     }
 
+    // --- FROM GITHUB (Your friend's web endpoint) ---
     @org.springframework.web.bind.annotation.PostMapping
     public org.springframework.http.ResponseEntity<Void> processClaim(@org.springframework.web.bind.annotation.RequestBody org.example.lfrs_group_4_oop.dto.ClaimSubmissionDto submission) {
         try {
@@ -63,7 +64,7 @@ public class ClaimController {
      * @param claimantRepository The data repository for claimant information.
      * @param itemRepository The data repository for item information.
      */
-    public void setDependencies(ClaimModel claimModel, 
+    public void setDependencies(ClaimModel claimModel,
                                 ClaimantRepository claimantRepository,
                                 ItemRepository itemRepository) {
         this.claimModel = claimModel;
@@ -84,7 +85,7 @@ public class ClaimController {
 
             // Retrieve the item and claimant from repositories
             Item item = itemRepository.findById(itemId);
-            Claimant claimant = claimantRepository.findById(claimantId); 
+            Claimant claimant = claimantRepository.findById(claimantId);
 
             if (item == null) {
                 statusLabel.setText("Item not found.");
@@ -101,7 +102,7 @@ public class ClaimController {
 
             claimModel.processClaim(item, claimant, claim);
             statusLabel.setText("Claim processed successfully.");
-        } catch (NumberFormatException _) {
+        } catch (NumberFormatException e) { // Kept your 'e' catch variable variable name instead of friend's '_'
             statusLabel.setText("Invalid ID format.");
         } catch (Exception e) {
             statusLabel.setText("Claim error: " + e.getMessage());
