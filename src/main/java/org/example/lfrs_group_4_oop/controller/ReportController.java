@@ -1,13 +1,12 @@
 package org.example.lfrs_group_4_oop.controller;
 
-import javafx.collections.FXCollections;
+import com.github.sarxos.webcam.Webcam;
 import javafx.application.Platform;
+import javafx.collections.FXCollections;
 import javafx.embed.swing.SwingFXUtils;
-import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.control.ButtonBar.ButtonData;
@@ -20,7 +19,6 @@ import javafx.scene.shape.Polygon;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 import javafx.util.StringConverter;
-
 import org.example.lfrs_group_4_oop.SceneManager;
 import org.example.lfrs_group_4_oop.entity.Category;
 import org.example.lfrs_group_4_oop.entity.Item;
@@ -31,8 +29,6 @@ import org.example.lfrs_group_4_oop.model.UserModel;
 import org.example.lfrs_group_4_oop.repository.CategoryRepository;
 import org.example.lfrs_group_4_oop.util.ClientCacheService;
 import org.example.lfrs_group_4_oop.util.FxAsync;
-
-import com.github.sarxos.webcam.Webcam;
 
 import java.awt.image.BufferedImage;
 import java.io.File;
@@ -597,12 +593,7 @@ public class ReportController {
 
                     Image snappedResultImage = SwingFXUtils.toFXImage(finalizedCapturedMatrix, null);
 
-                    if (!isAdmin) {
-                        selectedImagePath = tempCamFile.getAbsolutePath();
-                        imagePathLabel.setText(tempCamFile.getName());
-                        uploadPreview.setImage(snappedResultImage);
-                        uploadPreview.setVisible(true); uploadPreview.setManaged(true);
-                    } else {
+                    if (isAdmin) {
                         adminSelectedImagePath = tempCamFile.getAbsolutePath();
                         adminImagePathLabel.setText(tempCamFile.getName());
                         adminUploadPreview.setImage(snappedResultImage);
@@ -610,6 +601,11 @@ public class ReportController {
                         adminUploadIcon.setVisible(false); adminUploadIcon.setManaged(false);
                         adminUploadInstructions.setVisible(false); adminUploadInstructions.setManaged(false);
                         adminUploadPreview.setVisible(true); adminUploadPreview.setManaged(true);
+                    } else {
+                        selectedImagePath = tempCamFile.getAbsolutePath();
+                        imagePathLabel.setText(tempCamFile.getName());
+                        uploadPreview.setImage(snappedResultImage);
+                        uploadPreview.setVisible(true); uploadPreview.setManaged(true);
                     }
                 } catch (Exception e) {
                     System.err.println("Failed to write webcam snapshot image cache asset file: " + e.getMessage());
