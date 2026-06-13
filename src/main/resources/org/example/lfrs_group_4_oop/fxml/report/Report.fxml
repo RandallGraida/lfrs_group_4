@@ -98,12 +98,6 @@
                                         <Polygon fx:id="studentZoneCanteen" points="40,355, 255,355, 255,415, 40,415" onMouseClicked="#onMapZoneSelected" onMouseEntered="#onMapZoneHover" onMouseExited="#onMapZoneExit" style="-fx-fill: transparent; -fx-stroke: transparent;" />
                                     </Pane>
                                     <Label fx:id="studentMapLocationDisplayLabel" text="Selected Zone: None Selected" style="-fx-font-weight: bold; -fx-text-fill: -fx-brand-red;" />
-                                    <Label fx:id="locationErrorLabel"
-                                           text="⚠  Please select a campus location on the map before submitting."
-                                           styleClass="form-inline-error"
-                                           wrapText="true"
-                                           maxWidth="1.7976931348623157E308"
-                                           managed="false" visible="false" />
                                     <ComboBox fx:id="studentFloorComboBox" promptText="Select Main Building floor" maxWidth="240.0" managed="false" visible="false" styleClass="combo-box" />
                                 </VBox>
 
@@ -125,6 +119,12 @@
                                 </VBox>
                             </GridPane>
 
+                            <Label fx:id="locationErrorLabel"
+                                   text="⚠  Please select a campus location on the map before submitting."
+                                   styleClass="form-inline-error"
+                                   wrapText="true"
+                                   maxWidth="1.7976931348623157E308"
+                                   managed="false" visible="false" />
                             <HBox spacing="15.0" alignment="CENTER_RIGHT" style="-fx-padding: 15 0 0 0;">
                                 <Button onAction="#onDashboardClick" text="Cancel" styleClass="btn-secondary" prefWidth="105.0" />
                                 <Button fx:id="submitButton" onAction="#onSubmitClick" text="Submit" styleClass="btn-primary" prefWidth="105.0" />
@@ -175,12 +175,6 @@
                                         <Polygon fx:id="adminZoneCanteen" points="40,355, 255,355, 255,415, 40,415" onMouseClicked="#onMapZoneSelected" onMouseEntered="#onMapZoneHover" onMouseExited="#onMapZoneExit" style="-fx-fill: transparent; -fx-stroke: transparent;" />
                                     </Pane>
                                     <Label fx:id="adminMapLocationDisplayLabel" text="Selected Zone: None Selected" style="-fx-font-weight: bold; -fx-text-fill: -fx-brand-red;" />
-                                    <Label fx:id="adminLocationErrorLabel"
-                                           text="⚠  Please select a campus location on the map before submitting."
-                                           styleClass="form-inline-error"
-                                           wrapText="true"
-                                           maxWidth="1.7976931348623157E308"
-                                           managed="false" visible="false" />
                                 </VBox>
 
                                 <VBox spacing="6.0" GridPane.columnIndex="0" GridPane.rowIndex="3" GridPane.columnSpan="2">
@@ -202,6 +196,12 @@
                                 </VBox>
                             </GridPane>
 
+                            <Label fx:id="adminLocationErrorLabel"
+                                   text="⚠  Please select a campus location on the map before submitting."
+                                   styleClass="form-inline-error"
+                                   wrapText="true"
+                                   maxWidth="1.7976931348623157E308"
+                                   managed="false" visible="false" />
                             <HBox spacing="15.0" alignment="CENTER_RIGHT" style="-fx-padding: 15 0 0 0;">
                                 <Button onAction="#onDashboardClick" text="Cancel" styleClass="btn-secondary" prefWidth="105.0" />
                                 <Button onAction="#onAdminSubmitFoundClick" text="Catalog Found Item" styleClass="btn-primary" prefWidth="180.0" style="-fx-background-color: -fx-brand-red;" />
