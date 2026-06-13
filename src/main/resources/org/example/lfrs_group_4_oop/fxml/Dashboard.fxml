@@ -21,14 +21,9 @@
             <Button fx:id="navMyReports" onAction="#onMyReportsClick" text="My Reports" styleClass="nav-link" />
             <Button fx:id="navReport" onAction="#onReportClick" text="Report" styleClass="nav-link" />
             <Button fx:id="navGallery" onAction="#onGalleryClick" text="Gallery" styleClass="nav-link" />
-            <Button fx:id="navMap" mnemonicParsing="false" onAction="#onMapClick" style="-fx-background-color: transparent; -fx-text-fill: #E2E8F0; -fx-font-size: 14px; -fx-cursor: hand;" text="Campus Map" />
+            <Button fx:id="navMap" mnemonicParsing="false" onAction="#onMapClick" styleClass="nav-link" text="Campus Map" />
 
             <Region HBox.hgrow="ALWAYS" />
-
-            <Button mnemonicParsing="false"
-                    onAction="#onOpenAssistantChatClick"
-                    style="-fx-background-color: #F57F17; -fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 14px; -fx-cursor: hand; -fx-background-radius: 4px; -fx-padding: 4 10;"
-                    text="🤖 Ask Dumbot" />
 
             <HBox alignment="CENTER_RIGHT" spacing="15.0">
                 <StackPane fx:id="navAvatarContainer" onMouseClicked="#onProfileClick" styleClass="nav-avatar-container">
@@ -208,15 +203,16 @@
                         </HBox>
                     </VBox>
 
-                    <HBox styleClass="footer" alignment="CENTER" spacing="10.0">
-                        <ImageView fitHeight="30.0" preserveRatio="true">
-                            <Image url="@../images/Polytechnic_University_of_the_Philippines.svg.png" />
-                        </ImageView>
-                        <Label text="© 2026 Group 4 OOP - All Rights Reserved." styleClass="footer-text"/>
-                    </HBox>
                 </VBox>
             </content>
         </ScrollPane>
+
+        <HBox styleClass="footer" alignment="CENTER" spacing="10.0">
+            <ImageView fitHeight="30.0" preserveRatio="true">
+                <Image url="@../images/Polytechnic_University_of_the_Philippines.svg.png" />
+            </ImageView>
+            <Label text="© 2026 Group 4 OOP - All Rights Reserved." styleClass="footer-text"/>
+        </HBox>
     </VBox>
 
     <VBox fx:id="chatPanel" alignment="TOP_LEFT" maxHeight="460.0" maxWidth="360.0" prefHeight="460.0" prefWidth="360.0" spacing="12.0" styleClass="chat-panel" visible="false" managed="false" StackPane.alignment="BOTTOM_RIGHT">
@@ -224,7 +220,7 @@
             <Insets bottom="90.0" right="24.0" />
         </StackPane.margin>
         <HBox alignment="CENTER_LEFT" spacing="8.0">
-            <Label text="LFRS Assistant" styleClass="chat-title" HBox.hgrow="ALWAYS" />
+            <Label fx:id="chatTitleLabel" text="AI Assistant (Online)" styleClass="chat-title" HBox.hgrow="ALWAYS" />
             <Button onAction="#onToggleChatClick" text="×" styleClass="chat-close-button" />
         </HBox>
         <ScrollPane fx:id="chatScrollPane" fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS" styleClass="chat-scroll">

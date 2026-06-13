@@ -25,7 +25,6 @@ import org.example.lfrs_group_4_oop.entity.Item;
 import org.example.lfrs_group_4_oop.entity.MapZone;
 import org.example.lfrs_group_4_oop.entity.User;
 import org.example.lfrs_group_4_oop.model.ItemModel;
-import org.example.lfrs_group_4_oop.model.UserModel;
 import org.example.lfrs_group_4_oop.repository.CategoryRepository;
 import org.example.lfrs_group_4_oop.util.ClientCacheService;
 import org.example.lfrs_group_4_oop.util.FxAsync;
@@ -36,7 +35,6 @@ import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
@@ -66,6 +64,7 @@ public class ReportController {
     @FXML private TextArea descriptionField;
     @FXML private ComboBox<Category> categoryComboBox;
     @FXML private ComboBox<MapZone> locationComboBox;
+    @FXML private ComboBox<String> studentFloorComboBox;
     @FXML private Label imagePathLabel;
     @FXML private ImageView uploadPreview;
     @FXML private Label uploadIcon;
@@ -173,6 +172,13 @@ public class ReportController {
             @Override public String toString(MapZone zone) { return zone == null ? null : zone.getDisplayName(); }
             @Override public MapZone fromString(String string) { return null; }
         });
+        if (studentFloorComboBox != null) {
+            studentFloorComboBox.setItems(FXCollections.observableArrayList("1st Floor", "2nd Floor", "3rd Floor", "4th Floor"));
+            studentFloorComboBox.valueProperty().addListener((obs, oldValue, newValue) -> {
+                studentSelectedFloor = newValue == null ? "" : newValue;
+                updateStudentSelectedZoneLabel();
+            });
+        }
 
         adminLocationComboBox.setItems(FXCollections.observableArrayList(MapZone.values()));
         adminLocationComboBox.setConverter(new StringConverter<MapZone>() {
@@ -234,25 +240,16 @@ public class ReportController {
         if (currentUser == null) return;
 
         boolean isLostSelected = btnLost.isSelected();
-        boolean isAdmin = UserModel.ROLE_ADMIN.equalsIgnoreCase(currentUser.getRole()) || "Administrator".equals(currentUser.getRole());
-
         if (isLostSelected) {
             if (mainFormHeaderLabel != null) mainFormHeaderLabel.setText("Report an Item");
             lostItemForm.setVisible(true); lostItemForm.setManaged(true);
             adminFoundForm.setVisible(false); adminFoundForm.setManaged(false);
             foundItemInstruction.setVisible(false); foundItemInstruction.setManaged(false);
         } else {
-            if (isAdmin) {
-                if (mainFormHeaderLabel != null) mainFormHeaderLabel.setText("Catalog a Found Item");
-                lostItemForm.setVisible(false); lostItemForm.setManaged(false);
-                adminFoundForm.setVisible(true); adminFoundForm.setManaged(true);
-                foundItemInstruction.setVisible(false); foundItemInstruction.setManaged(false);
-            } else {
-                if (mainFormHeaderLabel != null) mainFormHeaderLabel.setText("Report an Item");
-                lostItemForm.setVisible(false); lostItemForm.setManaged(false);
-                adminFoundForm.setVisible(false); adminFoundForm.setManaged(false);
-                foundItemInstruction.setVisible(true); foundItemInstruction.setManaged(true);
-            }
+            if (mainFormHeaderLabel != null) mainFormHeaderLabel.setText("Found Item Instructions");
+            lostItemForm.setVisible(false); lostItemForm.setManaged(false);
+            adminFoundForm.setVisible(false); adminFoundForm.setManaged(false);
+            foundItemInstruction.setVisible(true); foundItemInstruction.setManaged(true);
         }
     }
 
@@ -335,36 +332,17 @@ public class ReportController {
 
         if (selectedZone == null) return;
 
-        String localizedFloor = "";
-        if (selectedZone == MapZone.BUILDING) {
-            List<String> floors = List.of("1st Floor", "2nd Floor", "3rd Floor", "4th Floor");
-            ChoiceDialog<String> floorDialog = new ChoiceDialog<>("1st Floor", floors);
-            floorDialog.setTitle("Floor Specification");
-            floorDialog.setHeaderText("Main Complex Structural Level");
-            floorDialog.setContentText("Select the target floor:");
-
-            Optional<String> outcome = floorDialog.showAndWait();
-            if (outcome.isPresent()) {
-                localizedFloor = outcome.get();
-            } else {
-                return;
-            }
-        }
-
         if (id.startsWith("student")) {
             activeStudentSelectedZone = selectedZone;
-            studentSelectedFloor = localizedFloor;
             locationComboBox.setValue(selectedZone);
-
-            String labelText = "Selected Zone: " + selectedZone.getDisplayName();
-            if (!studentSelectedFloor.isEmpty()) labelText += " (" + studentSelectedFloor + ")";
-            studentMapLocationDisplayLabel.setText(labelText);
+            updateStudentFloorSelectorVisibility();
+            updateStudentSelectedZoneLabel();
 
             clearPolygonHighlights("student", clickedPolygon);
             clickedPolygon.setStyle("-fx-fill: rgba(139, 0, 0, 0.5); -fx-stroke: #8B0000; -fx-stroke-width: 2px;");
         } else if (id.startsWith("admin")) {
             activeAdminSelectedZone = selectedZone;
-            adminSelectedFloor = localizedFloor;
+            adminSelectedFloor = "";
             adminLocationComboBox.setValue(selectedZone);
 
             String labelText = "Selected Zone: " + selectedZone.getDisplayName();
@@ -374,6 +352,39 @@ public class ReportController {
             clearPolygonHighlights("admin", clickedPolygon);
             clickedPolygon.setStyle("-fx-fill: rgba(139, 0, 0, 0.5); -fx-stroke: #8B0000; -fx-stroke-width: 2px;");
         }
+    }
+
+    private void updateStudentFloorSelectorVisibility() {
+        boolean showFloorSelector = activeStudentSelectedZone == MapZone.BUILDING;
+        if (studentFloorComboBox != null) {
+            studentFloorComboBox.setVisible(showFloorSelector);
+            studentFloorComboBox.setManaged(showFloorSelector);
+            if (showFloorSelector) {
+                if (studentFloorComboBox.getValue() == null) {
+                    studentFloorComboBox.setValue("1st Floor");
+                } else {
+                    studentSelectedFloor = studentFloorComboBox.getValue();
+                }
+            } else {
+                studentFloorComboBox.setValue(null);
+                studentSelectedFloor = "";
+            }
+        } else if (!showFloorSelector) {
+            studentSelectedFloor = "";
+        }
+    }
+
+    private void updateStudentSelectedZoneLabel() {
+        if (studentMapLocationDisplayLabel == null) {
+            return;
+        }
+        if (activeStudentSelectedZone == null) {
+            studentMapLocationDisplayLabel.setText("Selected Zone: None Selected");
+            return;
+        }
+        String labelText = "Selected Zone: " + activeStudentSelectedZone.getDisplayName();
+        if (!studentSelectedFloor.isEmpty()) labelText += " (" + studentSelectedFloor + ")";
+        studentMapLocationDisplayLabel.setText(labelText);
     }
 
     private void clearPolygonHighlights(String prefix, Polygon exception) {
@@ -430,6 +441,9 @@ public class ReportController {
             item.setMapZone(selectedZone);
 
             String metaLocation = selectedZone.getDisplayName();
+            if (selectedZone == MapZone.BUILDING && studentSelectedFloor.isBlank()) {
+                throw new IllegalStateException("Please select the Main Building floor.");
+            }
             if (!studentSelectedFloor.isEmpty()) metaLocation += " - " + studentSelectedFloor;
             item.setLocation(metaLocation);
             item.setDateReported(LocalDateTime.now());
@@ -515,7 +529,7 @@ public class ReportController {
     private void setStudentLoadingState(boolean loading) {
         if (submitButton != null) {
             submitButton.setDisable(loading);
-            submitButton.setText(loading ? "Saving..." : "Submit Report");
+            submitButton.setText(loading ? "Saving..." : "Submit");
         }
     }
 
@@ -676,7 +690,7 @@ public class ReportController {
 
     private String copyImageToUploads(File sourceFile) throws Exception {
         if (!sourceFile.exists()) return null;
-        File uploadDir = new File("uploads");
+        File uploadDir = new File("src/main/resources/org/example/lfrs_group_4_oop/images");
         if (!uploadDir.exists()) uploadDir.mkdirs();
 
         String extension = "";
@@ -704,6 +718,11 @@ public class ReportController {
         activeStudentSelectedZone = null;
         studentSelectedFloor = "";
         studentMapLocationDisplayLabel.setText("Selected Zone: None Selected");
+        if (studentFloorComboBox != null) {
+            studentFloorComboBox.setValue(null);
+            studentFloorComboBox.setVisible(false);
+            studentFloorComboBox.setManaged(false);
+        }
         clearPolygonHighlights("student", null);
     }
 

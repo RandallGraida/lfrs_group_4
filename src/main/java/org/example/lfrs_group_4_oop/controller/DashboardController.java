@@ -25,8 +25,10 @@ import org.example.lfrs_group_4_oop.entity.User;
 import org.example.lfrs_group_4_oop.repository.CategoryRepository;
 import org.example.lfrs_group_4_oop.repository.ItemRepository;
 import org.example.lfrs_group_4_oop.service.ItemDataAggregator;
+import org.example.lfrs_group_4_oop.service.LocalAiChatService;
 import org.example.lfrs_group_4_oop.service.ReportService;
 import org.example.lfrs_group_4_oop.util.ClientCacheService;
+import org.example.lfrs_group_4_oop.util.ConnectionModeService;
 import org.example.lfrs_group_4_oop.util.FxAsync;
 import org.example.lfrs_group_4_oop.util.HttpClientUtils;
 
@@ -144,6 +146,9 @@ public class DashboardController {
     private Button chatSendButton;
 
     @FXML
+    private Label chatTitleLabel;
+
+    @FXML
     @SuppressWarnings("unused")
     private Button navDashboard;
 
@@ -210,6 +215,8 @@ public class DashboardController {
     private boolean chatWaiting = false;
 
     private Function<String, String> aiChatClient = HttpClientUtils::postChat;
+
+    private LocalAiChatService localAiChatService;
 
     /**
      * Default constructor required for JavaFX FXML Loader instantiation.
@@ -451,10 +458,25 @@ public class DashboardController {
         this.categoryRepository = categoryRepository;
         this.itemDataAggregator = itemDataAggregator;
         this.currentUser = currentUser;
+        this.localAiChatService = new LocalAiChatService(itemRepository);
+        configureAiChatClient();
 
         org.example.lfrs_group_4_oop.util.ImageUtils.loadHeaderAvatar(headerAvatar, currentUser);
         populateFilters();
         setupView();
+    }
+
+    private void configureAiChatClient() {
+        if (ConnectionModeService.isOfflineMode() && localAiChatService != null) {
+            aiChatClient = localAiChatService::chat;
+        } else {
+            aiChatClient = HttpClientUtils::postChat;
+        }
+        if (chatTitleLabel != null) {
+            chatTitleLabel.setText(ConnectionModeService.isOnlineMode()
+                    ? "AI Assistant (Online)"
+                    : "AI Assistant (Offline)");
+        }
     }
 
     /**
@@ -565,32 +587,7 @@ public class DashboardController {
     }
     @FXML
     private void onMapClick(javafx.event.ActionEvent event) {
-        SceneManager.showGallery(currentUser);
-    }
-    @FXML
-    private void onOpenAssistantChatClick(javafx.event.ActionEvent event) {
-        try {
-            // 1. Load the ChatPopup FXML layout
-            javafx.fxml.FXMLLoader loader = new javafx.fxml.FXMLLoader(
-                    getClass().getResource("/org/example/lfrs_group_4_oop/fxml/ChatPopup.fxml")
-            );
-            javafx.scene.Parent root = loader.load();
-
-            // 2. Fetch the controller and inject dependencies (ItemRepository & Current User)
-            ChatPopupController controller = loader.getController();
-            controller.setDependencies(this.itemRepository, this.currentUser);
-
-            // 3. Construct a brand new Stage (Window) for Dumbot
-            javafx.stage.Stage popupStage = new javafx.stage.Stage();
-            popupStage.setTitle("LFRS Smart Assistant - Dumbot");
-            popupStage.setScene(new javafx.scene.Scene(root));
-            popupStage.setResizable(false);
-            popupStage.show();
-
-        } catch (Exception e) {
-            System.err.println("CRITICAL: Failed to launch Dumbot Assistant View!");
-            e.printStackTrace();
-        }
+        SceneManager.showMap(currentUser);
     }
     @FXML
     public void onToggleChatClick() {
@@ -619,12 +616,12 @@ public class DashboardController {
 
     @FXML
     public void onChatSuggestionAvailabilityClick() {
-        sendChatMessage("What recently reported items may be available?");
+        sendChatMessage("Show available Found items that may be claimed.");
     }
 
     @FXML
     public void onChatSuggestionClaimClick() {
-        sendChatMessage("How do I claim an item in the PUP LFRS?");
+        sendChatMessage("How do I claim a Found item in the PUP LFRS?");
     }
 
     private void sendChatMessage(String message) {
@@ -635,17 +632,25 @@ public class DashboardController {
         appendChatMessage(message, true);
         HBox thinkingRow = appendChatMessage("Thinking...", false);
         setChatWaiting(true);
+        configureAiChatClient();
         FxAsync.supply(() -> aiChatClient.apply(message))
                 .whenComplete((response, throwable) -> FxAsync.runOnFxThread(() -> {
                     setChatWaiting(false);
                     removeChatMessage(thinkingRow);
                     if (throwable != null || response == null || response.isBlank()) {
                         LOGGER.log(java.util.logging.Level.WARNING, "AI chat failed", throwable);
-                        appendChatMessage("I could not reach the assistant right now. Please try again later.", false);
+                        appendChatMessage(formatChatFailure(), false);
                         return;
                     }
                     appendChatMessage(response, false);
                 }));
+    }
+
+    private String formatChatFailure() {
+        if (ConnectionModeService.isOnlineMode()) {
+            return "The Gemini assistant is unavailable right now. Switch to Offline mode to use local records.";
+        }
+        return "The local assistant could not respond. Check that local records and local LLM files are available.";
     }
 
     private void seedChatIfNeeded() {
@@ -653,7 +658,11 @@ public class DashboardController {
             return;
         }
         chatSeeded = true;
-        appendChatMessage("Ask me about recently reported lost and found items or claim steps.", false);
+        if (ConnectionModeService.isOfflineMode()) {
+            appendChatMessage("Offline assistant is using local records from this device.", false);
+        } else {
+            appendChatMessage("Ask me about available found items or claim steps.", false);
+        }
     }
 
     private HBox appendChatMessage(String text, boolean userMessage) {

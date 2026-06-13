@@ -98,6 +98,7 @@
                                         <Polygon fx:id="studentZoneCanteen" points="40,355, 255,355, 255,415, 40,415" onMouseClicked="#onMapZoneSelected" onMouseEntered="#onMapZoneHover" onMouseExited="#onMapZoneExit" style="-fx-fill: transparent; -fx-stroke: transparent;" />
                                     </Pane>
                                     <Label fx:id="studentMapLocationDisplayLabel" text="Selected Zone: None Selected" style="-fx-font-weight: bold; -fx-text-fill: -fx-brand-red;" />
+                                    <ComboBox fx:id="studentFloorComboBox" promptText="Select Main Building floor" maxWidth="240.0" managed="false" visible="false" styleClass="combo-box" />
                                 </VBox>
 
                                 <VBox spacing="6.0" GridPane.columnIndex="0" GridPane.rowIndex="3" GridPane.columnSpan="2">
@@ -109,8 +110,10 @@
                                     <Label text="ATTACH PHOTO (OPTIONAL)" styleClass="form-group-label" />
                                     <VBox onMouseClicked="#onSelectImageClick" styleClass="upload-drop-zone" spacing="12.0" alignment="CENTER" style="-fx-min-height: 160px; -fx-cursor: hand;">
                                         <ImageView fx:id="uploadPreview" fitHeight="140.0" fitWidth="300.0" preserveRatio="true" managed="false" visible="false" />
-                                        <Label text="📷" styleClass="upload-drop-zone-icon" />
-                                        <Label text="Click to browse image files" styleClass="upload-drop-zone-text" />
+                                        <Label fx:id="uploadIcon" text="📷" styleClass="upload-drop-zone-icon" />
+                                        <VBox fx:id="uploadInstructions" alignment="CENTER" spacing="4.0">
+                                            <Label text="Click to browse image files" styleClass="upload-drop-zone-text" />
+                                        </VBox>
                                         <Label fx:id="imagePathLabel" text="No file selected" textFill="#94A3B8" style="-fx-font-weight: bold; -fx-font-size: 12px;" />
                                     </VBox>
                                 </VBox>
@@ -118,7 +121,7 @@
 
                             <HBox spacing="15.0" alignment="CENTER_RIGHT" style="-fx-padding: 15 0 0 0;">
                                 <Button onAction="#onDashboardClick" text="Cancel" styleClass="btn-secondary" prefWidth="105.0" />
-                                <Button fx:id="submitButton" onAction="#onSubmitClick" text="Submit Lost Report" styleClass="btn-primary" prefWidth="165.0" />
+                                <Button fx:id="submitButton" onAction="#onSubmitClick" text="Submit" styleClass="btn-primary" prefWidth="105.0" />
                             </HBox>
                             <Label fx:id="statusLabel" wrapText="true" alignment="CENTER" maxWidth="1.7976931348623157E308" style="-fx-font-weight: bold; -fx-font-size: 13px;" />
                         </VBox>
@@ -205,10 +208,10 @@
                         </VBox>
 
                         <VBox fx:id="foundItemInstruction" spacing="25.0" visible="false" managed="false" alignment="CENTER" styleClass="alert-card-success">
-                            <Label text="Thank You for Your Honesty! 🌟" styleClass="alert-card-success-title" />
+                            <Label text="Thank You for Your Honesty!" styleClass="alert-card-success-title" />
                             <VBox alignment="CENTER" spacing="10.0">
-                                <Label text="To ensure this item is safely reunited with its owner, please surrender it directly to the PUP Administrative Office." wrapText="true" textAlignment="CENTER" styleClass="alert-card-success-desc" />
-                                <Label text="Our team will immediately catalog it and look for matching lost reports." wrapText="true" textAlignment="CENTER" style="-fx-text-fill: #276749; -fx-font-size: 13px;" />
+                                <Label text="Please bring and surrender the found item directly to the PUP Administrative Office." wrapText="true" textAlignment="CENTER" styleClass="alert-card-success-desc" />
+                                <Label text="The Admin Office will catalog the item and handle owner matching outside this report form." wrapText="true" textAlignment="CENTER" style="-fx-text-fill: #276749; -fx-font-size: 13px;" />
                             </VBox>
                             <HBox spacing="15.0" alignment="CENTER" style="-fx-padding: 15 0 0 0;">
                                 <Button onAction="#onDashboardClick" text="Return to Dashboard" styleClass="btn-primary" style="-fx-background-color: #388E3C; -fx-text-fill: white; -fx-padding: 12 24;" />
