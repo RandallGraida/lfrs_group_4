@@ -7,6 +7,7 @@ module org.example.lfrs_group_4_oop {
     requires net.synedra.validatorfx;
     requires org.kordamp.bootstrapfx.core;
     requires java.sql;
+    requires java.prefs;
     
     // Spring Boot requirements
     requires spring.boot;

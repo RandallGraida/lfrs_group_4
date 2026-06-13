@@ -137,7 +137,10 @@ public class UserDao extends BaseDao implements UserRepository {
                 String encodedEmail = java.net.URLEncoder.encode(email, java.nio.charset.StandardCharsets.UTF_8);
                 return org.example.lfrs_group_4_oop.util.HttpClientUtils.get("/api/users/by-email?email=" + encodedEmail, User.class);
             } catch (Exception e) {
-                return null;
+                if (e.getMessage() != null && e.getMessage().contains("status: 404")) {
+                    return null;
+                }
+                throw e;
             }
         }
         String sql = "SELECT id, name, email, password, role, student_no, program, section, avatar_path FROM users WHERE LOWER(email) = LOWER(?)";
