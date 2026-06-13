@@ -5,11 +5,13 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.VBox;
 import org.example.lfrs_group_4_oop.SceneManager;
 import org.example.lfrs_group_4_oop.entity.User;
 import org.example.lfrs_group_4_oop.model.UserModel;
 import org.example.lfrs_group_4_oop.util.AnimationUtils;
+import org.example.lfrs_group_4_oop.util.ConnectionModeService;
 import org.example.lfrs_group_4_oop.validator.UserValidator;
 import org.example.lfrs_group_4_oop.exception.ValidationException;
 
@@ -71,6 +73,15 @@ public class SignupController {
     private Label statusLabel;
 
     @FXML
+    private ToggleButton onlineModeButton;
+
+    @FXML
+    private ToggleButton offlineModeButton;
+
+    @FXML
+    private Label connectionModeLabel;
+
+    @FXML
     private Button signupButton;
 
     private UserModel userModel;
@@ -115,6 +126,7 @@ public class SignupController {
         if (signupButton != null) {
             AnimationUtils.makeTactile(signupButton);
         }
+        syncConnectionModeControls();
 
         // Synchronizes inputs between secure PasswordField and visible TextField
         if (passwordField != null && passwordVisibleField != null) {
@@ -133,6 +145,33 @@ public class SignupController {
         }
         if (studentNoField != null) {
             studentNoField.textProperty().addListener((obs, oldV, newV) -> validateStudentNoInline(newV));
+        }
+    }
+
+    @FXML
+    protected void onOnlineModeClick() {
+        ConnectionModeService.setOnlineMode(true);
+        syncConnectionModeControls();
+    }
+
+    @FXML
+    protected void onOfflineModeClick() {
+        ConnectionModeService.setOnlineMode(false);
+        syncConnectionModeControls();
+    }
+
+    private void syncConnectionModeControls() {
+        boolean onlineMode = ConnectionModeService.isOnlineMode();
+        if (onlineModeButton != null) {
+            onlineModeButton.setSelected(onlineMode);
+        }
+        if (offlineModeButton != null) {
+            offlineModeButton.setSelected(!onlineMode);
+        }
+        if (connectionModeLabel != null) {
+            connectionModeLabel.setText(onlineMode
+                    ? "Uses cloud server and Gemini 3.5"
+                    : "Uses this device and local LLM");
         }
     }
 
@@ -248,13 +287,29 @@ public class SignupController {
         }
     }
 
-    /**
-     * FXML action handler triggered when the user clicks the "Sign Up" button.
-     * <p>
-     * Re-runs all field validation checks. If valid, builds a new {@link User} entity,
-     * registers it via {@link UserModel}, and prints a green success confirmation status.
-     * </p>
-     */
+    private void setLoading(boolean loading) {
+        if (nameField != null) nameField.setDisable(loading);
+        if (studentNoField != null) studentNoField.setDisable(loading);
+        if (emailField != null) emailField.setDisable(loading);
+        if (passwordField != null) passwordField.setDisable(loading);
+        if (passwordVisibleField != null) passwordVisibleField.setDisable(loading);
+        if (togglePasswordButton != null) togglePasswordButton.setDisable(loading);
+        if (programField != null) programField.setDisable(loading);
+        if (sectionField != null) sectionField.setDisable(loading);
+        if (signupButton != null) {
+            signupButton.setDisable(loading);
+            if (loading) {
+                signupButton.setText("Creating Account...");
+                if (!signupButton.getStyleClass().contains("btn-loading")) {
+                    signupButton.getStyleClass().add("btn-loading");
+                }
+            } else {
+                signupButton.setText("Create Account");
+                signupButton.getStyleClass().remove("btn-loading");
+            }
+        }
+    }
+
     @FXML
     protected void onSignupButtonClick() {
         // Trigger all validations explicitly
@@ -269,25 +324,43 @@ public class SignupController {
             return;
         }
 
-        try {
-            User user = new User();
-            user.setName(nameField.getText());
-            user.setEmail(emailField.getText());
-            user.setPassword(passwordField.getText());
-            user.setStudentNo(studentNoField.getText());
-            user.setProgram(programField.getText());
-            user.setSection(sectionField.getText());
+        User user = new User();
+        user.setName(nameField.getText());
+        user.setEmail(emailField.getText());
+        user.setPassword(passwordField.getText());
+        user.setStudentNo(studentNoField.getText());
+        user.setProgram(programField.getText());
+        user.setSection(sectionField.getText());
 
+        setLoading(true);
+        clearError(statusLabel, null);
+
+        org.example.lfrs_group_4_oop.util.FxAsync.supply(() -> {
             userModel.registerUser(user);
-            
+            return true;
+        })
+        .thenAccept(_ -> org.example.lfrs_group_4_oop.util.FxAsync.runOnFxThread(() -> {
+            setLoading(false);
             clearError(statusLabel, null);
             statusLabel.setText("Account created! Please log in.");
             statusLabel.setStyle("-fx-text-fill: -fx-status-found;"); // Green success message
             statusLabel.setVisible(true);
             statusLabel.setManaged(true);
-        } catch (Exception e) {
-            showError(statusLabel, null, "Signup error: " + e.getMessage());
+        }))
+        .exceptionally(ex -> {
+            org.example.lfrs_group_4_oop.util.FxAsync.runOnFxThread(() -> {
+                setLoading(false);
+                showError(statusLabel, null, formatSignupError(ex));
+            });
+            return null;
+        });
+    }
+
+    private String formatSignupError(Throwable ex) {
+        if (ConnectionModeService.isOnlineMode()) {
+            return "Online mode is unavailable. Switch to Offline mode to use local data.";
         }
+        return "Signup error: " + ex.getMessage();
     }
 
     /**
