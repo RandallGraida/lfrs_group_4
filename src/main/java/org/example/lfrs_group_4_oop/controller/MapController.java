@@ -13,11 +13,6 @@ import org.example.lfrs_group_4_oop.model.ItemModel;
 import org.example.lfrs_group_4_oop.repository.CategoryRepository;
 import org.example.lfrs_group_4_oop.repository.ItemRepository;
 
-import javafx.scene.control.ChoiceDialog;
-import java.util.Optional;
-import java.util.List;
-import java.util.ArrayList;
-
 public class MapController {
 
     @FXML private Pane mapContainerPane;
@@ -41,15 +36,8 @@ public class MapController {
     private User currentUser;
 
     // Standard Uniform Color Constants representing styling properties rules matrix
-    private static final String FILL_IDLE = "-fx-fill: rgba(255, 255, 255, 0.01); -fx-stroke: transparent; -fx-cursor: hand;";
-    private static final String FILL_HOVER = "-fx-fill: rgba(194, 39, 39, 0.25); -fx-stroke: #C22727; -fx-stroke-width: 2px; -fx-cursor: hand;";
-
-    // Functional bridge targeting cross-controller window communication updates
-    private java.util.function.Consumer<String> selectionCallback;
-
-    public void setSelectionCallback(java.util.function.Consumer<String> callback) {
-        this.selectionCallback = callback;
-    }
+    private static final String FILL_IDLE = "-fx-fill: rgba(255, 255, 255, 0.01); -fx-stroke: transparent;";
+    private static final String FILL_HOVER = "-fx-fill: rgba(194, 39, 39, 0.25); -fx-stroke: #C22727; -fx-stroke-width: 2px;";
 
     @FXML
     public void initialize() {
@@ -164,42 +152,7 @@ public class MapController {
             zoneTitleLabel.setText("No Region Selected");
             zoneDescLabel.setText("Move your mouse cursor over the school layout layout map areas to inspect local zones.");
         });
-
-        poly.setOnMouseClicked(event -> {
-            String selectedFloor = "";
-
-            // INTERACTIVE FLOOR PROMPT FOR BUILDING
-            if (zone == MapZone.BUILDING) {
-                List<String> floors = List.of("1st Floor", "2nd Floor", "3rd Floor", "4th Floor");
-                ChoiceDialog<String> floorDialog = new ChoiceDialog<>("1st Floor", floors);
-                floorDialog.setTitle("Floor Specification");
-                floorDialog.setHeaderText("Main Complex Structural Level");
-                floorDialog.setContentText("Select the target floor to filter:");
-
-                Optional<String> outcome = floorDialog.showAndWait();
-                if (outcome.isPresent()) {
-                    selectedFloor = outcome.get();
-                } else {
-                    return; // User canceled
-                }
-            }
-
-            // Compile the filter text with your clean string formula
-            String finalLocationText = zone.getDisplayName();
-            if (!selectedFloor.isEmpty()) {
-                finalLocationText += " - " + selectedFloor;
-            }
-
-            // ROUTING REDIRECT CHECK:
-            if (selectionCallback != null) {
-                // If the selection bridge callback exists, update the Gallery filter directly and shut window!
-                selectionCallback.accept(finalLocationText);
-            } else {
-                // Otherwise, run the normal full page routing setup pipeline
-                System.out.println("Navigating to full gallery view with filter parameter: " + finalLocationText);
-                SceneManager.showGalleryWithZone(currentUser, zone, selectedFloor);
-            }
-        });
+        poly.setOnMouseClicked(null);
     }
 
     // --- Action Controls Nav Handlers ---
