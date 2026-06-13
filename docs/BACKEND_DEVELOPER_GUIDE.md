@@ -9,6 +9,7 @@ This guide provides an overview of the backend architecture, technologies, and d
 - **Persistence:** JDBC (Java Database Connectivity) with dynamic routing
 - **Build System:** Maven
 - **Architecture:** Layered (6-Layer) with dynamic HTTP client interception
+- **UI Typography:** `Helvetica` — applied globally via `-fx-font-family` in `styles.css`. All font declarations use inline CSS style attributes (`-fx-font-size`, `-fx-font-family`); FXML `<Font>` nodes are not used.
 
 ## Architecture Overview
 The project follows a **Layered Architecture** with dynamic interceptors supporting a dual-execution hybrid mode.

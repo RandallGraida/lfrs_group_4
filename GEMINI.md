@@ -14,6 +14,7 @@ This is a modular JavaFX application developed using Java 24 and Maven. It follo
 - **Persistence:** JDBC
 - **Build System:** Maven (using Maven Wrapper `./mvnw`)
 - **Architecture:** 6-Layer Modular Architecture
+- **UI Typography:** `Helvetica` — set globally via `-fx-font-family: 'Helvetica'` in `styles/styles.css`. All font sizes are declared as inline CSS (`-fx-font-size: <N>px`). Do **not** use FXML `<Font>` nodes or `<?import javafx.scene.text.Font?>` imports in any FXML file.
 
 ## Project Structure
 - **Module Name:** `org.example.lfrs_group_4_oop`
@@ -57,4 +58,5 @@ This is a modular JavaFX application developed using Java 24 and Maven. It follo
 - Ensure all FXML files have corresponding controllers in the same package structure.
 - Maintain strict type safety and avoid raw types.
 - Utility classes must have private constructors to prevent instantiation.
+- **Typography:** Never use FXML `<Font>` nodes or `<?import javafx.scene.text.Font?>` in any FXML file. All font families and sizes must be declared via inline CSS (`style="-fx-font-family: 'Helvetica'; -fx-font-size: 14px;"`) or via class selectors in `styles/styles.css`.
 

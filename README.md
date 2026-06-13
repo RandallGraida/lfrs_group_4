@@ -41,7 +41,7 @@ Powerful oversight tools for campus staff:
 | **Framework** | **JavaFX 21** | UI development using FXML, TableView for record display, and custom Dialogs. |
 | **Build Tool** | **Maven** | Dependency management and streamlined build lifecycle. |
 | **Database** | **JDBC** | Persistent storage for `items`, `users`, `categories`, and `claims` tables. |
-| **UI Kits** | **ControlsFX / BootstrapFX** | Enhanced UI controls and professional CSS styling. |
+| **Styling** | **Vanilla CSS (`styles.css`)** | Custom CSS with CSS variables, dark/light tokens, and `Helvetica` as the global font family. FXML `<Font>` nodes are not used; all typography is declared via inline CSS or class selectors. |
 
 ## User Roles
 
