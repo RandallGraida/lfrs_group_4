@@ -49,17 +49,17 @@
                             <ImageView fx:id="imageView" fitWidth="300.0" fitHeight="300.0" preserveRatio="true" />
                         </StackPane>
                         <VBox fx:id="instructionBox" spacing="5.0" style="-fx-background-color: #e8f4f8; -fx-padding: 10; -fx-border-color: #b3d4e0; -fx-border-radius: 6px;" managed="false" visible="false">
-                            <Label fx:id="instructionTitle" text="Instruction Title" styleClass="subtitle" style="-fx-font-weight: bold;"/>
-                            <Label fx:id="instructionBody" text="Instruction Body" wrapText="true" />
+                            <Label fx:id="instructionTitle" text="Instruction Title" style="-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: #1E3A5F;"/>
+                            <Label fx:id="instructionBody" text="Instruction Body" wrapText="true" style="-fx-text-fill: #2D3748;"/>
                         </VBox>
                     </VBox>
 
                     <!-- Right Column: Details -->
                     <VBox spacing="15.0" styleClass="card" HBox.hgrow="ALWAYS">
                         <HBox alignment="CENTER_LEFT" spacing="10">
-                            <Label fx:id="titleLabel" text="N/A" styleClass="h1" />
+                            <Label fx:id="titleLabel" text="N/A" styleClass="h1" style="-fx-text-fill: #2D3748;" />
                             <Region HBox.hgrow="ALWAYS" />
-                            <Label fx:id="statusLabel" text="N/A" style="-fx-font-weight: bold; -fx-padding: 5 10; -fx-background-radius: 15; -fx-background-color: #E2E8F0;" />
+                            <Label fx:id="statusLabel" text="N/A" styleClass="status-unclaimed" />
                         </HBox>
                         
                         <Separator />
@@ -70,22 +70,22 @@
                                 <ColumnConstraints hgrow="SOMETIMES" minWidth="200.0" />
                             </columnConstraints>
 
-                            <Label text="Description:" styleClass="subtitle" GridPane.rowIndex="0" />
-                            <Label fx:id="descriptionLabel" text="N/A" wrapText="true" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+                            <Label text="Description:" styleClass="subtitle" style="-fx-text-fill: #475569; -fx-font-weight: bold;" GridPane.rowIndex="0" />
+                            <Label fx:id="descriptionLabel" text="N/A" wrapText="true" style="-fx-text-fill: #2D3748;" GridPane.columnIndex="1" GridPane.rowIndex="0" />
 
-                            <Label text="Category:" styleClass="subtitle" GridPane.rowIndex="1" />
-                            <Label fx:id="categoryLabel" text="N/A" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                            <Label text="Category:" styleClass="subtitle" style="-fx-text-fill: #475569; -fx-font-weight: bold;" GridPane.rowIndex="1" />
+                            <Label fx:id="categoryLabel" text="N/A" style="-fx-text-fill: #2D3748;" GridPane.columnIndex="1" GridPane.rowIndex="1" />
 
-                            <Label text="Location:" styleClass="subtitle" GridPane.rowIndex="2" />
-                            <Label fx:id="locationLabel" text="N/A" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+                            <Label text="Location:" styleClass="subtitle" style="-fx-text-fill: #475569; -fx-font-weight: bold;" GridPane.rowIndex="2" />
+                            <Label fx:id="locationLabel" text="N/A" style="-fx-text-fill: #2D3748;" GridPane.columnIndex="1" GridPane.rowIndex="2" />
 
-                            <Label text="Date Reported:" styleClass="subtitle" GridPane.rowIndex="3" />
-                            <Label fx:id="dateLabel" text="N/A" GridPane.columnIndex="1" GridPane.rowIndex="3" />
+                            <Label text="Date Reported:" styleClass="subtitle" style="-fx-text-fill: #475569; -fx-font-weight: bold;" GridPane.rowIndex="3" />
+                            <Label fx:id="dateLabel" text="N/A" style="-fx-text-fill: #2D3748;" GridPane.columnIndex="1" GridPane.rowIndex="3" />
                         </GridPane>
 
                         <!-- Admin Controls -->
-                        <VBox fx:id="adminStatusBox" spacing="10.0" style="-fx-border-color: -fx-color-border; -fx-border-width: 1 0 0 0; -fx-padding: 20 0 0 0;" managed="false" visible="false">
-                            <Label text="Status Management" styleClass="subtitle" style="-fx-font-weight: bold;"/>
+                        <VBox fx:id="adminStatusBox" spacing="10.0" style="-fx-border-color: #E2E8F0; -fx-border-width: 1 0 0 0; -fx-padding: 20 0 0 0;" managed="false" visible="false">
+                            <Label text="Status Management" style="-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: #2D3748;"/>
                             <HBox spacing="10.0" alignment="CENTER_LEFT">
                                 <ComboBox fx:id="adminStatusComboBox" prefWidth="150.0" styleClass="combo-box" />
                                 <Button fx:id="updateStatusButton" onAction="#onUpdateStatusClick" text="Update Status" styleClass="button, btn-primary" />

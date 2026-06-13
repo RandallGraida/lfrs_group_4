@@ -98,6 +98,11 @@
                                         <Polygon fx:id="studentZoneCanteen" points="40,355, 255,355, 255,415, 40,415" onMouseClicked="#onMapZoneSelected" onMouseEntered="#onMapZoneHover" onMouseExited="#onMapZoneExit" style="-fx-fill: transparent; -fx-stroke: transparent;" />
                                     </Pane>
                                     <Label fx:id="studentMapLocationDisplayLabel" text="Selected Zone: None Selected" style="-fx-font-weight: bold; -fx-text-fill: -fx-brand-red;" />
+                                    <Label fx:id="locationErrorLabel"
+                                           text="⚠  Please click a campus zone on the map above before submitting."
+                                           styleClass="form-inline-error"
+                                           wrapText="true"
+                                           managed="false" visible="false" />
                                     <ComboBox fx:id="studentFloorComboBox" promptText="Select Main Building floor" maxWidth="240.0" managed="false" visible="false" styleClass="combo-box" />
                                 </VBox>
 
@@ -169,6 +174,11 @@
                                         <Polygon fx:id="adminZoneCanteen" points="40,355, 255,355, 255,415, 40,415" onMouseClicked="#onMapZoneSelected" onMouseEntered="#onMapZoneHover" onMouseExited="#onMapZoneExit" style="-fx-fill: transparent; -fx-stroke: transparent;" />
                                     </Pane>
                                     <Label fx:id="adminMapLocationDisplayLabel" text="Selected Zone: None Selected" style="-fx-font-weight: bold; -fx-text-fill: -fx-brand-red;" />
+                                    <Label fx:id="adminLocationErrorLabel"
+                                           text="⚠  Please click a campus zone on the map above before submitting."
+                                           styleClass="form-inline-error"
+                                           wrapText="true"
+                                           managed="false" visible="false" />
                                 </VBox>
 
                                 <VBox spacing="6.0" GridPane.columnIndex="0" GridPane.rowIndex="3" GridPane.columnSpan="2">

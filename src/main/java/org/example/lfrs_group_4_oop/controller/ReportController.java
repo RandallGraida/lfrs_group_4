@@ -80,6 +80,10 @@ public class ReportController {
     @FXML private Label studentMapLocationDisplayLabel;
     @FXML private Label adminMapLocationDisplayLabel;
 
+    // Inline form validation error labels (no popup alerts)
+    @FXML private Label locationErrorLabel;
+    @FXML private Label adminLocationErrorLabel;
+
     // FXML Premium Graphic Overlay Links
     @FXML private VBox customOverlay;
     @FXML private Label overlayIconLabel;
@@ -337,6 +341,11 @@ public class ReportController {
             locationComboBox.setValue(selectedZone);
             updateStudentFloorSelectorVisibility();
             updateStudentSelectedZoneLabel();
+            // Clear inline error as user has now selected a zone
+            if (locationErrorLabel != null) {
+                locationErrorLabel.setVisible(false);
+                locationErrorLabel.setManaged(false);
+            }
 
             clearPolygonHighlights("student", clickedPolygon);
             clickedPolygon.setStyle("-fx-fill: rgba(139, 0, 0, 0.5); -fx-stroke: #8B0000; -fx-stroke-width: 2px;");
@@ -348,6 +357,11 @@ public class ReportController {
             String labelText = "Selected Zone: " + selectedZone.getDisplayName();
             if (!adminSelectedFloor.isEmpty()) labelText += " (" + adminSelectedFloor + ")";
             adminMapLocationDisplayLabel.setText(labelText);
+            // Clear inline error as user has now selected a zone
+            if (adminLocationErrorLabel != null) {
+                adminLocationErrorLabel.setVisible(false);
+                adminLocationErrorLabel.setManaged(false);
+            }
 
             clearPolygonHighlights("admin", clickedPolygon);
             clickedPolygon.setStyle("-fx-fill: rgba(139, 0, 0, 0.5); -fx-stroke: #8B0000; -fx-stroke-width: 2px;");
@@ -426,8 +440,16 @@ public class ReportController {
     public void onSubmitClick() {
         MapZone selectedZone = locationComboBox.getValue();
         if (selectedZone == null) {
-            showWarningAlert("Missing Location", "Location Required", "Please click a campus region on the minimap layout grid.");
+            if (locationErrorLabel != null) {
+                locationErrorLabel.setVisible(true);
+                locationErrorLabel.setManaged(true);
+            }
             return;
+        }
+        // Hide inline error once a valid zone is confirmed
+        if (locationErrorLabel != null) {
+            locationErrorLabel.setVisible(false);
+            locationErrorLabel.setManaged(false);
         }
 
         setStudentLoadingState(true);
@@ -480,8 +502,16 @@ public class ReportController {
     public void onAdminSubmitFoundClick() {
         MapZone selectedZone = adminLocationComboBox.getValue();
         if (selectedZone == null) {
-            showWarningAlert("Missing Location", "Location Required", "Please click a campus region on the administrative minimap grid.");
+            if (adminLocationErrorLabel != null) {
+                adminLocationErrorLabel.setVisible(true);
+                adminLocationErrorLabel.setManaged(true);
+            }
             return;
+        }
+        // Hide inline error once a valid zone is confirmed
+        if (adminLocationErrorLabel != null) {
+            adminLocationErrorLabel.setVisible(false);
+            adminLocationErrorLabel.setManaged(false);
         }
 
         setAdminLoadingState(true);

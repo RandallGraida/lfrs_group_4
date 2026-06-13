@@ -133,7 +133,26 @@ public class ItemDetailController {
         categoryLabel.setText(item.getCategoryName());
         locationLabel.setText(item.getLocation());
         statusLabel.setText(item.getStatus());
+        applyStatusStyle(item.getStatus());
         dateLabel.setText(item.getDisplayDate());
+    }
+
+    /**
+     * Applies a semantic CSS style class to the status badge based on the item's current status.
+     * Removes any previously applied status class before adding the new one to prevent class accumulation.
+     *
+     * @param status The status string (e.g. "Lost", "Found", "Claimed")
+     */
+    private void applyStatusStyle(String status) {
+        if (statusLabel == null) return;
+        statusLabel.getStyleClass().removeIf(s -> s.startsWith("status-"));
+        String cls = switch (status == null ? "" : status.toLowerCase()) {
+            case "lost"     -> "status-lost";
+            case "found"    -> "status-found";
+            case "claimed"  -> "status-claimed";
+            default         -> "status-unclaimed";
+        };
+        statusLabel.getStyleClass().add(cls);
     }
 
     // --- ABSORBED FROM GITHUB (Uses clean shared ImageUtils helper) ---
@@ -249,6 +268,7 @@ public class ItemDetailController {
                         }
                         ClientCacheService.invalidateDashboardPages();
                         statusLabel.setText(updatedStatus);
+                        applyStatusStyle(updatedStatus);
                         updateContextualInstructions(updatedStatus);
                     }));
         }
