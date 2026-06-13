@@ -6,8 +6,7 @@ import java.util.Locale;
 
 /**
  * Data Transfer Object (DTO) for displaying Item information in the UI.
- * 
- * This class aggregates raw item data with category names and provides
+ * * This class aggregates raw item data with category names and provides
  * pre-formatted strings for human-readable display, especially for dates.
  */
 public class ItemDisplayDto {
@@ -20,8 +19,9 @@ public class ItemDisplayDto {
     private final String location;
     private final String displayDate;
     private final String reporterName;
+    private final String zoneName;
 
-    private static final DateTimeFormatter DISPLAY_FORMATTER = 
+    private static final DateTimeFormatter DISPLAY_FORMATTER =
             DateTimeFormatter.ofPattern("MMM dd, yyyy", Locale.ENGLISH);
 
     /**
@@ -29,14 +29,15 @@ public class ItemDisplayDto {
      */
     private ItemDisplayDto(Builder builder) {
         this.id = builder.id;
-        this.title = builder.title;
-        this.description = builder.description;
+        this.title = (builder.title != null && !builder.title.trim().isEmpty()) ? builder.title : "Untitled Item";
+        this.description = (builder.description != null) ? builder.description : "No description provided.";
         this.imagePath = builder.imagePath;
-        this.categoryName = builder.categoryName;
+        this.categoryName = (builder.categoryName != null) ? builder.categoryName : "Uncategorized";
         this.status = builder.status;
-        this.location = builder.location;
+        this.location = (builder.location != null) ? builder.location : "Unknown Location";
+        this.zoneName = (builder.zoneName != null) ? builder.zoneName : "ALL_ZONES";
         this.displayDate = (builder.rawDate != null) ? builder.rawDate.format(DISPLAY_FORMATTER) : "N/A";
-        this.reporterName = builder.reporterName;
+        this.reporterName = (builder.reporterName != null) ? builder.reporterName : "Anonymous";
     }
 
     public static class Builder {
@@ -47,6 +48,7 @@ public class ItemDisplayDto {
         private String categoryName;
         private String status;
         private String location;
+        private String zoneName;
         private LocalDateTime rawDate;
         private String reporterName;
 
@@ -59,6 +61,11 @@ public class ItemDisplayDto {
         public Builder location(String location) { this.location = location; return this; }
         public Builder rawDate(LocalDateTime rawDate) { this.rawDate = rawDate; return this; }
         public Builder reporterName(String reporterName) { this.reporterName = reporterName; return this; }
+
+        public Builder zoneName(String zoneName) {
+            this.zoneName = zoneName;
+            return this;
+        }
 
         public ItemDisplayDto build() {
             return new ItemDisplayDto(this);
@@ -101,14 +108,20 @@ public class ItemDisplayDto {
         return reporterName;
     }
 
+    public String getZoneName() {
+        return zoneName;
+    }
+
     @Override
     public String toString() {
         return "ItemDisplayDto{" +
                 "id=" + id +
+                ", title='" + title + '\'' +
                 ", description='" + description + '\'' +
                 ", categoryName='" + categoryName + '\'' +
                 ", status='" + status + '\'' +
                 ", location='" + location + '\'' +
+                ", zoneName='" + zoneName + '\'' +
                 ", displayDate='" + displayDate + '\'' +
                 ", reporterName='" + reporterName + '\'' +
                 '}';

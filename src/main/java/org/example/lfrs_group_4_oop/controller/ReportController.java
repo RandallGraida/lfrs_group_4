@@ -1,106 +1,145 @@
 package org.example.lfrs_group_4_oop.controller;
 
+import com.github.sarxos.webcam.Webcam;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
+import javafx.embed.swing.SwingFXUtils;
 import javafx.fxml.FXML;
-import javafx.scene.Node;
-import javafx.scene.control.Button;
-import javafx.scene.control.ComboBox;
-import javafx.scene.control.Label;
-import javafx.scene.control.TextArea;
-import javafx.scene.control.TextField;
-import javafx.scene.control.ToggleButton;
-import javafx.scene.control.ToggleGroup;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.Scene;
+import javafx.scene.control.*;
+import javafx.scene.control.ButtonBar.ButtonData;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.Polygon;
 import javafx.stage.FileChooser;
+import javafx.stage.Stage;
+import javafx.util.StringConverter;
 import org.example.lfrs_group_4_oop.SceneManager;
 import org.example.lfrs_group_4_oop.entity.Category;
 import org.example.lfrs_group_4_oop.entity.Item;
+import org.example.lfrs_group_4_oop.entity.MapZone;
 import org.example.lfrs_group_4_oop.entity.User;
 import org.example.lfrs_group_4_oop.model.ItemModel;
-import org.example.lfrs_group_4_oop.model.UserModel;
 import org.example.lfrs_group_4_oop.repository.CategoryRepository;
 import org.example.lfrs_group_4_oop.util.ClientCacheService;
 import org.example.lfrs_group_4_oop.util.FxAsync;
 
+import java.awt.image.BufferedImage;
 import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Controller responsible for managing the Report Item view.
- * This class handles user interactions for submitting new lost item reports. 
- * It manages form inputs, image selection via a file chooser, populates categories 
- * dynamically from the database, and processes the final submission by persisting 
- * the newly created {@link Item} entity through the {@link ItemModel}.
+ * Handles dynamic vector visual inputs, adaptive user authorization modes,
+ * interactive floor prompt queries, graphical modal operations, and non-blocking multi-threading.
  */
 @org.springframework.web.bind.annotation.RestController
 @org.springframework.web.bind.annotation.RequestMapping("/api/reports")
 public class ReportController {
 
-    // UI Field Injections
-    @FXML
-    private ToggleGroup reportTypeGroup;
-    @FXML
-    private ToggleButton btnLost;
-    @FXML
-    private ToggleButton btnFound;
-    @FXML
-    private VBox lostItemForm;
-    @FXML
-    private VBox lostItemInstruction;
-    @FXML
-    private VBox foundItemInstruction;
+    @FXML private Label mainFormHeaderLabel;
+    @FXML private ToggleGroup reportTypeGroup;
+    @FXML private ToggleButton btnLost;
+    @FXML private ToggleButton btnFound;
 
-    @FXML
-    private TextField titleField;
+    // Core Panels
+    @FXML private VBox lostItemForm;
+    @FXML private VBox adminFoundForm;
+    @FXML private VBox foundItemInstruction;
 
-    @FXML
-    private TextArea descriptionField;
+    // Student Controls
+    @FXML private TextField titleField;
+    @FXML private TextArea descriptionField;
+    @FXML private ComboBox<Category> categoryComboBox;
+    @FXML private ComboBox<MapZone> locationComboBox;
+    @FXML private ComboBox<String> studentFloorComboBox;
+    @FXML private Label imagePathLabel;
+    @FXML private ImageView uploadPreview;
+    @FXML private Label uploadIcon;
+    @FXML private VBox uploadInstructions;
 
-    @FXML
-    private ComboBox<Category> categoryComboBox;
+    // Admin Controls
+    @FXML private TextField adminTitleField;
+    @FXML private ComboBox<Category> adminCategoryComboBox;
+    @FXML private ComboBox<MapZone> adminLocationComboBox;
+    @FXML private TextArea adminDescriptionField;
 
-    @FXML
-    private Label imagePathLabel;
+    // Interactive UI Labels
+    @FXML private Label studentMapLocationDisplayLabel;
+    @FXML private Label adminMapLocationDisplayLabel;
 
-    @FXML
-    private Label statusLabel;
+    // FXML Premium Graphic Overlay Links
+    @FXML private VBox customOverlay;
+    @FXML private Label overlayIconLabel;
+    @FXML private Label overlayHeaderLabel;
+    @FXML private Label overlayMessageLabel;
 
-    @FXML
-    private Button submitButton;
+    // Vector Node Elements
+    @FXML private Polygon studentZoneMainBuilding;
+    @FXML private Polygon studentZoneKubos;
+    @FXML private Polygon studentZoneNearCourt;
+    @FXML private Polygon studentZoneParking;
+    @FXML private Polygon studentZoneCourt;
+    @FXML private Polygon studentZoneCanteen;
 
-    @FXML
-    @SuppressWarnings("unused")
-    private Button navDashboard;
-    @FXML
-    @SuppressWarnings("unused")
-    private Button navMyReports;
-    @FXML
-    @SuppressWarnings("unused")
-    private Button navReport;
-    @FXML
-    @SuppressWarnings("unused")
-    private StackPane navAvatarContainer;
+    @FXML private Polygon adminZoneMainBuilding;
+    @FXML private Polygon adminZoneKubos;
+    @FXML private Polygon adminZoneNearCourt;
+    @FXML private Polygon adminZoneParking;
+    @FXML private Polygon adminZoneCourt;
+    @FXML private Polygon adminZoneCanteen;
 
-    @FXML
-    private javafx.scene.image.ImageView headerAvatar;
+    @FXML private ImageView headerAvatar;
+    @FXML @SuppressWarnings("unused") private Button navDashboard;
+    @FXML @SuppressWarnings("unused") private Button navMyReports;
+    @FXML @SuppressWarnings("unused") private Button navReport;
+    @FXML @SuppressWarnings("unused") private StackPane navAvatarContainer;
 
-    // Dependencies and State
+    @FXML private ImageView adminUploadPreview;
+    @FXML private Label adminUploadIcon;
+    @FXML private VBox adminUploadInstructions;
+    @FXML private Label adminImagePathLabel;
+
+    @FXML private Button submitButton; // Used for multi-threaded state transitions
+    @FXML private Button adminSubmitButton; // Tracked loading button
+
+    // Internal State Tracking Data Layers
+    private String adminSelectedImagePath;
+    private MapZone activeStudentSelectedZone;
+    private MapZone activeAdminSelectedZone;
+    private String studentSelectedFloor = "";
+    private String adminSelectedFloor = "";
+
     private ItemModel itemModel;
     private CategoryRepository categoryRepository;
     private User currentUser;
     private String selectedImagePath;
+
+    // Spring Backed REST Web Services & Architecture Properties
     private org.example.lfrs_group_4_oop.service.ReportService reportService;
     private Executor backendReadExecutor;
 
-    // No-arg constructor for JavaFX
+    // Live Streaming Camera Hardware Configurations
+    private Webcam selectedWebcam = null;
+    private final AtomicBoolean isCameraRunning = new AtomicBoolean(false);
+
+    // No-arg constructor required for JavaFX Initialization Cycles
     public ReportController() {
     }
 
-    // Autowired constructor for Spring Boot dependency injection
+    // Autowired constructor for Spring Boot REST Endpoint dependency mapping injection hooks
     @org.springframework.beans.factory.annotation.Autowired
     public ReportController(
             org.example.lfrs_group_4_oop.service.ReportService reportService,
@@ -116,7 +155,7 @@ public class ReportController {
             try {
                 org.example.lfrs_group_4_oop.dto.TrendMetrics trends = reportService.calculateTrends(reporterId);
                 return org.springframework.http.ResponseEntity.ok(trends);
-            } catch (Exception _) {
+            } catch (Exception e) {
                 return org.springframework.http.ResponseEntity.badRequest().build();
             }
         }, getReadExecutor());
@@ -128,207 +167,619 @@ public class ReportController {
 
     @FXML
     public void initialize() {
+        locationComboBox.setItems(FXCollections.observableArrayList(MapZone.values()));
+        locationComboBox.setConverter(new StringConverter<MapZone>() {
+            @Override public String toString(MapZone zone) { return zone == null ? null : zone.getDisplayName(); }
+            @Override public MapZone fromString(String string) { return null; }
+        });
+        if (studentFloorComboBox != null) {
+            studentFloorComboBox.setItems(FXCollections.observableArrayList("1st Floor", "2nd Floor", "3rd Floor", "4th Floor"));
+            studentFloorComboBox.valueProperty().addListener((obs, oldValue, newValue) -> {
+                studentSelectedFloor = newValue == null ? "" : newValue;
+                updateStudentSelectedZoneLabel();
+            });
+        }
+
+        adminLocationComboBox.setItems(FXCollections.observableArrayList(MapZone.values()));
+        adminLocationComboBox.setConverter(new StringConverter<MapZone>() {
+            @Override public String toString(MapZone zone) { return zone == null ? null : zone.getDisplayName(); }
+            @Override public MapZone fromString(String string) { return null; }
+        });
+
         if (reportTypeGroup != null) {
             reportTypeGroup.selectedToggleProperty().addListener((obs, oldVal, newVal) -> {
-                // If user clicks currently selected toggle, newVal might be null, 
-                // so we re-select the old value to prevent unselecting both.
                 if (newVal == null) {
                     oldVal.setSelected(true);
                     return;
                 }
-                applyReportTypeViewState();
+                updateFormVisibility();
             });
         }
-        applyReportTypeViewState();
     }
 
-    /**
-     * Injects essential dependencies and initializes the form state.
-     *
-     * @param itemModel          The business logic model for item registration and workflow.
-     * @param categoryRepository The repository to fetch available categories for the form.
-     * @param currentUser        The currently authenticated user submitting the report.
-     */
     public void setDependencies(ItemModel itemModel, CategoryRepository categoryRepository, User currentUser) {
         this.itemModel = itemModel;
         this.categoryRepository = categoryRepository;
         this.currentUser = currentUser;
 
         org.example.lfrs_group_4_oop.util.ImageUtils.loadHeaderAvatar(headerAvatar, currentUser);
-        initializeForm();
-        applyReportTypeViewState();
+        initializeFormLists();
+        updateFormVisibility();
     }
 
-    private void applyReportTypeViewState() {
-        boolean foundSelected = btnFound != null && btnFound.isSelected();
-        boolean adminLostSelected = !foundSelected && isAdminUser();
+    private void initializeFormLists() {
+        StringConverter<Category> categoryConverter = new StringConverter<>() {
+            @Override public String toString(Category cat) { return cat == null ? "" : cat.getCategoryName(); }
+            @Override public Category fromString(String str) { return null; }
+        };
 
-        setNodeVisible(lostItemForm, adminLostSelected);
-        setNodeVisible(lostItemInstruction, !foundSelected && !adminLostSelected);
-        setNodeVisible(foundItemInstruction, foundSelected);
-    }
+        categoryComboBox.setConverter(categoryConverter);
+        adminCategoryComboBox.setConverter(categoryConverter);
 
-    private boolean isAdminUser() {
-        return currentUser != null && UserModel.ROLE_ADMIN.equalsIgnoreCase(currentUser.getRole());
-    }
-
-    private void setNodeVisible(Node node, boolean visible) {
-        if (node == null) {
-            return;
-        }
-        node.setVisible(visible);
-        node.setManaged(visible);
-    }
-
-    /**
-     * Prepares the category combo box.
-     * Configures the {@link javafx.util.StringConverter} to display the category name,
-     * fetches the list of available categories from the database, and pre-selects the first option.
-     */
-    private void initializeForm() {
-        categoryComboBox.setConverter(new javafx.util.StringConverter<>() {
-            @Override
-            public String toString(Category category) {
-                return category == null ? "" : category.getCategoryName();
-            }
-
-            @Override
-            public Category fromString(String string) {
-                return null; // Not needed for a non-editable ComboBox
-            }
-        });
-
+        // Uses asynchronous cache lookup from your friend's repository system
         categoryComboBox.setDisable(true);
+        adminCategoryComboBox.setDisable(true);
         FxAsync.onFxSuccess(
                 FxAsync.supply(() -> ClientCacheService.getCategories(categoryRepository)),
-                this::applyCategories);
+                this::applyCategoriesToComboBoxes);
     }
 
-    private void applyCategories(List<Category> categories) {
+    private void applyCategoriesToComboBoxes(List<Category> categories) {
         categoryComboBox.setDisable(false);
-        categoryComboBox.setItems(FXCollections.observableArrayList(categories));
+        adminCategoryComboBox.setDisable(false);
         if (!categories.isEmpty()) {
-            categoryComboBox.setValue(categories.getFirst());
+            categoryComboBox.setItems(FXCollections.observableArrayList(categories));
+            categoryComboBox.setValue(categories.get(0));
+
+            adminCategoryComboBox.setItems(FXCollections.observableArrayList(categories));
+            adminCategoryComboBox.setValue(categories.get(0));
         }
     }
 
-    /**
-     * Handles the "Upload Photo" button click event.
-     * Opens a {@link FileChooser} dialog restricted to image files (PNG, JPG, GIF).
-     * If a file is selected, its absolute path is stored in state and its name is displayed in the UI.
-     */
-    @FXML
-    public void onSelectImageClick() {
+    private void updateFormVisibility() {
+        if (currentUser == null) return;
+
+        boolean isLostSelected = btnLost.isSelected();
+        if (isLostSelected) {
+            if (mainFormHeaderLabel != null) mainFormHeaderLabel.setText("Report an Item");
+            lostItemForm.setVisible(true); lostItemForm.setManaged(true);
+            adminFoundForm.setVisible(false); adminFoundForm.setManaged(false);
+            foundItemInstruction.setVisible(false); foundItemInstruction.setManaged(false);
+        } else {
+            if (mainFormHeaderLabel != null) mainFormHeaderLabel.setText("Found Item Instructions");
+            lostItemForm.setVisible(false); lostItemForm.setManaged(false);
+            adminFoundForm.setVisible(false); adminFoundForm.setManaged(false);
+            foundItemInstruction.setVisible(true); foundItemInstruction.setManaged(true);
+        }
+    }
+
+    private void handleDeviceUploadForUser() {
         FileChooser fileChooser = new FileChooser();
         fileChooser.setTitle("Select Item Photo");
         fileChooser.getExtensionFilters().addAll(
-                new FileChooser.ExtensionFilter("Image Files", "*.png", "*.jpg", "*.gif")
+                new FileChooser.ExtensionFilter("Image Files", "*.png", "*.jpg", "*.jpeg", "*.gif")
         );
+
         File selectedFile = fileChooser.showOpenDialog(null);
         if (selectedFile != null) {
             selectedImagePath = selectedFile.getAbsolutePath();
             imagePathLabel.setText(selectedFile.getName());
+
+            try {
+                Image previewImg = new Image(selectedFile.toURI().toString());
+                uploadPreview.setImage(previewImg);
+                uploadPreview.setVisible(true); uploadPreview.setManaged(true);
+            } catch (Exception e) {
+                System.err.println("Could not render image preview: " + e.getMessage());
+            }
         }
     }
 
-    /**
-     * Handles the "Submit" button click event.
-     * Constructs a new {@link Item} entity from the form inputs, hardcodes the status to "Lost",
-     * attaches the currently logged-in user as the reporter, and registers the item via the model.
-     * On success, clears the form and displays a success message. On failure, catches the exception
-     * and displays an error message.
-     */
+    private void handleDeviceUploadForAdmin() {
+        FileChooser fileChooser = new FileChooser();
+        fileChooser.setTitle("Select Found Item Photo");
+        fileChooser.getExtensionFilters().addAll(
+                new FileChooser.ExtensionFilter("Image Files", "*.png", "*.jpg", "*.jpeg", "*.gif")
+        );
+
+        File selectedFile = fileChooser.showOpenDialog(null);
+        if (selectedFile != null) {
+            adminSelectedImagePath = selectedFile.getAbsolutePath();
+            adminImagePathLabel.setText(selectedFile.getName());
+
+            try {
+                Image previewImg = new Image(selectedFile.toURI().toString());
+                adminUploadPreview.setImage(previewImg);
+
+                adminUploadIcon.setVisible(false); adminUploadIcon.setManaged(false);
+                adminUploadInstructions.setVisible(false); adminUploadInstructions.setManaged(false);
+                adminUploadPreview.setVisible(true); adminUploadPreview.setManaged(true);
+            } catch (Exception e) {
+                System.err.println("Could not render admin image preview: " + e.getMessage());
+            }
+        }
+    }
+
+    // ==========================================
+    // 🗺️ INTERACTIVE MAP VECTOR ROUTINES
+    // ==========================================
+    @FXML
+    private void onMapZoneHover(MouseEvent event) {
+        Polygon hoveredPolygon = (Polygon) event.getSource();
+        hoveredPolygon.setStyle("-fx-fill: rgba(139, 0, 0, 0.35); -fx-stroke: #8B0000; -fx-stroke-width: 1px; -fx-cursor: hand;");
+    }
+
+    @FXML
+    private void onMapZoneExit(MouseEvent event) {
+        Polygon activePolygon = (Polygon) event.getSource();
+        String id = activePolygon.getId();
+        MapZone targetZone = determineZoneFromNodeId(id);
+
+        if (id.startsWith("student") && targetZone == activeStudentSelectedZone) {
+            activePolygon.setStyle("-fx-fill: rgba(139, 0, 0, 0.5); -fx-stroke: #8B0000; -fx-stroke-width: 2px;");
+        } else if (id.startsWith("admin") && targetZone == activeAdminSelectedZone) {
+            activePolygon.setStyle("-fx-fill: rgba(139, 0, 0, 0.5); -fx-stroke: #8B0000; -fx-stroke-width: 2px;");
+        } else {
+            activePolygon.setStyle("-fx-fill: transparent; -fx-stroke: transparent;");
+        }
+    }
+
+    @FXML
+    private void onMapZoneSelected(MouseEvent event) {
+        Polygon clickedPolygon = (Polygon) event.getSource();
+        String id = clickedPolygon.getId();
+        MapZone selectedZone = determineZoneFromNodeId(id);
+
+        if (selectedZone == null) return;
+
+        if (id.startsWith("student")) {
+            activeStudentSelectedZone = selectedZone;
+            locationComboBox.setValue(selectedZone);
+            updateStudentFloorSelectorVisibility();
+            updateStudentSelectedZoneLabel();
+
+            clearPolygonHighlights("student", clickedPolygon);
+            clickedPolygon.setStyle("-fx-fill: rgba(139, 0, 0, 0.5); -fx-stroke: #8B0000; -fx-stroke-width: 2px;");
+        } else if (id.startsWith("admin")) {
+            activeAdminSelectedZone = selectedZone;
+            adminSelectedFloor = "";
+            adminLocationComboBox.setValue(selectedZone);
+
+            String labelText = "Selected Zone: " + selectedZone.getDisplayName();
+            if (!adminSelectedFloor.isEmpty()) labelText += " (" + adminSelectedFloor + ")";
+            adminMapLocationDisplayLabel.setText(labelText);
+
+            clearPolygonHighlights("admin", clickedPolygon);
+            clickedPolygon.setStyle("-fx-fill: rgba(139, 0, 0, 0.5); -fx-stroke: #8B0000; -fx-stroke-width: 2px;");
+        }
+    }
+
+    private void updateStudentFloorSelectorVisibility() {
+        boolean showFloorSelector = activeStudentSelectedZone == MapZone.BUILDING;
+        if (studentFloorComboBox != null) {
+            studentFloorComboBox.setVisible(showFloorSelector);
+            studentFloorComboBox.setManaged(showFloorSelector);
+            if (showFloorSelector) {
+                if (studentFloorComboBox.getValue() == null) {
+                    studentFloorComboBox.setValue("1st Floor");
+                } else {
+                    studentSelectedFloor = studentFloorComboBox.getValue();
+                }
+            } else {
+                studentFloorComboBox.setValue(null);
+                studentSelectedFloor = "";
+            }
+        } else if (!showFloorSelector) {
+            studentSelectedFloor = "";
+        }
+    }
+
+    private void updateStudentSelectedZoneLabel() {
+        if (studentMapLocationDisplayLabel == null) {
+            return;
+        }
+        if (activeStudentSelectedZone == null) {
+            studentMapLocationDisplayLabel.setText("Selected Zone: None Selected");
+            return;
+        }
+        String labelText = "Selected Zone: " + activeStudentSelectedZone.getDisplayName();
+        if (!studentSelectedFloor.isEmpty()) labelText += " (" + studentSelectedFloor + ")";
+        studentMapLocationDisplayLabel.setText(labelText);
+    }
+
+    private void clearPolygonHighlights(String prefix, Polygon exception) {
+        if ("student".equals(prefix)) {
+            if (studentZoneMainBuilding != exception) studentZoneMainBuilding.setStyle("-fx-fill: transparent; -fx-stroke: transparent;");
+            if (studentZoneKubos != exception) studentZoneKubos.setStyle("-fx-fill: transparent; -fx-stroke: transparent;");
+            if (studentZoneNearCourt != exception) studentZoneNearCourt.setStyle("-fx-fill: transparent; -fx-stroke: transparent;");
+            if (studentZoneParking != exception) studentZoneParking.setStyle("-fx-fill: transparent; -fx-stroke: transparent;");
+            if (studentZoneCourt != exception) studentZoneCourt.setStyle("-fx-fill: transparent; -fx-stroke: transparent;");
+            if (studentZoneCanteen != exception) studentZoneCanteen.setStyle("-fx-fill: transparent; -fx-stroke: transparent;");
+        } else {
+            if (adminZoneMainBuilding != exception) adminZoneMainBuilding.setStyle("-fx-fill: transparent; -fx-stroke: transparent;");
+            if (adminZoneKubos != exception) adminZoneKubos.setStyle("-fx-fill: transparent; -fx-stroke: transparent;");
+            if (adminZoneNearCourt != exception) adminZoneNearCourt.setStyle("-fx-fill: transparent; -fx-stroke: transparent;");
+            if (adminZoneParking != exception) adminZoneParking.setStyle("-fx-fill: transparent; -fx-stroke: transparent;");
+            if (adminZoneCourt != exception) adminZoneCourt.setStyle("-fx-fill: transparent; -fx-stroke: transparent;");
+            if (adminZoneCanteen != exception) adminZoneCanteen.setStyle("-fx-fill: transparent; -fx-stroke: transparent;");
+        }
+    }
+
+    private MapZone determineZoneFromNodeId(String fxId) {
+        if (fxId == null) return null;
+        String localizedKey = fxId.replace("studentZone", "").replace("adminZone", "");
+        return switch (localizedKey) {
+            case "MainBuilding" -> MapZone.BUILDING;
+            case "Kubos"        -> MapZone.KUBOS_LEON_ARCILLAS;
+            case "NearCourt"    -> MapZone.NEAR_COURT;
+            case "Court"        -> MapZone.COURT;
+            case "Parking"      -> MapZone.PARKING_GATE;
+            case "Canteen"      -> MapZone.CANTEEN;
+            default -> null;
+        };
+    }
+
+    // ==========================================
+    //  ⚡ ASYNC MULTI-THREADED SUBMIT OPS (GitHub Merge)
+    // ==========================================
     @FXML
     public void onSubmitClick() {
-        // Guard against submission when in "Found" state (though the button is hidden, it's good practice)
-        if ((btnFound != null && btnFound.isSelected()) || !isAdminUser()) {
+        MapZone selectedZone = locationComboBox.getValue();
+        if (selectedZone == null) {
+            showWarningAlert("Missing Location", "Location Required", "Please click a campus region on the minimap layout grid.");
             return;
         }
 
-        Item item = buildItemFromForm();
-        setSubmitLoading(true);
+        setStudentLoadingState(true);
+
+        // Move all I/O, database actions, and image copying tasks onto an asynchronous background task pool
         FxAsync.supply(() -> {
-                    itemModel.registerItem(item);
-                    return item;
-                })
-                .whenComplete((_, throwable) -> FxAsync.runOnFxThread(() -> {
-                    setSubmitLoading(false);
-                    if (throwable != null) {
-                        System.err.println("Report submission failed:");
-                        throwable.printStackTrace();
-                        statusLabel.setText("Error: " + throwable.getMessage());
-                        statusLabel.setStyle("-fx-text-fill: red;");
-                        return;
+            Item item = new Item();
+            item.setTitle(titleField.getText());
+            item.setDescription(descriptionField.getText());
+            item.setStatus(ItemModel.STATUS_LOST);
+            item.setMapZone(selectedZone);
+
+            String metaLocation = selectedZone.getDisplayName();
+            if (selectedZone == MapZone.BUILDING && studentSelectedFloor.isBlank()) {
+                throw new IllegalStateException("Please select the Main Building floor.");
+            }
+            if (!studentSelectedFloor.isEmpty()) metaLocation += " - " + studentSelectedFloor;
+            item.setLocation(metaLocation);
+            item.setDateReported(LocalDateTime.now());
+
+            if (selectedImagePath != null) {
+                try {
+                    item.setImagePath(copyImageToUploads(new File(selectedImagePath)));
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            } else {
+                item.setImagePath(null);
+            }
+
+            Category selectedCategory = categoryComboBox.getValue();
+            if (selectedCategory != null) item.setCategoryId(selectedCategory.getId());
+            if (currentUser != null) item.setReporterId(currentUser.getId());
+
+            itemModel.registerItem(item);
+            return item;
+        }).whenComplete((item, throwable) -> FxAsync.runOnFxThread(() -> {
+            setStudentLoadingState(false);
+            if (throwable != null) {
+                showErrorAlert("Submission Error", "Could not save the report", throwable.getMessage());
+                return;
+            }
+            ClientCacheService.invalidateDashboardPages();
+            showCustomSuccessOverlay("🎉", "Report Submitted!", "Your lost item notice has been broadcasted to the system feed logs.");
+            resetStudentForm();
+        }));
+    }
+
+    @FXML
+    public void onAdminSubmitFoundClick() {
+        MapZone selectedZone = adminLocationComboBox.getValue();
+        if (selectedZone == null) {
+            showWarningAlert("Missing Location", "Location Required", "Please click a campus region on the administrative minimap grid.");
+            return;
+        }
+
+        setAdminLoadingState(true);
+
+        FxAsync.supply(() -> {
+            Item item = new Item();
+            item.setTitle(adminTitleField.getText());
+            item.setDescription(adminDescriptionField.getText());
+            item.setStatus("Found");
+            item.setMapZone(selectedZone);
+
+            String metaLocation = selectedZone.getDisplayName();
+            if (!adminSelectedFloor.isEmpty()) metaLocation += " - " + adminSelectedFloor;
+            item.setLocation(metaLocation);
+            item.setDateReported(LocalDateTime.now());
+
+            if (adminSelectedImagePath != null) {
+                try {
+                    item.setImagePath(copyImageToUploads(new File(adminSelectedImagePath)));
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            } else {
+                item.setImagePath(null);
+            }
+
+            Category selectedCategory = adminCategoryComboBox.getValue();
+            if (selectedCategory != null) item.setCategoryId(selectedCategory.getId());
+            if (currentUser != null) item.setReporterId(currentUser.getId());
+
+            itemModel.registerItem(item);
+            return item;
+        }).whenComplete((item, throwable) -> FxAsync.runOnFxThread(() -> {
+            setAdminLoadingState(false);
+            if (throwable != null) {
+                showErrorAlert("System Catalog Exception", "Could not commit asset entry", throwable.getMessage());
+                return;
+            }
+            ClientCacheService.invalidateDashboardPages();
+            resetAdminForm();
+            showCustomSuccessOverlay("🏢", "Asset Cataloged!", "The discovered asset item has been recorded directly inside central database structures.");
+        }));
+    }
+
+    private void setStudentLoadingState(boolean loading) {
+        if (submitButton != null) {
+            submitButton.setDisable(loading);
+            submitButton.setText(loading ? "Saving..." : "Submit");
+        }
+    }
+
+    private void setAdminLoadingState(boolean loading) {
+        if (adminSubmitButton != null) {
+            adminSubmitButton.setDisable(loading);
+            adminSubmitButton.setText(loading ? "Cataloging..." : "Catalog Found Item");
+        }
+    }
+
+    // ==========================================
+    // 📸 LIVE WEBCAM CAPTURE ENGINE ROUTINES
+    // ==========================================
+    private void openLiveCameraCaptureModal(boolean isAdmin) {
+        selectedWebcam = Webcam.getDefault();
+        if (selectedWebcam == null) {
+            Alert errorAlert = new Alert(Alert.AlertType.ERROR, "No native webcam hardware found on this machine.");
+            errorAlert.showAndWait();
+            return;
+        }
+
+        selectedWebcam.setViewSize(com.github.sarxos.webcam.WebcamResolution.VGA.getSize());
+
+        Stage cameraStage = new Stage();
+        cameraStage.setTitle("LFRS Live Capture Engine");
+        cameraStage.initModality(javafx.stage.Modality.APPLICATION_MODAL);
+        cameraStage.setResizable(false);
+
+        VBox viewRoot = new VBox(15);
+        viewRoot.setAlignment(Pos.CENTER);
+        viewRoot.setPadding(new Insets(20));
+        viewRoot.setStyle("-fx-background-color: #1E293B;");
+
+        ImageView liveStreamView = new ImageView();
+        liveStreamView.setFitWidth(400);
+        liveStreamView.setPreserveRatio(true);
+
+        Button snapButton = new Button("📸 Capture Frame Snapshot");
+        snapButton.setStyle("-fx-background-color: #C22727; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 10 20; -fx-background-radius: 6; -fx-cursor: hand;");
+
+        viewRoot.getChildren().addAll(liveStreamView, snapButton);
+        cameraStage.setScene(new Scene(viewRoot, 450, 420));
+
+        try {
+            selectedWebcam.open();
+            isCameraRunning.set(true);
+        } catch (Exception e) {
+            showErrorAlert("Hardware Locking Failure", "Camera in Use", "Could not capture system camera thread lock. Verify other background applications are shut down.");
+            return;
+        }
+
+        Thread videoStreamWorker = new Thread(() -> {
+            while (isCameraRunning.get()) {
+                try {
+                    BufferedImage rawFrameImage = selectedWebcam.getImage();
+                    if (rawFrameImage != null) {
+                        Image fxFrame = SwingFXUtils.toFXImage(rawFrameImage, null);
+                        Platform.runLater(() -> liveStreamView.setImage(fxFrame));
                     }
-                    ClientCacheService.invalidateDashboardPages();
-                    statusLabel.setText("Item reported successfully!");
-                    statusLabel.setStyle("-fx-text-fill: green;");
-                    clearForm();
-                }));
+                    Thread.sleep(33);
+                } catch (Exception ex) {
+                    System.err.println("Stream worker error: " + ex.getMessage());
+                }
+            }
+        });
+        videoStreamWorker.setDaemon(true);
+        videoStreamWorker.start();
+
+        snapButton.setOnAction(event -> {
+            BufferedImage finalizedCapturedMatrix = selectedWebcam.getImage();
+            if (finalizedCapturedMatrix != null) {
+                try {
+                    File tempCamFile = File.createTempFile("LFRS_SNAP_", ".jpg");
+                    javax.imageio.ImageIO.write(finalizedCapturedMatrix, "jpg", tempCamFile);
+
+                    Image snappedResultImage = SwingFXUtils.toFXImage(finalizedCapturedMatrix, null);
+
+                    if (isAdmin) {
+                        adminSelectedImagePath = tempCamFile.getAbsolutePath();
+                        adminImagePathLabel.setText(tempCamFile.getName());
+                        adminUploadPreview.setImage(snappedResultImage);
+
+                        adminUploadIcon.setVisible(false); adminUploadIcon.setManaged(false);
+                        adminUploadInstructions.setVisible(false); adminUploadInstructions.setManaged(false);
+                        adminUploadPreview.setVisible(true); adminUploadPreview.setManaged(true);
+                    } else {
+                        selectedImagePath = tempCamFile.getAbsolutePath();
+                        imagePathLabel.setText(tempCamFile.getName());
+                        uploadPreview.setImage(snappedResultImage);
+                        uploadPreview.setVisible(true); uploadPreview.setManaged(true);
+                    }
+                } catch (Exception e) {
+                    System.err.println("Failed to write webcam snapshot image cache asset file: " + e.getMessage());
+                }
+            }
+
+            closeWebcamHardwareChannel();
+            cameraStage.close();
+        });
+
+        cameraStage.setOnCloseRequest(event -> closeWebcamHardwareChannel());
+        cameraStage.showAndWait();
     }
 
-    private Item buildItemFromForm() {
-        Item item = new Item();
-        item.setTitle(titleField.getText());
-        item.setDescription(descriptionField.getText());
-        item.setStatus(ItemModel.STATUS_LOST);
-        item.setImagePath(selectedImagePath);
-        item.setDateReported(LocalDateTime.now());
-
-        Category selectedCategory = categoryComboBox.getValue();
-        if (selectedCategory != null) {
-            item.setCategoryId(selectedCategory.getId());
+    private void closeWebcamHardwareChannel() {
+        isCameraRunning.set(false);
+        if (selectedWebcam != null && selectedWebcam.isOpen()) {
+            selectedWebcam.close();
         }
-
-        if (currentUser != null) {
-            item.setReporterId(currentUser.getId());
-        }
-        return item;
     }
 
-    private void clearForm() {
+    // ==========================================
+    // 🖼️ IMAGE HANDLING & MANAGEMENT UTILITIES
+    // ==========================================
+    @FXML
+    public void onSelectImageClick() {
+        Alert choiceAlert = new Alert(Alert.AlertType.CONFIRMATION);
+        choiceAlert.setTitle("Add Item Photo");
+        choiceAlert.setHeaderText("How would you like to provide the item image?");
+        choiceAlert.setContentText("Choose an option below:");
+
+        ButtonType btnDevice = new ButtonType("Upload from Device");
+        ButtonType btnCamera = new ButtonType("Take Picture Now");
+        ButtonType btnCancel = new ButtonType("Cancel", ButtonData.CANCEL_CLOSE);
+
+        choiceAlert.getButtonTypes().setAll(btnDevice, btnCamera, btnCancel);
+
+        choiceAlert.showAndWait().ifPresent(response -> {
+            if (response == btnDevice) {
+                handleDeviceUploadForUser();
+            } else if (response == btnCamera) {
+                openLiveCameraCaptureModal(false);
+            }
+        });
+    }
+
+    @FXML
+    public void onAdminSelectImageClick() {
+        Alert choiceAlert = new Alert(Alert.AlertType.CONFIRMATION);
+        choiceAlert.setTitle("Add Found Item Photo");
+        choiceAlert.setHeaderText("How would you like to provide the found item image?");
+        choiceAlert.setContentText("Choose an option below:");
+
+        ButtonType btnDevice = new ButtonType("Upload from Device");
+        ButtonType btnCamera = new ButtonType("Take Picture Now");
+        ButtonType btnCancel = new ButtonType("Cancel", ButtonData.CANCEL_CLOSE);
+
+        choiceAlert.getButtonTypes().setAll(btnDevice, btnCamera, btnCancel);
+
+        choiceAlert.showAndWait().ifPresent(response -> {
+            if (response == btnDevice) {
+                handleDeviceUploadForAdmin();
+            } else if (response == btnCamera) {
+                openLiveCameraCaptureModal(true);
+            }
+        });
+    }
+
+    private String copyImageToUploads(File sourceFile) throws Exception {
+        if (!sourceFile.exists()) return null;
+        File uploadDir = new File("src/main/resources/org/example/lfrs_group_4_oop/images");
+        if (!uploadDir.exists()) uploadDir.mkdirs();
+
+        String extension = "";
+        int i = sourceFile.getName().lastIndexOf('.');
+        if (i > 0) extension = sourceFile.getName().substring(i);
+        String uniqueName = UUID.randomUUID().toString() + extension;
+
+        File destinationFile = new File(uploadDir, uniqueName);
+        Files.copy(sourceFile.toPath(), destinationFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        return destinationFile.getPath();
+    }
+
+    // ==========================================
+    // 🧼 VIEW RESET & POPUP PANEL UTILITIES
+    // ==========================================
+    private void resetStudentForm() {
         titleField.clear();
         descriptionField.clear();
         selectedImagePath = null;
         imagePathLabel.setText("No file selected");
+        uploadPreview.setImage(null);
+        uploadPreview.setVisible(false); uploadPreview.setManaged(false);
+        uploadIcon.setVisible(true); uploadIcon.setManaged(true);
+        uploadInstructions.setVisible(true); uploadInstructions.setManaged(true);
+        activeStudentSelectedZone = null;
+        studentSelectedFloor = "";
+        studentMapLocationDisplayLabel.setText("Selected Zone: None Selected");
+        if (studentFloorComboBox != null) {
+            studentFloorComboBox.setValue(null);
+            studentFloorComboBox.setVisible(false);
+            studentFloorComboBox.setManaged(false);
+        }
+        clearPolygonHighlights("student", null);
     }
 
-    private void setSubmitLoading(boolean loading) {
-        if (submitButton != null) {
-            submitButton.setDisable(loading);
-            submitButton.setText(loading ? "Saving..." : "Submit Report");
+    private void resetAdminForm() {
+        adminTitleField.clear();
+        adminDescriptionField.clear();
+        adminSelectedImagePath = null;
+        adminImagePathLabel.setText("No file selected");
+
+        adminUploadPreview.setImage(null);
+        adminUploadPreview.setVisible(false); adminUploadPreview.setManaged(false);
+        adminUploadIcon.setVisible(true); adminUploadIcon.setManaged(true);
+        adminUploadInstructions.setVisible(true); adminUploadInstructions.setManaged(true);
+        activeAdminSelectedZone = null;
+        adminSelectedFloor = "";
+        adminMapLocationDisplayLabel.setText("Selected Zone: None Selected");
+        clearPolygonHighlights("admin", null);
+    }
+
+    private void showCustomSuccessOverlay(String icon, String header, String body) {
+        if (customOverlay != null) {
+            overlayIconLabel.setText(icon);
+            overlayHeaderLabel.setText(header);
+            overlayMessageLabel.setText(body);
+            customOverlay.setVisible(true);
+            customOverlay.setManaged(true);
         }
     }
 
-    /**
-     * Navigates the user to the main Dashboard view.
-     */
     @FXML
-    public void onDashboardClick() {
-        SceneManager.showDashboard(currentUser);
+    public void onCloseOverlayClick() {
+        if (customOverlay != null) {
+            customOverlay.setVisible(false);
+            customOverlay.setManaged(false);
+        }
+        onDashboardClick();
     }
 
-    /**
-     * Navigates the user to their specific "My Reports" view.
-     */
-    @FXML
-    public void onMyReportsClick() {
-        SceneManager.showMyReports();
+    private void showWarningAlert(String title, String header, String details) {
+        Alert alert = new Alert(Alert.AlertType.WARNING);
+        alert.setTitle(title); alert.setHeaderText(header); alert.setContentText(details);
+        alert.showAndWait();
     }
 
-    /**
-     * Empty handler for the Report navigation button, as the user is already on the Report page.
-     */
-    @FXML
-    public void onReportClick() {
-        // Already on report page, do nothing or refresh
+    private void showErrorAlert(String title, String header, String details) {
+        Alert errorAlert = new Alert(Alert.AlertType.ERROR);
+        errorAlert.setTitle(title); errorAlert.setHeaderText(header); errorAlert.setContentText(details);
+        errorAlert.showAndWait();
     }
 
-    /**
-     * Navigates the user to the Profile management view.
-     */
-    @FXML
-    public void onProfileClick() {
-        SceneManager.showProfile();
-    }
+    // ==========================================
+    // 🌐 NAVIGATION CONTROL ROUTINES
+    // ==========================================
+    @FXML public void onDashboardClick() { SceneManager.showDashboard(currentUser); }
+    @FXML public void onMapClick() { SceneManager.showMap(currentUser); }
+    @FXML public void onMyReportsClick() { SceneManager.showMyReports(); }
+    @FXML public void onReportClick() { /* Current Scene */ }
+    @FXML public void onProfileClick() { SceneManager.showProfile(); }
+    @FXML public void onGalleryClick() { SceneManager.showGallery(currentUser); }
 }

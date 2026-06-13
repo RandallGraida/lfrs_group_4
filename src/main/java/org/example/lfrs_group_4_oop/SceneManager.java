@@ -6,13 +6,17 @@ import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.stage.Stage;
 import org.example.lfrs_group_4_oop.controller.DashboardController;
+import org.example.lfrs_group_4_oop.controller.BotMatchesController;
+import org.example.lfrs_group_4_oop.controller.GalleryController;
+import org.example.lfrs_group_4_oop.controller.ItemDetailController;
 import org.example.lfrs_group_4_oop.controller.LoginController;
+import org.example.lfrs_group_4_oop.controller.MapController;
 import org.example.lfrs_group_4_oop.controller.ReportController;
 import org.example.lfrs_group_4_oop.controller.SignupController;
 import org.example.lfrs_group_4_oop.controller.UserController;
-import org.example.lfrs_group_4_oop.dao.CategoryDao;
-import org.example.lfrs_group_4_oop.dao.ItemDao;
-import org.example.lfrs_group_4_oop.dao.UserDao;
+import org.example.lfrs_group_4_oop.dto.ItemDisplayDto;
+import org.example.lfrs_group_4_oop.entity.Item;
+import org.example.lfrs_group_4_oop.entity.MapZone;
 import org.example.lfrs_group_4_oop.entity.User;
 import org.example.lfrs_group_4_oop.model.ItemModel;
 import org.example.lfrs_group_4_oop.model.UserModel;
@@ -23,6 +27,7 @@ import org.example.lfrs_group_4_oop.service.ItemDataAggregator;
 import org.example.lfrs_group_4_oop.service.ReportService;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.logging.Logger;
 
 /**
@@ -43,6 +48,7 @@ public class SceneManager {
     private static final ItemRepository itemRepository = new org.example.lfrs_group_4_oop.dao.ItemDao();
     private static final CategoryRepository categoryRepository = new org.example.lfrs_group_4_oop.dao.CategoryDao();
     private static final UserModel userModel = new UserModel(userRepository);
+    private static final ItemModel itemModel = new ItemModel(itemRepository, categoryRepository);
     private static final ReportService reportService = new ReportService(itemRepository);
     private static final ItemDataAggregator itemDataAggregator = new ItemDataAggregator(categoryRepository);
 
@@ -142,12 +148,16 @@ public class SceneManager {
     }
 
     public static void showItemDetail(org.example.lfrs_group_4_oop.dto.ItemDisplayDto item) {
+        showItemDetails(item, currentUser);
+    }
+
+    public static void showItemDetails(ItemDisplayDto item, User user) {
         try {
             FXMLLoader loader = new FXMLLoader(SceneManager.class.getResource("/org/example/lfrs_group_4_oop/fxml/item/ItemDetail.fxml"));
             Parent root = loader.load();
             
-            org.example.lfrs_group_4_oop.controller.ItemDetailController controller = loader.getController();
-            controller.setDependencies(itemRepository, currentUser);
+            ItemDetailController controller = loader.getController();
+            controller.setDependencies(itemRepository, user);
             controller.setItem(item);
             
             switchScene(root, "LFRS - Item Details");
@@ -178,7 +188,6 @@ public class SceneManager {
                 throw new IllegalStateException("ReportController is null after loading FXML");
             }
 
-            ItemModel itemModel = new ItemModel(itemRepository, categoryRepository);
             controller.setDependencies(itemModel, categoryRepository, currentUser);
             
             switchScene(root, "LFRS - Report Item");
@@ -199,6 +208,78 @@ public class SceneManager {
             switchScene(root, "LFRS - User Profile");
         } catch (Exception e) {
             handleError("Profile Page Load Error", e);
+        }
+    }
+
+    public static void showGallery(User user) {
+        try {
+            FXMLLoader loader = new FXMLLoader(SceneManager.class.getResource("/org/example/lfrs_group_4_oop/fxml/gallery/Gallery.fxml"));
+            Parent root = loader.load();
+
+            GalleryController controller = loader.getController();
+            controller.setDependencies(itemModel, itemRepository, categoryRepository, user);
+
+            switchScene(root, "LFRS - Photo Gallery");
+        } catch (Exception e) {
+            handleError("Gallery Page Load Error", e);
+        }
+    }
+
+    public static void showGalleryWithFilteredList(User user, List<Item> preFilteredItems) {
+        try {
+            FXMLLoader loader = new FXMLLoader(SceneManager.class.getResource("/org/example/lfrs_group_4_oop/fxml/gallery/Gallery.fxml"));
+            Parent root = loader.load();
+
+            GalleryController controller = loader.getController();
+            controller.setDependencies(itemModel, itemRepository, categoryRepository, user);
+            controller.displayCustomItemCollection(preFilteredItems);
+
+            switchScene(root, "LFRS - AI Search Results");
+        } catch (Exception e) {
+            handleError("AI Gallery Route Error", e);
+        }
+    }
+
+    public static void showGalleryWithZone(User user, MapZone zone, String floor) {
+        try {
+            FXMLLoader loader = new FXMLLoader(SceneManager.class.getResource("/org/example/lfrs_group_4_oop/fxml/gallery/Gallery.fxml"));
+            Parent root = loader.load();
+
+            GalleryController controller = loader.getController();
+            controller.setDependencies(itemModel, itemRepository, categoryRepository, user);
+            controller.filterByZoneAndFloor(zone, floor);
+
+            switchScene(root, "LFRS - Filtered Gallery");
+        } catch (Exception e) {
+            handleError("Gallery Transition Error", e);
+        }
+    }
+
+    public static void showMap(User user) {
+        try {
+            FXMLLoader loader = new FXMLLoader(SceneManager.class.getResource("/org/example/lfrs_group_4_oop/fxml/map/Map.fxml"));
+            Parent root = loader.load();
+
+            MapController controller = loader.getController();
+            controller.setDependencies(itemModel, itemRepository, categoryRepository, user);
+
+            switchScene(root, "LFRS - Campus Map");
+        } catch (Exception e) {
+            handleError("Map Load Error", e);
+        }
+    }
+
+    public static void showBotMatches(List<Item> matches, User user) {
+        try {
+            FXMLLoader loader = new FXMLLoader(SceneManager.class.getResource("/org/example/lfrs_group_4_oop/fxml/bot_matches.fxml"));
+            Parent root = loader.load();
+
+            BotMatchesController controller = loader.getController();
+            controller.setResults(matches, user);
+
+            switchScene(root, "LFRS - Dumbot Search Results");
+        } catch (Exception e) {
+            handleError("Dumbot View Load Error", e);
         }
     }
 

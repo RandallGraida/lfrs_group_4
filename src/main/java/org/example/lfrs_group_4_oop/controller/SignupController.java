@@ -5,11 +5,13 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.VBox;
 import org.example.lfrs_group_4_oop.SceneManager;
 import org.example.lfrs_group_4_oop.entity.User;
 import org.example.lfrs_group_4_oop.model.UserModel;
 import org.example.lfrs_group_4_oop.util.AnimationUtils;
+import org.example.lfrs_group_4_oop.util.ConnectionModeService;
 import org.example.lfrs_group_4_oop.validator.UserValidator;
 import org.example.lfrs_group_4_oop.exception.ValidationException;
 
@@ -71,6 +73,15 @@ public class SignupController {
     private Label statusLabel;
 
     @FXML
+    private ToggleButton onlineModeButton;
+
+    @FXML
+    private ToggleButton offlineModeButton;
+
+    @FXML
+    private Label connectionModeLabel;
+
+    @FXML
     private Button signupButton;
 
     private UserModel userModel;
@@ -115,6 +126,7 @@ public class SignupController {
         if (signupButton != null) {
             AnimationUtils.makeTactile(signupButton);
         }
+        syncConnectionModeControls();
 
         // Synchronizes inputs between secure PasswordField and visible TextField
         if (passwordField != null && passwordVisibleField != null) {
@@ -133,6 +145,33 @@ public class SignupController {
         }
         if (studentNoField != null) {
             studentNoField.textProperty().addListener((obs, oldV, newV) -> validateStudentNoInline(newV));
+        }
+    }
+
+    @FXML
+    protected void onOnlineModeClick() {
+        ConnectionModeService.setOnlineMode(true);
+        syncConnectionModeControls();
+    }
+
+    @FXML
+    protected void onOfflineModeClick() {
+        ConnectionModeService.setOnlineMode(false);
+        syncConnectionModeControls();
+    }
+
+    private void syncConnectionModeControls() {
+        boolean onlineMode = ConnectionModeService.isOnlineMode();
+        if (onlineModeButton != null) {
+            onlineModeButton.setSelected(onlineMode);
+        }
+        if (offlineModeButton != null) {
+            offlineModeButton.setSelected(!onlineMode);
+        }
+        if (connectionModeLabel != null) {
+            connectionModeLabel.setText(onlineMode
+                    ? "Uses cloud server and Gemini 3.5"
+                    : "Uses this device and local LLM");
         }
     }
 
@@ -311,10 +350,17 @@ public class SignupController {
         .exceptionally(ex -> {
             org.example.lfrs_group_4_oop.util.FxAsync.runOnFxThread(() -> {
                 setLoading(false);
-                showError(statusLabel, null, "Signup error: " + ex.getMessage());
+                showError(statusLabel, null, formatSignupError(ex));
             });
             return null;
         });
+    }
+
+    private String formatSignupError(Throwable ex) {
+        if (ConnectionModeService.isOnlineMode()) {
+            return "Online mode is unavailable. Switch to Offline mode to use local data.";
+        }
+        return "Signup error: " + ex.getMessage();
     }
 
     /**

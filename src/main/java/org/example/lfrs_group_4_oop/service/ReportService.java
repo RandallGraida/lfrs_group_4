@@ -7,15 +7,14 @@ import org.example.lfrs_group_4_oop.dto.TrendMetrics;
 import org.example.lfrs_group_4_oop.entity.Item;
 import org.example.lfrs_group_4_oop.model.ItemModel;
 import org.example.lfrs_group_4_oop.repository.ItemRepository;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.stereotype.Service;
 
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
-
-import org.springframework.cache.annotation.Cacheable;
-import org.springframework.stereotype.Service;
 
 /**
  * Service for calculating report metrics and overview data.

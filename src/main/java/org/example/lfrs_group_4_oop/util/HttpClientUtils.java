@@ -2,11 +2,7 @@ package org.example.lfrs_group_4_oop.util;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import org.example.lfrs_group_4_oop.dto.AiChatRequest;
-import org.example.lfrs_group_4_oop.dto.AiChatResponse;
-import org.example.lfrs_group_4_oop.dto.AiParseSearchRequest;
-import org.example.lfrs_group_4_oop.dto.ItemSearchCriteria;
-import org.example.lfrs_group_4_oop.dto.PaginatedResponse;
+import org.example.lfrs_group_4_oop.dto.*;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -41,8 +37,7 @@ public final class HttpClientUtils {
             return isOfflineCached;
         }
         try {
-            java.net.URL url = new java.net.URL(BASE_URL + "/api/categories");
-            java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
+            java.net.URL url = java.net.URI.create(BASE_URL + "/api/categories").toURL();            java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
             conn.setRequestMethod("GET");
             conn.setConnectTimeout(4000); // 4000ms for remote cloud database
             conn.setReadTimeout(4000);

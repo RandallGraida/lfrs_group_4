@@ -68,6 +68,12 @@ public class UserController {
     private Button navReport;
 
     @FXML
+    private Button navGallery;
+
+    @FXML
+    private Button navMap;
+
+    @FXML
     private Button editProfileButton;
 
     @FXML
@@ -431,6 +437,14 @@ public class UserController {
     }
 
     /**
+     * Redirects the user session to the campus map page.
+     */
+    @FXML
+    public void onMapClick() {
+        SceneManager.showMap(currentUser);
+    }
+
+    /**
      * Redirects the user session to the report submission page.
      */
     @FXML
@@ -452,6 +466,14 @@ public class UserController {
     @FXML
     public void onLogoutClick() {
         SceneManager.showLogin();
+    }
+
+    /**
+     * Redirects the user session to the item gallery page.
+     */
+    @FXML
+    public void onGalleryClick() {
+        SceneManager.showGallery(currentUser);
     }
 
     /**

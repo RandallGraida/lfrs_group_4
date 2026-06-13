@@ -37,6 +37,17 @@
             
             <Label fx:id="statusLabel" styleClass="error-label" visible="false" managed="false" />
 
+            <VBox alignment="CENTER_LEFT" spacing="6.0">
+                <HBox alignment="CENTER_LEFT" spacing="0.0">
+                    <fx:define>
+                        <ToggleGroup fx:id="connectionModeGroup" />
+                    </fx:define>
+                    <ToggleButton fx:id="onlineModeButton" text="Online" onAction="#onOnlineModeClick" toggleGroup="$connectionModeGroup" styleClass="segmented-button, segmented-button-left" />
+                    <ToggleButton fx:id="offlineModeButton" text="Offline" onAction="#onOfflineModeClick" toggleGroup="$connectionModeGroup" styleClass="segmented-button, segmented-button-right" />
+                </HBox>
+                <Label fx:id="connectionModeLabel" text="Uses cloud server and Gemini 3.5" styleClass="subtitle" />
+            </VBox>
+
             <VBox spacing="10.0" alignment="CENTER" style="-fx-padding: 10 0 0 0;">
                 <Button fx:id="loginButton" text="Sign In" onAction="#onLoginButtonClick" styleClass="button, btn-primary" prefWidth="Infinity" />
                 <Button text="Don't have an account? Sign up" onAction="#onGoToSignup" styleClass="button, btn-link" />

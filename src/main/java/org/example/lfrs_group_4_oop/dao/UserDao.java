@@ -10,7 +10,7 @@ import java.util.List;
 import org.springframework.stereotype.Repository;
 
 /**
- * SQLite implementation of the UserRepository.
+ * SQLite and REST-fallback implementation of the UserRepository.
  */
 @Repository
 public class UserDao extends BaseDao implements UserRepository {
@@ -27,7 +27,7 @@ public class UserDao extends BaseDao implements UserRepository {
         String sql = "INSERT INTO users (name, email, password, role, student_no, program, section, avatar_path) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-            
+
             pstmt.setString(1, user.getName());
             pstmt.setString(2, user.getEmail());
             pstmt.setString(3, user.getPassword());
@@ -57,7 +57,7 @@ public class UserDao extends BaseDao implements UserRepository {
         String sql = "UPDATE users SET name = ?, email = ?, password = ?, role = ?, student_no = ?, program = ?, section = ?, avatar_path = ? WHERE id = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            
+
             pstmt.setString(1, user.getName());
             pstmt.setString(2, user.getEmail());
             pstmt.setString(3, user.getPassword());
@@ -73,7 +73,7 @@ public class UserDao extends BaseDao implements UserRepository {
         }
     }
 
-    // This code is for testing purposes only as it will not be implemented in the production.
+    // This code is for testing purposes only as it will not be implemented in production.
     @Override
     public void delete(Integer id) {
         if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
@@ -97,7 +97,7 @@ public class UserDao extends BaseDao implements UserRepository {
         String sql = "SELECT id, name, email, password, role, student_no, program, section, avatar_path FROM users WHERE id = ?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            
+
             pstmt.setInt(1, id);
             try (ResultSet rs = pstmt.executeQuery()) {
                 if (rs.next()) {
@@ -120,7 +120,7 @@ public class UserDao extends BaseDao implements UserRepository {
         try (Connection conn = getConnection();
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
-            
+
             while (rs.next()) {
                 users.add(mapResultSetToUser(rs));
             }
@@ -137,13 +137,16 @@ public class UserDao extends BaseDao implements UserRepository {
                 String encodedEmail = java.net.URLEncoder.encode(email, java.nio.charset.StandardCharsets.UTF_8);
                 return org.example.lfrs_group_4_oop.util.HttpClientUtils.get("/api/users/by-email?email=" + encodedEmail, User.class);
             } catch (Exception e) {
-                return null;
+                if (e.getMessage() != null && e.getMessage().contains("status: 404")) {
+                    return null;
+                }
+                throw e;
             }
         }
         String sql = "SELECT id, name, email, password, role, student_no, program, section, avatar_path FROM users WHERE LOWER(email) = LOWER(?)";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            
+
             pstmt.setString(1, email);
             try (ResultSet rs = pstmt.executeQuery()) {
                 if (rs.next()) {

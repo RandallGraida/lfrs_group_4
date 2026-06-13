@@ -5,11 +5,13 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.VBox;
 import org.example.lfrs_group_4_oop.SceneManager;
 import org.example.lfrs_group_4_oop.entity.User;
 import org.example.lfrs_group_4_oop.repository.UserRepository;
 import org.example.lfrs_group_4_oop.util.AnimationUtils;
+import org.example.lfrs_group_4_oop.util.ConnectionModeService;
 import org.example.lfrs_group_4_oop.validator.UserValidator;
 import org.example.lfrs_group_4_oop.exception.ValidationException;
 
@@ -52,6 +54,15 @@ public class LoginController {
 
     @FXML
     private Label statusLabel;
+
+    @FXML
+    private ToggleButton onlineModeButton;
+
+    @FXML
+    private ToggleButton offlineModeButton;
+
+    @FXML
+    private Label connectionModeLabel;
 
     @FXML
     private Button loginButton;
@@ -132,6 +143,7 @@ public class LoginController {
         if (loginButton != null) {
             AnimationUtils.makeTactile(loginButton);
         }
+        syncConnectionModeControls();
 
         // Bi-directional binding syncs plain-text and masked-text password entries seamlessly
         if (passwordField != null && passwordVisibleField != null) {
@@ -230,6 +242,33 @@ public class LoginController {
         }
     }
 
+    @FXML
+    protected void onOnlineModeClick() {
+        ConnectionModeService.setOnlineMode(true);
+        syncConnectionModeControls();
+    }
+
+    @FXML
+    protected void onOfflineModeClick() {
+        ConnectionModeService.setOnlineMode(false);
+        syncConnectionModeControls();
+    }
+
+    private void syncConnectionModeControls() {
+        boolean onlineMode = ConnectionModeService.isOnlineMode();
+        if (onlineModeButton != null) {
+            onlineModeButton.setSelected(onlineMode);
+        }
+        if (offlineModeButton != null) {
+            offlineModeButton.setSelected(!onlineMode);
+        }
+        if (connectionModeLabel != null) {
+            connectionModeLabel.setText(onlineMode
+                    ? "Uses cloud server and Gemini 3.5"
+                    : "Uses this device and local LLM");
+        }
+    }
+
     /**
      * FXML action handler triggered when the user clicks the "Sign In" button.
      * <p>
@@ -279,26 +318,33 @@ public class LoginController {
         clearError(statusLabel, null);
 
         org.example.lfrs_group_4_oop.util.FxAsync.supply(() -> userRepository.findByEmail(email))
-            .thenAccept(user -> org.example.lfrs_group_4_oop.util.FxAsync.runOnFxThread(() -> {
-                setLoading(false);
-                if (user != null) {
-                    if (user.getPassword().equals(password)) {
-                        statusLabel.setText("Login successful! Welcome, " + user.getName());
-                        SceneManager.showDashboard(user);
-                    } else {
-                        showError(statusLabel, null, "Invalid password.");
-                    }
-                } else {
-                    showError(statusLabel, null, "User not found.");
-                }
-            }))
-            .exceptionally(ex -> {
-                org.example.lfrs_group_4_oop.util.FxAsync.runOnFxThread(() -> {
+                .thenAccept(user -> org.example.lfrs_group_4_oop.util.FxAsync.runOnFxThread(() -> {
                     setLoading(false);
-                    showError(statusLabel, null, "Login error: " + ex.getMessage());
+                    if (user != null) {
+                        if (user.getPassword().equals(password)) {
+                            statusLabel.setText("Login successful! Welcome, " + user.getName());
+                            SceneManager.showDashboard(user);
+                        } else {
+                            showError(statusLabel, null, "Invalid password.");
+                        }
+                    } else {
+                        showError(statusLabel, null, "User not found.");
+                    }
+                }))
+                .exceptionally(ex -> {
+                    org.example.lfrs_group_4_oop.util.FxAsync.runOnFxThread(() -> {
+                        setLoading(false);
+                        showError(statusLabel, null, formatLoginError(ex));
+                    });
+                    return null;
                 });
-                return null;
-            });
+    }
+
+    private String formatLoginError(Throwable ex) {
+        if (ConnectionModeService.isOnlineMode()) {
+            return "Online mode is unavailable. Switch to Offline mode to use local data.";
+        }
+        return "Login error: " + ex.getMessage();
     }
 
     /**

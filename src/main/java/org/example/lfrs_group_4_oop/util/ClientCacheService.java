@@ -8,11 +8,7 @@ import org.example.lfrs_group_4_oop.dto.TrendMetrics;
 import org.example.lfrs_group_4_oop.entity.Category;
 import org.example.lfrs_group_4_oop.repository.CategoryRepository;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
 /**
  * Frontend-only in-memory caches for repeated JavaFX dashboard and form reads.

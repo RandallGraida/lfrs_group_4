@@ -25,11 +25,14 @@ import org.example.lfrs_group_4_oop.entity.User;
 import org.example.lfrs_group_4_oop.repository.CategoryRepository;
 import org.example.lfrs_group_4_oop.repository.ItemRepository;
 import org.example.lfrs_group_4_oop.service.ItemDataAggregator;
+import org.example.lfrs_group_4_oop.service.LocalAiChatService;
 import org.example.lfrs_group_4_oop.service.ReportService;
 import org.example.lfrs_group_4_oop.util.ClientCacheService;
+import org.example.lfrs_group_4_oop.util.ConnectionModeService;
 import org.example.lfrs_group_4_oop.util.FxAsync;
 import org.example.lfrs_group_4_oop.util.HttpClientUtils;
 
+import java.awt.event.ActionEvent;
 import java.time.Year;
 import java.util.List;
 import java.util.Map;
@@ -143,6 +146,9 @@ public class DashboardController {
     private Button chatSendButton;
 
     @FXML
+    private Label chatTitleLabel;
+
+    @FXML
     @SuppressWarnings("unused")
     private Button navDashboard;
 
@@ -210,6 +216,8 @@ public class DashboardController {
 
     private Function<String, String> aiChatClient = HttpClientUtils::postChat;
 
+    private LocalAiChatService localAiChatService;
+
     /**
      * Default constructor required for JavaFX FXML Loader instantiation.
      * Ensures strict SonarQube static compliance by documenting explicitly.
@@ -226,7 +234,7 @@ public class DashboardController {
      */
     public void setMyReportsMode(boolean isMyReportsView) {
         this.isMyReportsView = isMyReportsView;
-        
+
         if (welcomeContainer != null) {
             welcomeContainer.setVisible(!isMyReportsView);
             welcomeContainer.setManaged(!isMyReportsView);
@@ -235,7 +243,7 @@ public class DashboardController {
         if (isMyReportsView && currentUser != null) {
             welcomeLabel.setText("My Reports - " + currentUser.getName() + " (" + currentUser.getRole() + ")");
         }
-        
+
         if (reportedByColumn != null) {
             reportedByColumn.setVisible(!isMyReportsView);
         }
@@ -282,7 +290,7 @@ public class DashboardController {
         if (statusFilter != null) {
             statusFilter.setItems(FXCollections.observableArrayList("All", "Lost", "Found", "Claimed"));
         }
-        
+
         if (pageSizeComboBox != null) {
             pageSizeComboBox.setItems(FXCollections.observableArrayList(10, 25, 50, 100));
             pageSizeComboBox.setValue(10);
@@ -291,7 +299,7 @@ public class DashboardController {
                 loadDashboardPage(1);
             });
         }
-        
+
         if (searchButton != null) {
             org.example.lfrs_group_4_oop.util.AnimationUtils.makeTactile(searchButton);
         }
@@ -320,14 +328,15 @@ public class DashboardController {
                 row.setOnMouseClicked(event -> {
                     if (event.getClickCount() == 2 && (!row.isEmpty())) {
                         ItemDisplayDto rowData = row.getItem();
-                        SceneManager.showItemDetail(rowData);
+
+                        // FIXED: Changed selectedItem to rowData
+                        SceneManager.showItemDetails(rowData, currentUser);
                     }
                 });
                 return row;
             });
         }
     }
-
     /**
      * Configures cell styling factories to customize column renderings (e.g. status badges).
      */
@@ -339,7 +348,7 @@ public class DashboardController {
         if (statusColumn != null) {
             statusColumn.setCellFactory(_ -> createStatusCell());
         }
-        
+
         if (dateColumn != null) {
             dateColumn.setCellFactory(_ -> createDateCell());
         }
@@ -432,14 +441,14 @@ public class DashboardController {
 
     /**
      * Injects dependencies and initializes the active dashboard view.
-     * 
+     *
      * @param reportService      Business logic service handles trends and dashboard counts.
      * @param itemRepository     Repository coordinating database writes and filters.
      * @param categoryRepository Repository coordinating categories search.
      * @param itemDataAggregator Aggregator helper creating display DTO elements.
      * @param currentUser        The currently active session user.
      */
-    public void setDependencies(ReportService reportService, 
+    public void setDependencies(ReportService reportService,
                                 ItemRepository itemRepository,
                                 CategoryRepository categoryRepository,
                                 ItemDataAggregator itemDataAggregator,
@@ -449,10 +458,25 @@ public class DashboardController {
         this.categoryRepository = categoryRepository;
         this.itemDataAggregator = itemDataAggregator;
         this.currentUser = currentUser;
+        this.localAiChatService = new LocalAiChatService(itemRepository);
+        configureAiChatClient();
 
         org.example.lfrs_group_4_oop.util.ImageUtils.loadHeaderAvatar(headerAvatar, currentUser);
         populateFilters();
         setupView();
+    }
+
+    private void configureAiChatClient() {
+        if (ConnectionModeService.isOfflineMode() && localAiChatService != null) {
+            aiChatClient = localAiChatService::chat;
+        } else {
+            aiChatClient = HttpClientUtils::postChat;
+        }
+        if (chatTitleLabel != null) {
+            chatTitleLabel.setText(ConnectionModeService.isOnlineMode()
+                    ? "AI Assistant (Online)"
+                    : "AI Assistant (Offline)");
+        }
     }
 
     /**
@@ -558,6 +582,14 @@ public class DashboardController {
     }
 
     @FXML
+    private void onGalleryClick(javafx.event.ActionEvent event) {
+        SceneManager.showGallery(currentUser);
+    }
+    @FXML
+    private void onMapClick(javafx.event.ActionEvent event) {
+        SceneManager.showMap(currentUser);
+    }
+    @FXML
     public void onToggleChatClick() {
         if (chatPanel == null) {
             return;
@@ -584,12 +616,12 @@ public class DashboardController {
 
     @FXML
     public void onChatSuggestionAvailabilityClick() {
-        sendChatMessage("What recently reported items may be available?");
+        sendChatMessage("Show available Found items that may be claimed.");
     }
 
     @FXML
     public void onChatSuggestionClaimClick() {
-        sendChatMessage("How do I claim an item in the PUP LFRS?");
+        sendChatMessage("How do I claim a Found item in the PUP LFRS?");
     }
 
     private void sendChatMessage(String message) {
@@ -600,17 +632,25 @@ public class DashboardController {
         appendChatMessage(message, true);
         HBox thinkingRow = appendChatMessage("Thinking...", false);
         setChatWaiting(true);
+        configureAiChatClient();
         FxAsync.supply(() -> aiChatClient.apply(message))
                 .whenComplete((response, throwable) -> FxAsync.runOnFxThread(() -> {
                     setChatWaiting(false);
                     removeChatMessage(thinkingRow);
                     if (throwable != null || response == null || response.isBlank()) {
                         LOGGER.log(java.util.logging.Level.WARNING, "AI chat failed", throwable);
-                        appendChatMessage("I could not reach the assistant right now. Please try again later.", false);
+                        appendChatMessage(formatChatFailure(), false);
                         return;
                     }
                     appendChatMessage(response, false);
                 }));
+    }
+
+    private String formatChatFailure() {
+        if (ConnectionModeService.isOnlineMode()) {
+            return "The Gemini assistant is unavailable right now. Switch to Offline mode to use local records.";
+        }
+        return "The local assistant could not respond. Check that local records and local LLM files are available.";
     }
 
     private void seedChatIfNeeded() {
@@ -618,7 +658,11 @@ public class DashboardController {
             return;
         }
         chatSeeded = true;
-        appendChatMessage("Ask me about recently reported lost and found items or claim steps.", false);
+        if (ConnectionModeService.isOfflineMode()) {
+            appendChatMessage("Offline assistant is using local records from this device.", false);
+        } else {
+            appendChatMessage("Ask me about available found items or claim steps.", false);
+        }
     }
 
     private HBox appendChatMessage(String text, boolean userMessage) {

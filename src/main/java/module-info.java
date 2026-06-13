@@ -7,6 +7,7 @@ module org.example.lfrs_group_4_oop {
     requires net.synedra.validatorfx;
     requires org.kordamp.bootstrapfx.core;
     requires java.sql;
+    requires java.prefs;
     
     // Spring Boot requirements
     requires spring.boot;
@@ -26,6 +27,8 @@ module org.example.lfrs_group_4_oop {
     
     // Spring web module for Rest Controllers
     requires spring.web;
+    requires javafx.swing;
+    requires webcam.capture;
 
     opens org.example.lfrs_group_4_oop to javafx.fxml, spring.core, spring.beans, spring.context;
     opens org.example.lfrs_group_4_oop.controller to javafx.fxml, spring.core, spring.beans, spring.context;

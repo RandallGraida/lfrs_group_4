@@ -8,7 +8,7 @@ import javafx.application.Application;
  * or the JavaFX Desktop Client in standard graphical environments.
  */
 public class AppLauncher {
-    public static void main(String[] args) {
+    static void main(String[] args) {
         boolean isServerMode = "true".equalsIgnoreCase(System.getProperty("LFRS_SERVER_MODE"))
                 || "true".equalsIgnoreCase(System.getenv("LFRS_SERVER_MODE"))
                 || "true".equalsIgnoreCase(System.getProperty("java.awt.headless"))
