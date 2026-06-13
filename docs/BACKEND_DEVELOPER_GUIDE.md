@@ -9,7 +9,6 @@ This guide provides an overview of the backend architecture, technologies, and d
 - **Persistence:** JDBC (Java Database Connectivity) with dynamic routing
 - **Build System:** Maven
 - **Architecture:** Layered (6-Layer) with dynamic HTTP client interception
-- **UI Typography:** `Helvetica` — applied globally via `-fx-font-family` in `styles.css`. All font declarations use inline CSS style attributes (`-fx-font-size`, `-fx-font-family`); FXML `<Font>` nodes are not used.
 
 ## Architecture Overview
 The project follows a **Layered Architecture** with dynamic interceptors supporting a dual-execution hybrid mode.
@@ -19,7 +18,7 @@ The project follows a **Layered Architecture** with dynamic interceptors support
 - `org.example.lfrs_group_4_oop.entity`: POJOs representing database tables. Includes expanded `User` entity with `studentNo`, `program`, `section`, and `avatarPath`. All entities must have documented constructors to satisfy static analysis requirements.
 - `org.example.lfrs_group_4_oop.dao`: SQL implementation for CRUD operations. **Strict Rule:** Use explicit column names in SELECT queries (No `SELECT *`). If `HttpClientUtils.isHttpMode()` is activated, the DAO queries are transparently intercepted and routed to the corresponding Spring REST API endpoints instead of SQLite.
 - `org.example.lfrs_group_4_oop.repository`: Interfaces defining DAO contracts.
-- `org.example.lfrs_group_4_oop.util`: Core system utilities, featuring `HttpClientUtils.java` for packaging and shipping JSON requests via HTTP REST and `ConnectionModeService.java` for persisted Online/Offline client mode.
+- `org.example.lfrs_group_4_oop.util`: Core system utilities, featuring `HttpClientUtils.java` for packaging and shipping JSON requests via HTTP REST.
 - `org.example.lfrs_group_4_oop.validator`: Stateless input validation. Utility classes must have private constructors.
 - `org.example.lfrs_group_4_oop.model`: Business logic and workflow coordination (e.g., `UserModel.registerUser`, `UserModel.updateProfile`, `UserModel.updatePassword`, `ItemModel.registerItem`). **Note:** Empty marker models (like `BaseModel`) are avoided to comply with static analysis.
 - `org.example.lfrs_group_4_oop.service`: High-level services implemented as **Java 24 Records** (e.g., `ItemMatcherService`, `ItemDataAggregator`, `ReportService`). Uses modern Java Streams (`.toList()`).
@@ -41,7 +40,6 @@ The project follows a **Layered Architecture** with dynamic interceptors support
 - **Search Engine:** Keyword-based searching and multi-parameter filtering (including `reporterId` for "My Reports") via `ItemRepository`. Optimized using SQL `LEFT JOIN` on `users` table to retrieve `reporter_name` efficiently.
 - **Gemini AI Chatbot:** `AiController` exposes `/api/ai/chat`, and `AiService` proxies grounded chatbot requests to the Google Gemini API. The service extracts structured intent, loads candidate LFRS records, ranks matches locally, and prompts Gemini to answer only from ranked records plus LFRS policy. The frontend no longer exposes AI Search, but `/api/ai/parse-search` remains available as a backend endpoint for structured natural-language search parsing.
 - **AI Response Safety & Fallbacks:** Chatbot responses must not expose private reporter data, invent available items, approve claims, or return raw database rows. If Gemini quota/rate limits occur, `AiService` returns a deterministic database-grounded fallback using the same user-friendly record format (`Matching records:`, `Record`, `Status`, `Category`, `Where`, `Reported`, `Confidence`, `Details`). Chat output uses an expanded token budget to reduce incomplete answers.
-- **Offline AI Chatbot:** Offline client mode bypasses backend Gemini routes and uses `LocalAiChatService`, `ChatAssistantEngine`, and `LlamaEngine` against local SQLite records. Packaged offline AI requires the `bin/llama-cli.exe` runtime files and `bin/smollm2-360m-instruct-q4_k_m.gguf` model next to the JAR.
 
 ## Database & Profile Management
 ### Multi-Profile Configurations
@@ -60,7 +58,6 @@ If the API key is missing, Gemini calls return a service-unavailable response ra
 ### Hybrid Execution Modes
 -   **Standalone JDBC Mode:** Directly connects to local SQLite database: `src/main/java/org/example/lfrs_group_4_oop/database/lfrs.db`.
 -   **HTTP Client-Server Mode:** Triggered via `-DLFRS_CLIENT_MODE=true`. Intercepts all repository/DAO calls using `HttpClientUtils` and routes them to a running Spring Boot REST API server on `localhost:8080` (or Railway production host).
--   **User Toggle:** Login and Signup expose an Online/Offline toggle backed by `ConnectionModeService`. First launch defaults to Online, the selected mode is persisted locally, and Offline data remains local-only with no sync back to the backend.
 
 ### Session Management
 -   **SceneManager:** Maintains a static `currentUser` session object. Use `SceneManager.getCurrentUser()` to access the logged-in user across different controllers.

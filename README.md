@@ -1,99 +1,140 @@
-# LFRS Group 4 OOP Project
+# Lost and Found Reporting System (LFRS) - Group 4
 
-![Java](https://img.shields.io/badge/java-%23ED8B00.svg?style=for-the-badge&logo=openjdk&logoColor=white)
-![JavaFX](https://img.shields.io/badge/JavaFX-%232C3E50.svg?style=for-the-badge&logo=java&logoColor=white)
-![Maven](https://img.shields.io/badge/Apache%20Maven-C71A36?style=for-the-badge&logo=Apache%20Maven&logoColor=white)
-![JUnit 5](https://img.shields.io/badge/JUnit5-25A162?style=for-the-badge&logo=junit5&logoColor=white)
+![Java 24](https://img.shields.io/badge/Java-24-ED8B00.svg?style=for-the-badge&logo=openjdk&logoColor=white)
+![JavaFX 21](https://img.shields.io/badge/JavaFX-21-2C3E50.svg?style=for-the-badge&logo=java&logoColor=white)
+![Spring Boot 3.5](https://img.shields.io/badge/Spring_Boot-3.5.14-6DB33F?style=for-the-badge&logo=Spring%20Boot&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-42.7-336791?style=for-the-badge&logo=PostgreSQL&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-3.45-003B57?style=for-the-badge&logo=SQLite&logoColor=white)
 
-## Project Overview
+A high-performance, modular JavaFX and Spring Boot hybrid desktop application designed to bridge the gap between scattered social media reports and unresolved lost item cases on campus. The system supports full JPMS modularity, automated ownership matching, Month-over-Month trend analytics, seamless database routing, and a Gemini-backed AI chatbot for grounded lost-and-found assistance.
 
-The LFRS Group 4 OOP Project is a modular JavaFX application designed to demonstrate advanced Object-Oriented Programming (OOP) concepts. 
-Built with the Java Platform Module System (JPMS), this project serves as a centralized solution for **bridging the gap between scattered social media reports and unresolved lost item cases on campus.** It provides a reliable, desktop-based ecosystem for students and staff to record, search, and track the lifecycle of lost property.
+---
 
-## Key Features
+## 🏗️ Dual Execution Architecture
 
-### Search Engine
-Comprehensive tools to locate lost property:
-- Filter items by category (Electronics, Documents, Wallets, etc.).
-- Search by keywords, date ranges, and location of loss.
-- High-resolution image previews for quick identification.
-- Real-time updates on item availability and status.
+The LFRS application operates in two distinct operational configurations depending on startup variables:
 
-### Claim & Verification Workflow
-A structured process for returning property:
-- Digital claim submission with proof-of-ownership requirements.
-- Secure communication channel between claimants and administrators.
-- Automated status updates (Pending -> Verified -> Claimed).
-- Identification logging to ensure secure property transfer.
+```mermaid
+graph TD
+    A[JavaFX Desktop Client] -- "HTTP REST (Default/Client Mode)" --> B[Railway Spring Boot REST API]
+    B -- "JDBC (PostgreSQL)" --> C[(Railway PostgreSQL DB)]
+    A -- "Direct JDBC (Standalone Mode)" --> D[(Local SQLite DB)]
+```
 
-### Admin Analytics & Management
-Powerful oversight tools for campus staff:
-- Data-driven insights into lost/found trends and recovery rates.
-- Batch record validation and database maintenance tools.
-- User management and role-based access control.
-- Detailed audit logs for every claim and status change.
+1. **Standalone Mode (Direct JDBC)**: Directly connects to a local, zero-config SQLite offline database (`src/main/java/org/example/lfrs_group_4_oop/database/lfrs.db`).
+2. **HTTP Client-Server Mode (Default)**: Launches the JavaFX client as a lightweight, zero-local-DB footprint REST client. It connects to your remote Spring Boot server hosted in the cloud over HTTP REST APIs.
 
-## Technical Specifications
+---
 
-| Component | Technology | Description |
-| :--- | :--- | :--- |
-| **Language** | **Java 24** | Utilizing modern LTS features, file handling, and robust exception management. |
-| **Framework** | **JavaFX 21** | UI development using FXML, TableView for record display, and custom Dialogs. |
-| **Build Tool** | **Maven** | Dependency management and streamlined build lifecycle. |
-| **Database** | **JDBC** | Persistent storage for `items`, `users`, `categories`, and `claims` tables. |
-| **Styling** | **Vanilla CSS (`styles.css`)** | Custom CSS with CSS variables, dark/light tokens, and `Helvetica` as the global font family. FXML `<Font>` nodes are not used; all typography is declared via inline CSS or class selectors. |
-
-## User Roles
-
-- **Standard User**: Can register a profile, submit lost/found reports (including image paths and descriptions), and utilize the search engine to filter items by category (Electronics, Wallets, Documents).
-- **Administrator**: Responsible for record validation and managing the claim verification process, including updating item statuses from "Lost" to "Claimed" with claimant identification.
-- **System Lead**: Oversees the JDBC CRUD operations, database schema integrity, and the modular architecture of the Java API.
-
-## Project Structure
-
-This project follows a standard Maven and JPMS structure:
-
-- **`/src/main/java`**: Contains the source code, including `module-info.java`, JDBC DAO patterns, and JavaFX controllers.
-- **`/src/main/resources`**: Stores FXML layouts, CSS styles, and local assets for the LFRS interface.
-
-## Getting Started
+## 🛠️ Getting Started & Run Commands
 
 ### Prerequisites
-- JDK 24 or higher
-- Git
-- MySQL or compatible SQL environment (for JDBC connectivity)
+* **Java SDK 24** or higher
+* **Maven 3.8+** (or use the included Maven Wrapper `./mvnw`)
 
-### Installation & Execution
-1.  **Clone the repository:**
-    ```bash
-    git clone <repository-url>
-    ```
-2.  **Run the application:**
-    ```bash
-    ./mvnw clean javafx:run
-    ```
+### 1. Running the Desktop Application
 
-## Contribution Guidelines
+#### **A. Instant Client Mode (Default)**
+By default, the application is pre-configured to connect directly to your live production cloud database on Railway. Simply run:
+```bash
+./mvnw clean javafx:run
+```
+*(No local database installation or server setup is required!)*
 
-We follow a structured workflow to ensure code quality and modular integrity.
+#### **B. Standalone Mode (Offline SQLite)**
+To run the desktop application completely offline using the local SQLite database, pass the client mode override parameter:
+```bash
+./mvnw clean javafx:run -DLFRS_CLIENT_MODE=false
+```
 
-### Branching Strategy
-The `main` branch is for stable, production-ready code.
-**All feature development (e.g., Search Engine, Claim Verification) should occur on feature branches.**
+---
 
-1.  **Pull the latest changes:**
-    ```bash
-    git pull origin main
-    ```
-2.  **Create a feature branch:**
-    ```bash
-    git checkout -b feature/your-feature-name
-    ```
+### 2. Building a Standalone Shareable Application (.JAR)
 
-### Standards
-All contributions must follow our official **Git and GitHub Guide**, which covers:
-- Branch naming conventions.
-- Commit message formatting.
-- The Pull Request (PR) process.
+To package the entire project into a single, double-clickable executable JAR file that you can send to other users:
 
-[![Contribution Guide](https://img.shields.io/badge/View-Contribution_Guide-blue?style=for-the-badge)](./docs/CONTRIBUTION_GUIDE.md)
+1. **Package the project**:
+   ```bash
+   ./mvnw clean package -DskipTests
+   ```
+2. **Locate and Share**:
+   Go to your `target/` directory and grab the generated file:
+   📁 **`target/lfrs_group_4_oop-1.0-SNAPSHOT.jar`**
+3. **Run on any Computer**:
+   Send this file to anyone. They can download it on their computer and **double-click it to run instantly!** 
+   * *The smart launcher (`AppLauncher.java`) will automatically detect their desktop screen, bypass command-line setups, and launch the graphical interface connected directly to the cloud server.*
+
+---
+
+### 3. Running the Server Locally
+
+If you want to run the Spring Boot REST server on your local machine:
+```bash
+./mvnw spring-boot:run
+```
+The server will boot on `http://localhost:8080` and expose the REST endpoints under `/api`.
+
+To configure your JavaFX Desktop Client to talk to your **local server** instead of the cloud, run:
+```bash
+./mvnw clean javafx:run -DLFRS_BACKEND_URL=http://localhost:8080
+```
+
+---
+
+## 🤖 Gemini AI Chatbot
+
+The Dashboard includes a floating **LFRS Assistant** chatbot powered by the Spring Boot `/api/ai/chat` endpoint and Google Gemini API. The chatbot helps users ask about likely matching lost/found records and claim/reporting guidance while staying grounded in LFRS database candidates and policy.
+
+Frontend behavior:
+* Gemini is exposed through the chatbot only; the previous Dashboard **AI Search** button has been removed.
+* Chat sends run asynchronously and show an in-chat `Thinking...` assistant bubble while the AI response is pending.
+* Chat bubbles use the normal dashboard chat UI and display backend responses without raw database-row styling.
+
+Backend behavior:
+* `AiService` extracts intent, loads/ranks LFRS candidate records, and prompts Gemini to answer only from those records plus policy.
+* Responses avoid private reporter data, raw pipe-delimited rows, Markdown asterisks/bold, and vague record counts.
+* Gemini quota/rate-limit failures fall back to a deterministic, database-grounded response format.
+
+### Gemini Environment Variables
+
+Configure these in local shell, `.env` tooling, or Railway service variables:
+
+| Variable Key | Required | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `GEMINI_API_KEY` | Yes | none | Google Gemini API key used by `/api/ai/chat`. |
+| `GEMINI_MODEL` | No | `gemini-3.5-flash` | Gemini model name. |
+| `GEMINI_API_BASE_URL` | No | `https://generativelanguage.googleapis.com/v1beta/models` | Gemini API base URL. |
+
+---
+
+## 🚀 Cloud Deployment Configuration (Railway + PostgreSQL)
+
+The Spring Boot backend is optimized to deploy seamlessly as a Docker container on [Railway](https://railway.app). 
+
+### Required Railway Environment Variables
+When linking your GitHub repository to Railway, configure these variables in your Spring Boot service card under **Variables**:
+
+| Variable Key | Value | Description |
+| :--- | :--- | :--- |
+| `SPRING_PROFILES_ACTIVE` | `prod` | Tells Spring Boot to load production settings. |
+| `SPRING_DATASOURCE_URL` | `jdbc:postgresql://${{Postgres.PGHOST}}:${{Postgres.PGPORT}}/${{Postgres.PGDATABASE}}` | Dynamically maps your Railway PostgreSQL host. |
+| `SPRING_DATASOURCE_USERNAME` | `${{Postgres.PGUSER}}` | Maps the database username. |
+| `SPRING_DATASOURCE_PASSWORD` | `${{Postgres.PGPASSWORD}}` | Maps the database password. |
+| `GEMINI_API_KEY` | Your Gemini key | Enables live Gemini chatbot responses. |
+| `GEMINI_MODEL` | `gemini-3.5-flash` | Optional Gemini model override. |
+| `GEMINI_API_BASE_URL` | `https://generativelanguage.googleapis.com/v1beta/models` | Optional Gemini API base URL override. |
+
+---
+
+## 🔑 Default Seed Credentials & Roles
+
+The system automatically initializes and seeds PostgreSQL and SQLite databases with high-fidelity test records and admin credentials on the first run.
+
+### 👤 Admin User (Full Access)
+* **Email**: `randall.graida@gmail.com`
+* **Password**: `randall123`
+* **Role**: `Administrator`
+
+### 👥 Standard Users (Default Access)
+* **Email**: `john.doe@example.com` | **Password**: `john123`
+* **Email**: `jane.smith@example.com` | **Password**: `jane123`

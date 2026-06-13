@@ -13,8 +13,6 @@ This repository is a Java 24 Maven project with a hybrid JavaFX client and Sprin
 ## Coding Style & Naming Conventions
 Use standard Java conventions: PascalCase for classes, camelCase for fields and methods, uppercase snake case for constants. Keep utility classes non-instantiable with private constructors. Prefer explicit SQL columns, not `SELECT *`. Keep controllers thin and move business rules into `model` and `service`. Match FXML/controller naming and package structure, for example `fxml/auth/Login.fxml` with `controller/LoginController.java`.
 
-**Typography Rule:** The project font is `Helvetica`, applied globally via `-fx-font-family: 'Helvetica'` in `styles/styles.css`. Never add FXML `<Font>` nodes or `<?import javafx.scene.text.Font?>` imports to any FXML file. Declare all font sizes with inline CSS (`-fx-font-size: <N>px`) on the element's `style` attribute or within a CSS class selector.
-
 ## Performance, Async & Caching Guidelines
 - **Asynchronous Execution:** All remote fetches and heavy computations on the frontend client are run asynchronously using `FxAsync.supply` or `FxAsync.run` to keep the UI thread completely responsive.
 - **Unified Cache Control:** Client-side caching is managed by `ClientCacheService`. Dashboard pages are cached independently of dashboard metrics. Metrics use filter-only caching keys (`DashboardQueryState.toFilterCacheKey`) so they are reused across page navigations under the same filter.
