@@ -12,6 +12,8 @@ import java.io.InputStream;
  */
 public final class ImageUtils {
 
+    private static final String RESOURCE_IMAGES_DIR = "src/main/resources/org/example/lfrs_group_4_oop/images";
+
     private ImageUtils() {
         // Utility class
     }
@@ -53,12 +55,29 @@ public final class ImageUtils {
         String cacheKey = "file:" + filePath;
         return ClientCacheService.getImage(cacheKey)
                 .orElseGet(() -> {
-                    File file = new File(filePath);
+                    File file = resolveImageFile(filePath);
                     if (!file.exists()) {
                         return null;
                     }
                     return ClientCacheService.putImage(cacheKey, new Image(file.toURI().toString()));
                 });
+    }
+
+    public static File resolveImageFile(String filePath) {
+        File file = new File(filePath);
+        if (file.exists()) {
+            return file;
+        }
+
+        String normalizedPath = filePath.replace('\\', '/');
+        if (normalizedPath.startsWith("uploads/")) {
+            File resourceImage = new File(RESOURCE_IMAGES_DIR, normalizedPath.substring("uploads/".length()));
+            if (resourceImage.exists()) {
+                return resourceImage;
+            }
+        }
+
+        return file;
     }
 
     public static Image loadResourceImage(String resourcePath) {

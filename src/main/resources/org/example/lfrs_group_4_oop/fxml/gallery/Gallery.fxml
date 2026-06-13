@@ -4,59 +4,55 @@
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.image.Image?>
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.TilePane?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.shape.Circle?>
 
-<VBox prefHeight="720.0" prefWidth="1280.0" style="-fx-background-color: #F8FAFC;" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.example.lfrs_group_4_oop.controller.GalleryController">
+<VBox prefHeight="720.0" prefWidth="1280.0" stylesheets="@../../styles/styles.css" styleClass="root" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.example.lfrs_group_4_oop.controller.GalleryController">
     <children>
-        <HBox alignment="CENTER_LEFT" prefHeight="65.0" style="-fx-background-color: #C22727;" spacing="20.0">
-            <padding>
-                <Insets left="20.0" right="20.0" />
-            </padding>
+        <HBox alignment="CENTER_LEFT" styleClass="nav-bar" spacing="15.0">
             <children>
-                <StackPane prefWidth="40.0" prefHeight="40.0">
+                <HBox alignment="CENTER_LEFT" spacing="10.0" style="-fx-background-color: -fx-brand-red; -fx-background-radius: 4px; -fx-padding: 2 5;">
                     <children>
-                        <ImageView fx:id="logoImageView" fitHeight="35.0" fitWidth="35.0" preserveRatio="true" />
-                    </children>
-                </StackPane>
-
-                <HBox alignment="CENTER_LEFT" spacing="10.0" HBox.hgrow="ALWAYS">
-                    <children>
-                        <Button fx:id="navDashboard" mnemonicParsing="false" onAction="#onDashboardClick" style="-fx-background-color: transparent; -fx-text-fill: #FFFFFF; -fx-font-size: 14px; -fx-font-weight: bold; -fx-cursor: hand;" text="Dashboard" />
-                        <Button fx:id="navMyReports" mnemonicParsing="false" onAction="#onMyReportsClick" style="-fx-background-color: transparent; -fx-text-fill: #E2E8F0; -fx-font-size: 14px; -fx-font-weight: normal; -fx-cursor: hand;" text="My Reports" />
-                        <Button fx:id="navReport" mnemonicParsing="false" onAction="#onReportClick" style="-fx-background-color: transparent; -fx-text-fill: #E2E8F0; -fx-font-size: 14px; -fx-font-weight: normal; -fx-cursor: hand;" text="Report" />
-                        <Button fx:id="navMap" mnemonicParsing="false" onAction="#onMapClick" style="-fx-background-color: transparent; -fx-text-fill: #E2E8F0; -fx-font-size: 14px; -fx-cursor: hand;" text="Campus Map" />
-
-                        <VBox alignment="CENTER" spacing="4.0">
-                            <children>
-                                <Button fx:id="navGallery" mnemonicParsing="false" onAction="#onGalleryClick" style="-fx-background-color: transparent; -fx-text-fill: #FFFFFF; -fx-font-size: 14px; -fx-font-weight: bold; -fx-cursor: hand;" text="Gallery" />
-                                <HBox prefHeight="3.0" prefWidth="50.0" style="-fx-background-color: #FFFFFF; -fx-background-radius: 2px;" />
-                            </children>
-                            <padding>
-                                <Insets top="6.0" />
-                            </padding>
-                        </VBox>
+                        <ImageView fitHeight="30.0" preserveRatio="true">
+                            <Image url="@../../images/Polytechnic_University_of_the_Philippines.svg.png" />
+                        </ImageView>
                     </children>
                 </HBox>
+                <Button fx:id="navDashboard" mnemonicParsing="false" onAction="#onDashboardClick" styleClass="nav-link" text="Dashboard" />
+                <Button fx:id="navMyReports" mnemonicParsing="false" onAction="#onMyReportsClick" styleClass="nav-link" text="My Reports" />
+                <Button fx:id="navReport" mnemonicParsing="false" onAction="#onReportClick" styleClass="nav-link" text="Report" />
+                <Button fx:id="navGallery" mnemonicParsing="false" onAction="#onGalleryClick" styleClass="nav-link, active" text="Gallery" />
+                <Button fx:id="navMap" mnemonicParsing="false" onAction="#onMapClick" styleClass="nav-link" text="Campus Map" />
 
-                <StackPane fx:id="navAvatarContainer" onMouseClicked="#onProfileClick" style="-fx-cursor: hand;">
+                <Region HBox.hgrow="ALWAYS" />
+
+                <StackPane fx:id="navAvatarContainer" onMouseClicked="#onProfileClick" styleClass="nav-avatar-container">
                     <children>
-                        <ImageView fx:id="headerAvatar" fitHeight="40.0" fitWidth="40.0" preserveRatio="true" />
+                        <ImageView fx:id="headerAvatar" fitHeight="35.0" fitWidth="35.0" pickOnBounds="true" preserveRatio="true">
+                            <clip>
+                                <Circle radius="17.5" centerX="17.5" centerY="17.5" />
+                            </clip>
+                        </ImageView>
                     </children>
                 </StackPane>
             </children>
         </HBox>
 
-        <VBox spacing="25.0" VBox.vgrow="ALWAYS">
-            <padding>
-                <Insets top="30.0" right="40.0" bottom="30.0" left="40.0" />
-            </padding>
-            <children>
+        <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS" style="-fx-background-color: transparent; -fx-background: transparent;">
+            <content>
+                <VBox spacing="25.0">
+                    <padding>
+                        <Insets top="30.0" right="40.0" bottom="30.0" left="40.0" />
+                    </padding>
+                    <children>
                 <VBox spacing="5.0">
                     <children>
                         <Label text="Photo Gallery" style="-fx-font-size: 28px; -fx-font-weight: bold; -fx-text-fill: #C22727;" />
@@ -81,12 +77,10 @@
                     </children>
                 </HBox>
 
-                <ScrollPane fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED" VBox.vgrow="ALWAYS" style="-fx-background: transparent; -fx-background-color: transparent; -fx-border-color: transparent;">
-                    <content>
                         <TilePane fx:id="galleryTilePane" hgap="25.0" vgap="25.0" prefTileWidth="230.0" prefTileHeight="250.0" style="-fx-background-color: transparent;" />
-                    </content>
-                </ScrollPane>
-            </children>
-        </VBox>
+                    </children>
+                </VBox>
+            </content>
+        </ScrollPane>
     </children>
 </VBox>

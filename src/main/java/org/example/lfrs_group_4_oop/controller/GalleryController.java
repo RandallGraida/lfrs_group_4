@@ -205,7 +205,7 @@ public class GalleryController {
                 continue;
             }
 
-            File imgFile = new File(item.getImagePath());
+            File imgFile = org.example.lfrs_group_4_oop.util.ImageUtils.resolveImageFile(item.getImagePath());
             if (!imgFile.exists()) {
                 continue;
             }
@@ -300,7 +300,7 @@ public class GalleryController {
         }
 
         for (ItemDisplayDto dto : filteredGalleryDtos) {
-            File imgFile = new File(dto.getImagePath());
+            File imgFile = org.example.lfrs_group_4_oop.util.ImageUtils.resolveImageFile(dto.getImagePath());
 
             VBox card = new VBox();
             card.setSpacing(12);
