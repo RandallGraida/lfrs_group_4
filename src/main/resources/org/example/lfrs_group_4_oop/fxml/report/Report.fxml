@@ -99,9 +99,10 @@
                                     </Pane>
                                     <Label fx:id="studentMapLocationDisplayLabel" text="Selected Zone: None Selected" style="-fx-font-weight: bold; -fx-text-fill: -fx-brand-red;" />
                                     <Label fx:id="locationErrorLabel"
-                                           text="⚠  Please click a campus zone on the map above before submitting."
+                                           text="⚠  Please select a campus location on the map before submitting."
                                            styleClass="form-inline-error"
                                            wrapText="true"
+                                           maxWidth="1.7976931348623157E308"
                                            managed="false" visible="false" />
                                     <ComboBox fx:id="studentFloorComboBox" promptText="Select Main Building floor" maxWidth="240.0" managed="false" visible="false" styleClass="combo-box" />
                                 </VBox>
@@ -175,9 +176,10 @@
                                     </Pane>
                                     <Label fx:id="adminMapLocationDisplayLabel" text="Selected Zone: None Selected" style="-fx-font-weight: bold; -fx-text-fill: -fx-brand-red;" />
                                     <Label fx:id="adminLocationErrorLabel"
-                                           text="⚠  Please click a campus zone on the map above before submitting."
+                                           text="⚠  Please select a campus location on the map before submitting."
                                            styleClass="form-inline-error"
                                            wrapText="true"
+                                           maxWidth="1.7976931348623157E308"
                                            managed="false" visible="false" />
                                 </VBox>
 

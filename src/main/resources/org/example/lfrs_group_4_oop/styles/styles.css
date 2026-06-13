@@ -306,10 +306,17 @@
 
 /* Inline form validation error — appears beneath invalid fields, no popup */
 .form-inline-error {
-    -fx-text-fill: #D32F2F;
-    -fx-font-size: 12px;
+    -fx-background-color: #D32F2F;
+    -fx-background-radius: 8px;
+    -fx-border-color: #B71C1C;
+    -fx-border-width: 1.5px;
+    -fx-border-radius: 8px;
+    -fx-text-fill: white;
+    -fx-font-size: 13px;
     -fx-font-weight: bold;
-    -fx-padding: 4 0 0 2;
+    -fx-padding: 10 16;
+    -fx-effect: dropshadow(three-pass-box, rgba(211, 47, 47, 0.45), 10, 0, 0, 4);
+    -fx-wrap-text: true;
 }
 
 /* Cards */
