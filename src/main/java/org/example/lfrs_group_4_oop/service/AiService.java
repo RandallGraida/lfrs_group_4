@@ -88,6 +88,12 @@ public class AiService {
     public String chat(String message, List<String> recentMessages) {
         validateInput(message);
         Map<Integer, String> categoryNames = loadCategoryNames();
+        if (isBroadAvailabilityQuestion(message)) {
+            return buildAvailableFoundItemsResponse(loadRecentFoundItems(), categoryNames);
+        }
+        if (isClaimProcessQuestion(message)) {
+            return buildClaimGuidanceResponse();
+        }
         String conversationContext = summarizeRecentMessages(recentMessages);
 
         ExtractedIntent extracted = extractIntent(message, conversationContext, categoryNames);
@@ -357,6 +363,64 @@ public class AiService {
         }
 
         return candidates.stream().limit(CONTEXT_ITEM_LIMIT).toList();
+    }
+
+    private List<Item> loadRecentFoundItems() {
+        ItemSearchCriteria criteria = new ItemSearchCriteria(null, "Found", null, null, null, null);
+        return itemRepository.searchWithFilters(criteria, 1, CONTEXT_ITEM_LIMIT).stream()
+                .filter(item -> "Found".equalsIgnoreCase(item.getStatus()))
+                .sorted(Comparator.comparing(Item::getDateReported, Comparator.nullsLast(Comparator.reverseOrder()))
+                        .thenComparing(Item::getId, Comparator.nullsLast(Comparator.reverseOrder())))
+                .limit(3)
+                .toList();
+    }
+
+    private boolean isBroadAvailabilityQuestion(String message) {
+        String normalized = normalizeMessage(message);
+        if (normalized.isBlank()) {
+            return false;
+        }
+        boolean asksAvailability = normalized.contains("available")
+                || normalized.contains("claimable")
+                || normalized.contains("may be claimed")
+                || normalized.contains("can be claimed");
+        boolean asksFoundInventory = normalized.contains("found item")
+                || normalized.contains("found items")
+                || normalized.contains("reported items")
+                || normalized.contains("available items")
+                || normalized.contains("claimable items")
+                || normalized.contains("items that may be claimed");
+        return asksAvailability && asksFoundInventory && !hasSpecificAvailabilityKeyword(normalized);
+    }
+
+    private boolean hasSpecificAvailabilityKeyword(String normalizedMessage) {
+        Set<String> broadWords = Set.of(
+                "show", "list", "available", "availability", "claimable", "claimed", "claim", "claims",
+                "found", "item", "items", "that", "may", "can", "could", "recent", "recently",
+                "reported", "visible", "pup", "lfrs", "please", "are", "be");
+        return Arrays.stream(normalizedMessage.split("[^a-z0-9]+"))
+                .map(this::normalizeKeyword)
+                .filter(word -> word.length() >= 3)
+                .filter(word -> !STOP_WORDS.contains(word))
+                .anyMatch(word -> !broadWords.contains(word));
+    }
+
+    private boolean isClaimProcessQuestion(String message) {
+        String normalized = normalizeMessage(message);
+        if (normalized.isBlank()) {
+            return false;
+        }
+        boolean asksHow = normalized.contains("how do i")
+                || normalized.contains("how to")
+                || normalized.contains("steps")
+                || normalized.contains("process")
+                || normalized.contains("requirements")
+                || normalized.contains("requirement");
+        return asksHow && normalized.contains("claim");
+    }
+
+    private String normalizeMessage(String message) {
+        return message == null ? "" : message.toLowerCase(Locale.ENGLISH).replaceAll("\\s+", " ").trim();
     }
 
     private List<String> candidateQueries(ExtractedIntent intent) {
@@ -646,6 +710,42 @@ public class AiService {
         });
         response.append("\nTo claim a Found item, visit the administration office with a student ID and proof of ownership.");
         return response.toString();
+    }
+
+    private String buildAvailableFoundItemsResponse(List<Item> foundItems, Map<Integer, String> categoryNames) {
+        if (foundItems == null || foundItems.isEmpty()) {
+            return "I checked the LFRS records I can access. No claimable Found items are visible right now.\n\n"
+                    + "Only items with Found status can be claimed. Claimed items are no longer available, and Lost reports are owner reports rather than claimable inventory.";
+        }
+
+        StringBuilder response = new StringBuilder("I found ")
+                .append(foundItems.size())
+                .append(foundItems.size() == 1 ? " Found item" : " Found items")
+                .append(" that may be claimable.\n\nMatching records:\n\n");
+
+        foundItems.forEach(item -> response.append("Record #")
+                .append(safe(item.getId()))
+                .append(" - ")
+                .append(safe(item.getTitle()))
+                .append("\nStatus: ")
+                .append(safe(item.getStatus()))
+                .append("\nCategory: ")
+                .append(safe(categoryNames.getOrDefault(item.getCategoryId(), String.valueOf(item.getCategoryId()))))
+                .append("\nWhere: ")
+                .append(safe(item.getLocation()))
+                .append("\nReported: ")
+                .append(item.getDateReported() == null ? "unknown" : item.getDateReported().format(DATE_FORMATTER))
+                .append("\nDetails: ")
+                .append(safe(item.getDescription()))
+                .append("\n\n"));
+
+        response.append("To claim a Found item, visit the PUP Administrative Office with your student ID and proof of ownership.");
+        return response.toString();
+    }
+
+    private String buildClaimGuidanceResponse() {
+        return "Only items with Found status can be claimed. Claimed items are no longer available, and Lost reports are owner reports rather than claimable inventory.\n\n"
+                + "To claim a Found item, visit the PUP Administrative Office. Bring your student ID and proof of ownership, such as a clear description, identifying marks, photos, receipts, or other details that show the item is yours.";
     }
 
     private boolean isGeminiQuotaException(ResponseStatusException exception) {

@@ -1,5 +1,4 @@
 package org.example.lfrs_group_4_oop.controller;
-import org.example.lfrs_group_4_oop.util.LlamaEngine;
 
 import javafx.application.Platform;
 import javafx.fxml.FXML;
@@ -13,8 +12,8 @@ import javafx.stage.Stage; // ADDED: Missing Stage import
 import org.example.lfrs_group_4_oop.SceneManager;
 import org.example.lfrs_group_4_oop.entity.Item;
 import org.example.lfrs_group_4_oop.entity.User;
-import org.example.lfrs_group_4_oop.model.ItemModel;
 import org.example.lfrs_group_4_oop.repository.ItemRepository;
+import org.example.lfrs_group_4_oop.service.LocalAiChatService;
 import org.example.lfrs_group_4_oop.util.ChatAssistantEngine;
 
 import java.util.List;
@@ -29,6 +28,7 @@ public class ChatPopupController {
     private ItemRepository itemRepository;
     private User currentUser;
     private ChatAssistantEngine assistantEngine;
+    private LocalAiChatService localAiChatService;
     private Label thinkingLabel;
 
     @FXML
@@ -43,10 +43,8 @@ public class ChatPopupController {
     public void setDependencies(ItemRepository itemRepository, User currentUser) {
         this.itemRepository = itemRepository;
         this.currentUser = currentUser;
+        this.localAiChatService = new LocalAiChatService(itemRepository);
     }
-
-    // Initialize the model inside your controller (or pass it from your launcher setup)
-    private final LlamaEngine standaloneAI = new LlamaEngine("");
 
     private void appendChatBubbleNode(Label label, boolean isUser) {
         HBox rowContainer = new HBox();
@@ -90,22 +88,17 @@ public class ChatPopupController {
         new Thread(() -> {
             try {
                 // A. Run the AI Binary Gate first
-                boolean isLookingForItem = standaloneAI.detectIntent(userInput);
+                boolean isLookingForItem = localAiChatService.isItemInquiry(userInput);
 
                 // B. Run your sorting logic
                 List<Item> possibilities = assistantEngine.searchDatabasePossibilities(userInput, databaseCorpus, 0.25);
 
-                String aiResponseText;
-                if (possibilities.isEmpty()) {
-                    aiResponseText = standaloneAI.generateNaturalResponse(userInput, possibilities);
-                } else {
-                    possibilities.sort((itemA, itemB) -> {
-                        double scoreA = assistantEngine.calculateSemanticSimilarity(userInput, itemA.getTitle() + " " + itemA.getDescription());
-                        double scoreB = assistantEngine.calculateSemanticSimilarity(userInput, itemB.getTitle() + " " + itemB.getDescription());
-                        return Double.compare(scoreB, scoreA);
-                    });
-                    aiResponseText = standaloneAI.generateNaturalResponse(userInput, possibilities);
-                }
+                possibilities.sort((itemA, itemB) -> {
+                    double scoreA = assistantEngine.calculateSemanticSimilarity(userInput, itemA.getTitle() + " " + itemA.getDescription());
+                    double scoreB = assistantEngine.calculateSemanticSimilarity(userInput, itemB.getTitle() + " " + itemB.getDescription());
+                    return Double.compare(scoreB, scoreA);
+                });
+                String aiResponseText = localAiChatService.chat(userInput);
 
                 final String finalResponse = aiResponseText;
                 final List<Item> finalMatches = possibilities;
@@ -122,7 +115,10 @@ public class ChatPopupController {
                 });
 
             } catch (Exception e) {
-                // error handling...
+                Platform.runLater(() -> {
+                    chatMessageVBox.getChildren().remove(thinkingLabel);
+                    appendChatBubble("The local assistant could not respond. Check that the local AI files are available in the bin folder.", false);
+                });
             }
         }).start();
     }

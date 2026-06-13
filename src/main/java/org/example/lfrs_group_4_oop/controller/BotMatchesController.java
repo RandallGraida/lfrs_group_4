@@ -1,9 +1,7 @@
 package org.example.lfrs_group_4_oop.controller;
 
 import javafx.fxml.FXML;
-import javafx.geometry.Insets;
 import javafx.scene.Node;
-import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
@@ -51,9 +49,10 @@ public class BotMatchesController {
         // --- Visual Handling Section (Fail-Safe) ---
         Node visualNode;
         String imagePath = item.getImagePath();
+        File imageFile = imagePath == null ? null : org.example.lfrs_group_4_oop.util.ImageUtils.resolveImageFile(imagePath);
 
-        if (imagePath != null && !imagePath.trim().isEmpty() && new File(imagePath).exists()) {
-            ImageView imageView = new ImageView(new Image(new File(imagePath).toURI().toString()));
+        if (imageFile != null && imageFile.exists()) {
+            ImageView imageView = new ImageView(new Image(imageFile.toURI().toString()));
             imageView.setFitWidth(190);
             imageView.setFitHeight(120);
             imageView.setPreserveRatio(true);
