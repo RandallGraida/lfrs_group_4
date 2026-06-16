@@ -343,4 +343,42 @@ public class DashboardControllerTest {
         assertEquals(Double.MAX_VALUE, userRow.getMaxWidth());
         assertEquals(javafx.geometry.Pos.CENTER_RIGHT, userRow.getAlignment());
     }
+
+    @Test
+    void onSendChatClick_WhenOnlineAssistantFails_ShowsLocalFallback() throws Exception {
+        org.example.lfrs_group_4_oop.util.ConnectionModeService.setOnlineMode(true);
+        chatInputField.setText("I lost a wallet near the court");
+
+        Item item = new Item();
+        item.setTitle("Brown Wallet");
+        item.setDescription("Brown leather wallet");
+        item.setStatus("Found");
+        item.setLocation("Court");
+        when(itemRepository.findAll()).thenReturn(List.of(item));
+
+        setPrivateField(dashboardController, "localAiChatService",
+                new org.example.lfrs_group_4_oop.service.LocalAiChatService(itemRepository));
+        setPrivateField(dashboardController, "aiChatClient",
+                (java.util.function.Function<String, String>) _ -> {
+                    throw new RuntimeException("POST Request failed: request timed out");
+                });
+
+        dashboardController.onSendChatClick();
+
+        waitForFx(() -> {
+            if (chatMessages.getChildren().size() != 3) {
+                return false;
+            }
+            HBox row = (HBox) chatMessages.getChildren().get(2);
+            Label bubble = (Label) row.getChildren().getFirst();
+            return bubble.getText().contains("Online assistant timed out")
+                    && bubble.getText().contains("Brown Wallet");
+        });
+
+        HBox assistantRow = (HBox) chatMessages.getChildren().get(2);
+        Label assistantBubble = (Label) assistantRow.getChildren().getFirst();
+        assertTrue(assistantBubble.getText().contains("Showing local records instead"));
+        assertTrue(assistantBubble.getText().contains("Court"));
+        assertEquals("Send", chatSendButton.getText());
+    }
 }

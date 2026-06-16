@@ -740,18 +740,31 @@ public class DashboardController {
         appendChatMessage(message, true);
         HBox thinkingRow = appendChatMessage("Thinking...", false);
         setChatWaiting(true);
-        configureAiChatClient();
         FxAsync.supply(() -> aiChatClient.apply(message))
                 .whenComplete((response, throwable) -> FxAsync.runOnFxThread(() -> {
                     setChatWaiting(false);
                     removeChatMessage(thinkingRow);
                     if (throwable != null || response == null || response.isBlank()) {
                         LOGGER.log(java.util.logging.Level.WARNING, "AI chat failed", throwable);
-                        appendChatMessage(formatChatFailure(), false);
+                        appendChatMessage(resolveChatFailureResponse(message), false);
                         return;
                     }
                     appendChatMessage(response, false);
                 }));
+    }
+
+    private String resolveChatFailureResponse(String message) {
+        if (ConnectionModeService.isOnlineMode() && localAiChatService != null) {
+            try {
+                String fallbackResponse = localAiChatService.chat(message);
+                if (fallbackResponse != null && !fallbackResponse.isBlank()) {
+                    return "Online assistant timed out. Showing local records instead:\n\n" + fallbackResponse;
+                }
+            } catch (Exception e) {
+                LOGGER.log(java.util.logging.Level.WARNING, "Local AI chat fallback failed", e);
+            }
+        }
+        return formatChatFailure();
     }
 
     private String formatChatFailure() {
