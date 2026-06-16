@@ -1,8 +1,11 @@
 package org.example.lfrs_group_4_oop.dao;
 
 import org.example.lfrs_group_4_oop.database.DatabaseManager;
+import org.springframework.core.env.Environment;
+
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.util.Arrays;
 
 /**
  * Abstract base class for all SQLite DAO implementations.
@@ -13,6 +16,9 @@ public abstract class BaseDao {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private javax.sql.DataSource dataSource;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private Environment environment;
+
     /**
      * Helper to get a database connection.
      * Routes connection dynamically to Spring's DataSource (PostgreSQL) in production,
@@ -21,13 +27,21 @@ public abstract class BaseDao {
      * @throws SQLException on database error.
      */
     protected Connection getConnection() throws SQLException {
-        if (dataSource != null) {
-            String activeProfiles = System.getProperty("spring.profiles.active", 
-                    System.getenv().getOrDefault("SPRING_PROFILES_ACTIVE", ""));
-            if (activeProfiles.contains("prod")) {
-                return dataSource.getConnection();
-            }
+        if (dataSource != null && isProdProfileActive()) {
+            return dataSource.getConnection();
         }
         return DatabaseManager.getConnection();
+    }
+
+    private boolean isProdProfileActive() {
+        if (environment != null) {
+            return Arrays.asList(environment.getActiveProfiles()).contains("prod");
+        }
+
+        String activeProfiles = System.getProperty("spring.profiles.active",
+                System.getenv().getOrDefault("SPRING_PROFILES_ACTIVE", ""));
+        return Arrays.stream(activeProfiles.split(","))
+                .map(String::trim)
+                .anyMatch("prod"::equals);
     }
 }
