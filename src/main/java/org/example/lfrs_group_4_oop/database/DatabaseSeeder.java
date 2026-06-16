@@ -35,7 +35,10 @@ public class DatabaseSeeder implements CommandLineRunner {
             try (Connection conn = dataSource.getConnection();
                  Statement stmt = conn.createStatement()) {
 
-                // 1. Seed Categories if empty
+                // 1. Ensure tables exist
+                createPostgresTables(stmt);
+
+                // 2. Seed Categories if empty
                 boolean categoriesEmpty = true;
                 try (ResultSet rs = stmt.executeQuery("SELECT COUNT(*) FROM categories")) {
                     if (rs.next() && rs.getInt(1) > 0) {
@@ -52,7 +55,7 @@ public class DatabaseSeeder implements CommandLineRunner {
                     stmt.executeQuery("SELECT setval(pg_get_serial_sequence('categories', 'id'), coalesce(max(id), 1)) FROM categories");
                 }
 
-                // 2. Seed Admin user if empty
+                // 3. Seed Admin user if empty
                 boolean adminExists = false;
                 try (ResultSet rs = stmt.executeQuery("SELECT COUNT(*) FROM users WHERE email = 'randall.graida@gmail.com'")) {
                     if (rs.next() && rs.getInt(1) > 0) {
@@ -72,6 +75,57 @@ public class DatabaseSeeder implements CommandLineRunner {
             } catch (SQLException e) {
                 LOGGER.log(Level.SEVERE, "Error verifying/seeding production database", e);
             }
+        }
+    }
+
+    private void createPostgresTables(Statement stmt) throws SQLException {
+        LOGGER.info("Verifying PostgreSQL database tables exist...");
+        String[] tableQueries = {
+            "CREATE TABLE IF NOT EXISTS users (" +
+                "id SERIAL PRIMARY KEY," +
+                "name VARCHAR(255) NOT NULL," +
+                "email VARCHAR(255) UNIQUE NOT NULL," +
+                "password VARCHAR(255) NOT NULL," +
+                "role VARCHAR(50) DEFAULT 'Standard User'," +
+                "student_no VARCHAR(50)," +
+                "program VARCHAR(50)," +
+                "section VARCHAR(50)," +
+                "avatar_path TEXT" +
+            ")",
+
+            "CREATE TABLE IF NOT EXISTS categories (" +
+                "id SERIAL PRIMARY KEY," +
+                "category_name VARCHAR(100) UNIQUE NOT NULL" +
+            ")",
+
+            "CREATE TABLE IF NOT EXISTS items (" +
+                "id SERIAL PRIMARY KEY," +
+                "title VARCHAR(255) NOT NULL," +
+                "description TEXT NOT NULL," +
+                "image_path TEXT," +
+                "date_reported TIMESTAMP DEFAULT CURRENT_TIMESTAMP," +
+                "status VARCHAR(50) NOT NULL," +
+                "location VARCHAR(255)," +
+                "category_id INT REFERENCES categories (id)," +
+                "reporter_id INT REFERENCES users (id)" +
+            ")",
+
+            "CREATE TABLE IF NOT EXISTS claimants (" +
+                "id SERIAL PRIMARY KEY," +
+                "name VARCHAR(255) NOT NULL," +
+                "id_number VARCHAR(100) UNIQUE NOT NULL" +
+            ")",
+
+            "CREATE TABLE IF NOT EXISTS claims (" +
+                "id SERIAL PRIMARY KEY," +
+                "item_id INT REFERENCES items (id)," +
+                "claimant_id INT REFERENCES claimants (id)," +
+                "claim_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP" +
+            ")"
+        };
+
+        for (String q : tableQueries) {
+            stmt.executeUpdate(q);
         }
     }
 }
