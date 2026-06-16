@@ -13,10 +13,7 @@ public class LfrsApplication {
     public static void main(String[] args) {
         ApplicationContext context = SpringApplication.run(LfrsApplication.class, args);
 
-        // Only initialize SQLite DatabaseManager if not running in production server mode
-        String activeProfile = context.getEnvironment().getProperty("spring.profiles.active", "");
-        if (!activeProfile.contains("prod")) {
-            org.example.lfrs_group_4_oop.database.DatabaseManager.initializeDatabase();
-        }
+        // FIXED: Remove 'context' from inside the parentheses so it matches your local method
+        org.example.lfrs_group_4_oop.database.DatabaseManager.initializeDatabase();
     }
 }
