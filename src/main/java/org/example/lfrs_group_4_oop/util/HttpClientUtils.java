@@ -155,7 +155,7 @@ public final class HttpClientUtils {
     }
 
     public static String postChat(String message) {
-        AiChatResponse response = post("/api/ai/chat", new AiChatRequest(message), AiChatResponse.class, Duration.ofSeconds(35));
+        AiChatResponse response = post("/api/ai/chat", new AiChatRequest(message), AiChatResponse.class, Duration.ofSeconds(8));
         return response == null ? "" : response.response();
     }
 

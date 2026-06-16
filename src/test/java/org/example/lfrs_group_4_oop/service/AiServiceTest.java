@@ -59,31 +59,12 @@ class AiServiceTest {
         assertTrue(response.contains("Reported: 2026-05-31 09:30"));
         assertFalse(response.contains(" | "));
         assertFalse(response.contains("match="));
-        String prompt = service.lastPrompt();
-        assertTrue(prompt.contains("PUP Administrative Office"));
-        assertTrue(prompt.contains("student ID and proof of ownership"));
-        assertTrue(prompt.contains("Red Umbrella"));
-        assertTrue(prompt.contains("Accessories"));
-        assertTrue(prompt.contains("Ranked LFRS candidates"));
-        assertTrue(prompt.contains("Sound natural and helpful"));
-        assertTrue(prompt.contains("Do not use vague quantity wording"));
-        assertTrue(prompt.contains("exact number you will show"));
-        assertTrue(prompt.contains("must include a \"Matching records:\" section"));
-        assertTrue(prompt.contains("Do not stop after explaining Lost, Found, and Claimed statuses"));
-        assertTrue(prompt.contains("exact title, status, location, date"));
-        assertTrue(prompt.contains("avoid pipe-delimited text"));
-        assertTrue(prompt.contains("Separate records with a blank line"));
-        assertTrue(prompt.contains("Markdown bold, asterisks, and nested bullet lists"));
-        assertTrue(prompt.contains("Record #636 - Drawstring Gym Bag"));
-        assertTrue(prompt.contains("Found means the user may ask the office about claiming it"));
-        assertTrue(prompt.contains("End with one clear next step"));
-        assertTrue(prompt.contains("distinguishing details"));
-        assertTrue(prompt.contains("Do not mention numeric scores"));
-        assertTrue(prompt.contains("match=possible match"));
-        assertFalse(prompt.contains("Private Reporter"));
+        assertTrue(response.contains("To claim a Found item"));
+        assertTrue(response.contains("student ID and proof of ownership"));
+        assertFalse(response.contains("Private Reporter"));
         @SuppressWarnings("unchecked")
         Map<String, Object> generationConfig = (Map<String, Object>) service.lastRequest().get("generationConfig");
-        assertEquals(1536, generationConfig.get("maxOutputTokens"));
+        assertEquals(256, generationConfig.get("maxOutputTokens"));
         verify(itemRepository, org.mockito.Mockito.atLeastOnce()).searchWithFilters(any(ItemSearchCriteria.class), eq(1), eq(100));
     }
 
@@ -103,14 +84,11 @@ class AiServiceTest {
         CapturingAiService service = new CapturingAiService(itemRepository, categoryRepository, objectMapper,
                 geminiText("I found a likely match: #22."));
 
-        service.chat("I lost my keys with a red Lego keychain near the parking lot.");
+        String response = service.chat("I lost my keys with a red Lego keychain near the parking lot.");
 
-        String prompt = service.lastPrompt();
-        assertTrue(prompt.contains("preferredStatus=Found"));
-        assertTrue(prompt.contains("#22"));
-        assertFalse(prompt.contains("#23"));
-        assertTrue(prompt.contains("why=keys"));
-        assertTrue(prompt.contains("match=likely match"));
+        assertTrue(response.contains("Record #22 - Found Keys"));
+        assertFalse(response.contains("Record #23"));
+        assertTrue(response.contains("Confidence: likely match"));
         verify(itemRepository, org.mockito.Mockito.atLeastOnce()).searchWithFilters(any(ItemSearchCriteria.class), eq(1), eq(100));
     }
 
@@ -125,11 +103,10 @@ class AiServiceTest {
         CapturingAiService service = new CapturingAiService(itemRepository, categoryRepository, objectMapper,
                 geminiText("This may match #30."));
 
-        service.chat("I found a blue wallet at the gym.");
+        String response = service.chat("I found a blue wallet at the gym.");
 
-        String prompt = service.lastPrompt();
-        assertTrue(prompt.contains("preferredStatus=Lost"));
-        assertTrue(prompt.contains("#30"));
+        assertTrue(response.contains("These Lost records may be owner reports"));
+        assertTrue(response.contains("Record #30 - Lost Blue Wallet"));
     }
 
     @Test
@@ -143,17 +120,14 @@ class AiServiceTest {
         CapturingAiService service = new CapturingAiService(itemRepository, categoryRepository, objectMapper,
                 geminiText("A found backpack may match."));
 
-        service.chat("backpack lost");
+        String response = service.chat("backpack lost");
 
         org.mockito.ArgumentCaptor<ItemSearchCriteria> criteriaCaptor = forClass(ItemSearchCriteria.class);
         verify(itemRepository, org.mockito.Mockito.atLeastOnce()).searchWithFilters(criteriaCaptor.capture(), eq(1), eq(100));
         assertEquals("Found", criteriaCaptor.getValue().status());
         assertNull(criteriaCaptor.getValue().categoryId());
-        String prompt = service.lastPrompt();
-        assertTrue(prompt.contains("preferredStatus=Found"));
-        assertTrue(prompt.contains("userLostItem=true"));
-        assertTrue(prompt.contains("only Found candidates are claimable matches"));
-        assertTrue(prompt.contains("#570"));
+        assertTrue(response.contains("These Found records are the closest matches"));
+        assertTrue(response.contains("Record #570 - Found Black Backpack"));
     }
 
     @Test
@@ -167,16 +141,14 @@ class AiServiceTest {
         CapturingAiService service = new CapturingAiService(itemRepository, categoryRepository, objectMapper,
                 geminiText("A backpack is visible in the found reports."));
 
-        service.chat("backpack");
+        String response = service.chat("backpack");
 
         org.mockito.ArgumentCaptor<ItemSearchCriteria> criteriaCaptor = forClass(ItemSearchCriteria.class);
         verify(itemRepository, org.mockito.Mockito.atLeastOnce()).searchWithFilters(criteriaCaptor.capture(), eq(1), eq(100));
         assertNull(criteriaCaptor.getValue().status());
-        String prompt = service.lastPrompt();
-        assertTrue(prompt.contains("flow=LOST_ITEM"));
-        assertTrue(prompt.contains("allStatusItemQuery=true"));
-        assertTrue(prompt.contains("#571"));
-        assertFalse(prompt.contains("No likely matching recent items"));
+        assertTrue(response.contains("Here are the closest records I found across all statuses"));
+        assertTrue(response.contains("Record #571 - Found Black Backpack"));
+        assertFalse(response.contains("do not see a matching"));
     }
 
     @Test
@@ -232,7 +204,7 @@ class AiServiceTest {
         assertFalse(answer.contains("I found some bag records."));
         assertFalse(answer.contains(" | "));
         assertFalse(answer.contains("match="));
-        assertEquals(2, callCount.get());
+        assertEquals(1, callCount.get());
     }
 
     @Test
@@ -251,21 +223,17 @@ class AiServiceTest {
         CapturingAiService service = new CapturingAiService(itemRepository, categoryRepository, objectMapper,
                 geminiText("An iPhone is visible in the found reports."));
 
-        service.chat("iphones");
+        String response = service.chat("iphones");
 
         org.mockito.ArgumentCaptor<ItemSearchCriteria> criteriaCaptor = forClass(ItemSearchCriteria.class);
         verify(itemRepository, org.mockito.Mockito.atLeastOnce()).searchWithFilters(criteriaCaptor.capture(), eq(1), eq(100));
         assertNull(criteriaCaptor.getValue().status());
-        String prompt = service.lastPrompt();
-        assertTrue(prompt.contains("preferredStatus=unknown"));
-        assertTrue(prompt.contains("keywords=iphone"));
-        assertTrue(prompt.contains("allStatusItemQuery=true"));
-        assertTrue(prompt.contains("#81"));
-        assertTrue(prompt.contains("#82"));
-        assertTrue(prompt.contains("#83"));
-        assertTrue(prompt.contains("Claimed"));
-        assertTrue(prompt.contains("not currently available"));
-        assertFalse(prompt.contains("No likely matching recent items"));
+        assertTrue(response.contains("Here are the closest records I found across all statuses"));
+        assertTrue(response.contains("Record #81 - Found iPhone with Cracked Screen"));
+        assertTrue(response.contains("Record #82 - Lost iPhone 13"));
+        assertTrue(response.contains("Record #83 - Claimed iPhone"));
+        assertTrue(response.contains("Claimed items are not currently available"));
+        assertFalse(response.contains("do not see a matching"));
     }
 
     @Test
@@ -281,11 +249,10 @@ class AiServiceTest {
         CapturingAiService service = new CapturingAiService(itemRepository, categoryRepository, objectMapper,
                 geminiText("No matching found report is visible."));
 
-        service.chat("I lost a black backpack near the library.");
+        String response = service.chat("I lost a black backpack near the library.");
 
-        String prompt = service.lastPrompt();
-        assertTrue(prompt.contains("No likely matching recent items"));
-        assertFalse(prompt.contains("#88"));
+        assertTrue(response.contains("I do not see a matching Found report right now"));
+        assertFalse(response.contains("#88"));
     }
 
     @Test
@@ -299,12 +266,10 @@ class AiServiceTest {
         CapturingAiService service = new CapturingAiService(itemRepository, categoryRepository, objectMapper,
                 geminiText("Bring your ID and proof of ownership to the PUP Administrative Office."));
 
-        service.chat("How do I claim an item in the PUP LFRS?");
+        String response = service.chat("How do I claim an item in the PUP LFRS?");
 
-        String prompt = service.lastPrompt();
-        assertTrue(prompt.contains("flow=CLAIM_HELP"));
-        assertTrue(prompt.contains("Only items with Found status can be claimed"));
-        assertFalse(prompt.contains("#45"));
+        assertTrue(response.contains("Only items with Found status can be claimed"));
+        assertFalse(response.contains("#45"));
     }
 
     @Test
@@ -318,12 +283,10 @@ class AiServiceTest {
         CapturingAiService service = new CapturingAiService(itemRepository, categoryRepository, objectMapper,
                 geminiText("That backpack may match #91."));
 
-        service.chat("Was it found in the library?", List.of("User: I lost my black backpack."));
+        String response = service.chat("Was it found in the library?", List.of("User: I lost my black backpack."));
 
-        String prompt = service.lastPrompt();
-        assertTrue(prompt.contains("User: I lost my black backpack."));
-        assertTrue(prompt.contains("preferredStatus=Found"));
-        assertTrue(prompt.contains("#91"));
+        assertTrue(service.lastPrompt().contains("User: I lost my black backpack."));
+        assertTrue(response.contains("Record #91 - Found Black Backpack"));
     }
 
     @Test
@@ -335,12 +298,10 @@ class AiServiceTest {
         CapturingAiService service = new CapturingAiService(itemRepository, categoryRepository, objectMapper,
                 geminiText("No matching found report is visible."));
 
-        service.chat("backpack lost");
+        String response = service.chat("backpack lost");
 
-        String prompt = service.lastPrompt();
-        assertTrue(prompt.contains("No likely matching recent items"));
-        assertTrue(prompt.contains("no matching found report is visible"));
-        assertFalse(prompt.contains("existing lost reports"));
+        assertTrue(response.contains("I do not see a matching Found report right now"));
+        assertFalse(response.contains("existing lost reports"));
     }
 
     @Test
@@ -352,12 +313,9 @@ class AiServiceTest {
         CapturingAiService service = new CapturingAiService(itemRepository, categoryRepository, objectMapper,
                 geminiText("No matching recent report is visible."));
 
-        service.chat("I lost a purple camera near the auditorium.");
+        String response = service.chat("I lost a purple camera near the auditorium.");
 
-        String prompt = service.lastPrompt();
-        assertTrue(prompt.contains("No likely matching recent items"));
-        assertTrue(prompt.contains("Do not invent available items"));
-        assertTrue(prompt.contains("no matching found report is visible"));
+        assertTrue(response.contains("I do not see a matching Found report right now"));
     }
 
     @Test
@@ -437,7 +395,7 @@ class AiServiceTest {
         assertTrue(answer.contains("Where: Canteen"));
         assertFalse(answer.contains(" | "));
         assertFalse(answer.contains("match="));
-        assertEquals(2, callCount.get());
+        assertEquals(1, callCount.get());
     }
 
     @Test
@@ -456,9 +414,7 @@ class AiServiceTest {
                 .thenReturn(List.of(item));
                 
         JsonNode malformedJson = geminiText("THIS IS NOT JSON");
-        JsonNode finalResponse = geminiText("Grounded answer.");
-        
-        List<JsonNode> responses = List.of(malformedJson, finalResponse);
+        List<JsonNode> responses = List.of(malformedJson);
         java.util.concurrent.atomic.AtomicInteger callCount = new java.util.concurrent.atomic.AtomicInteger(0);
         
         AiService service = new AiService(itemRepository, categoryRepository, objectMapper, HttpClient.newHttpClient(),
@@ -476,11 +432,11 @@ class AiServiceTest {
         assertTrue(answer.contains("Status: Found"));
         assertFalse(answer.contains(" | "));
         assertFalse(answer.contains("match="));
-        assertEquals(2, callCount.get());
+        assertEquals(1, callCount.get());
     }
 
     @Test
-    void chatQuotaErrorReturnsDbGroundedFallbackInsteadOfThrowing() throws Exception {
+    void chatIntentExtractionErrorReturnsKeywordGroundedFallbackInsteadOfThrowing() throws Exception {
         ItemRepository itemRepository = mock(ItemRepository.class);
         CategoryRepository categoryRepository = mock(CategoryRepository.class);
         when(categoryRepository.findAll()).thenReturn(List.of(new Category(1, "Electronics")));
@@ -491,31 +447,15 @@ class AiServiceTest {
                         item(82, "Claimed iPhone", "White iPhone already claimed.", "Claimed",
                                 "Admin Office", 1, LocalDateTime.of(2026, 5, 28, 10, 0))));
 
-        JsonNode intentResponse = geminiText("""
-                {
-                  "itemType": "iphone",
-                  "brandOrModel": null,
-                  "descriptors": [],
-                  "preferredStatus": null,
-                  "locationHint": null,
-                  "categoryId": 1,
-                  "year": null,
-                  "month": null,
-                  "isClaimGuidance": false,
-                  "isAvailabilityQuery": true
-                }
-                """);
         java.util.concurrent.atomic.AtomicInteger callCount = new java.util.concurrent.atomic.AtomicInteger(0);
 
         AiService service = new AiService(itemRepository, categoryRepository, objectMapper, HttpClient.newHttpClient(),
                 "test-key", "gemini-3.5-flash", "https://example.test") {
             @Override
             protected JsonNode callGemini(Map<String, Object> requestBody) {
-                if (callCount.getAndIncrement() == 0) {
-                    return intentResponse;
-                }
+                callCount.incrementAndGet();
                 throw new ResponseStatusException(BAD_GATEWAY,
-                        "Gemini API request failed with status 429: quota exceeded");
+                        "Gemini API request timed out");
             }
         };
 
@@ -533,30 +473,27 @@ class AiServiceTest {
         assertFalse(answer.contains(" | "));
         assertFalse(answer.contains("match="));
         assertFalse(answer.contains("Private Reporter"));
-        assertEquals(2, callCount.get());
+        assertEquals(1, callCount.get());
     }
 
     @Test
-    void missingApiKeyFailsBeforeNetworkCall() {
+    void missingApiKeyFallsBackToDeterministicChatWithoutNetworkCall() {
         AiService service = new AiService(mock(ItemRepository.class), mock(CategoryRepository.class), objectMapper,
                 HttpClient.newHttpClient(), "", "gemini-3.5-flash", "https://example.test");
 
-        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
-                () -> service.chat("hello"));
+        String response = service.chat("hello");
 
-        assertEquals(503, exception.getStatusCode().value());
+        assertTrue(response.contains("I checked the LFRS records I can access."));
     }
 
     @Test
-    void geminiErrorReasonIsReturnedForTroubleshooting() {
+    void geminiNetworkErrorFallsBackToDeterministicChat() {
         AiService service = new AiService(mock(ItemRepository.class), mock(CategoryRepository.class), objectMapper,
                 HttpClient.newHttpClient(), "test-key", "missing-model", "https://127.0.0.1:1");
 
-        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
-                () -> service.chat("hello"));
+        String response = service.chat("hello");
 
-        assertEquals(502, exception.getStatusCode().value());
-        assertTrue(exception.getReason().contains("Gemini API request failed"));
+        assertTrue(response.contains("I checked the LFRS records I can access."));
     }
 
     @Test

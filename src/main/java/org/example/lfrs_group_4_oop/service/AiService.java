@@ -101,20 +101,7 @@ public class AiService {
         List<Item> candidates = loadChatCandidates(extracted);
 
         List<RankedItem> rankedItems = rankChatCandidates(candidates, intent, extracted, categoryNames);
-        String prompt = buildChatPrompt(message, conversationContext, intent, rankedItems, categoryNames);
-        Map<String, Object> request = buildTextRequest(prompt, "text/plain", null, CHAT_MAX_OUTPUT_TOKENS);
-        try {
-            String aiResponse = extractText(callGemini(request));
-            if (!rankedItems.isEmpty()) {
-                return buildGroundedMatchResponse(intent, rankedItems, categoryNames);
-            }
-            return aiResponse;
-        } catch (ResponseStatusException exception) {
-            if (isGeminiQuotaException(exception)) {
-                return buildGroundedMatchResponse(intent, rankedItems, categoryNames);
-            }
-            throw exception;
-        }
+        return buildGroundedMatchResponse(intent, rankedItems, categoryNames);
     }
 
     public ItemSearchCriteria parseSearch(String query) {
@@ -164,10 +151,28 @@ public class AiService {
                     categoryId, year, month, root.path("isClaimGuidance").asBoolean(false), root.path("isAvailabilityQuery").asBoolean(false)
             );
         } catch (Exception e) {
-            return new ExtractedIntent(
-                    null, null, fallbackKeywords(message), null, null, null, null, null, false, true
-            );
+            return fallbackIntent(message);
         }
+    }
+
+    private ExtractedIntent fallbackIntent(String message) {
+        List<String> keywords = fallbackKeywords(message);
+        String normalized = normalizeMessage(message);
+        String preferredStatus = null;
+        if (normalized.contains("lost") || normalized.contains("misplaced") || normalized.contains("looking for")) {
+            preferredStatus = "Found";
+        } else if (normalized.contains("found") || normalized.contains("surrender")) {
+            preferredStatus = "Lost";
+        }
+
+        boolean claimGuidance = isClaimProcessQuestion(message);
+        String itemType = keywords.isEmpty() ? null : keywords.getFirst();
+        List<String> descriptors = keywords.stream()
+                .filter(keyword -> !keyword.equals(itemType))
+                .toList();
+        return new ExtractedIntent(
+                itemType, null, descriptors, preferredStatus, null, null, null, null, claimGuidance, !keywords.isEmpty()
+        );
     }
 
     private ChatIntent mapToChatIntent(ExtractedIntent extracted) {
@@ -873,16 +878,18 @@ public class AiService {
         if (apiKey == null || apiKey.isBlank()) {
             throw new ResponseStatusException(SERVICE_UNAVAILABLE, "Gemini API key is not configured.");
         }
-        
-        int maxRetries = 3;
+
+        boolean interactiveChatIntent = isInteractiveChatIntentRequest(requestBody);
+        int maxRetries = interactiveChatIntent ? 0 : 3;
+        Duration requestTimeout = interactiveChatIntent ? Duration.ofSeconds(6) : Duration.ofSeconds(20);
         long backoffMs = 1500; // start with 1.5 seconds backoff to handle quota recovery
-        
+
         for (int attempt = 1; attempt <= maxRetries + 1; attempt++) {
             try {
                 String body = objectMapper.writeValueAsString(requestBody);
                 HttpRequest request = HttpRequest.newBuilder()
                         .uri(URI.create("%s/%s:generateContent".formatted(baseUrl, model)))
-                        .timeout(Duration.ofSeconds(20))
+                        .timeout(requestTimeout)
                         .header("Content-Type", "application/json")
                         .header("x-goog-api-key", apiKey)
                         .POST(HttpRequest.BodyPublishers.ofString(body))
@@ -922,6 +929,28 @@ public class AiService {
             }
         }
         throw new ResponseStatusException(BAD_GATEWAY, "Gemini API request failed after retries.");
+    }
+
+    private boolean isInteractiveChatIntentRequest(Map<String, Object> requestBody) {
+        Object contentsObject = requestBody.get("contents");
+        if (!(contentsObject instanceof List<?> contents) || contents.isEmpty()) {
+            return false;
+        }
+        Object contentObject = contents.getFirst();
+        if (!(contentObject instanceof Map<?, ?> content)) {
+            return false;
+        }
+        Object partsObject = content.get("parts");
+        if (!(partsObject instanceof List<?> parts) || parts.isEmpty()) {
+            return false;
+        }
+        Object partObject = parts.getFirst();
+        if (!(partObject instanceof Map<?, ?> part)) {
+            return false;
+        }
+        Object textObject = part.get("text");
+        return textObject instanceof String text
+                && text.contains("Analyze the user's message and recent conversation context");
     }
 
     private String extractText(JsonNode response) {
