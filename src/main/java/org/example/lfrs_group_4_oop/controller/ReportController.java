@@ -9,7 +9,6 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
-import javafx.scene.control.ButtonBar.ButtonData;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseEvent;
@@ -676,24 +675,7 @@ public class ReportController {
     // ==========================================
     @FXML
     public void onSelectImageClick() {
-        Alert choiceAlert = new Alert(Alert.AlertType.CONFIRMATION);
-        choiceAlert.setTitle("Add Item Photo");
-        choiceAlert.setHeaderText("How would you like to provide the item image?");
-        choiceAlert.setContentText("Choose an option below:");
-
-        ButtonType btnDevice = new ButtonType("Upload from Device");
-        ButtonType btnCamera = new ButtonType("Take Picture Now");
-        ButtonType btnCancel = new ButtonType("Cancel", ButtonData.CANCEL_CLOSE);
-
-        choiceAlert.getButtonTypes().setAll(btnDevice, btnCamera, btnCancel);
-
-        choiceAlert.showAndWait().ifPresent(response -> {
-            if (response == btnDevice) {
-                handleDeviceUploadForUser();
-            } else if (response == btnCamera) {
-                openLiveCameraCaptureModal(false);
-            }
-        });
+        handleDeviceUploadForUser();
     }
 
     @FXML
