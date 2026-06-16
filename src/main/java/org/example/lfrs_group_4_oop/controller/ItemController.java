@@ -169,6 +169,22 @@ public class ItemController {
         }
     }
 
+    @org.springframework.web.bind.annotation.PutMapping("/items")
+    public org.springframework.http.ResponseEntity<Item> updateItem(@org.springframework.web.bind.annotation.RequestBody Item item) {
+        try {
+            if (item == null || item.getId() == null) {
+                return org.springframework.http.ResponseEntity.badRequest().build();
+            }
+            itemRepository.update(item);
+            Item updated = itemRepository.findById(item.getId());
+            return updated == null
+                    ? org.springframework.http.ResponseEntity.notFound().build()
+                    : org.springframework.http.ResponseEntity.ok(updated);
+        } catch (Exception _) {
+            return org.springframework.http.ResponseEntity.badRequest().build();
+        }
+    }
+
     @org.springframework.web.bind.annotation.GetMapping("/items/{id}/matches")
     public CompletableFuture<org.springframework.http.ResponseEntity<List<Item>>> getMatches(@org.springframework.web.bind.annotation.PathVariable Integer id) {
         return CompletableFuture.supplyAsync(() -> {

@@ -3,9 +3,14 @@ package org.example.lfrs_group_4_oop.controller;
 import javafx.application.Platform;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import org.example.lfrs_group_4_oop.dto.ItemDisplayDto;
+import org.example.lfrs_group_4_oop.entity.Category;
+import org.example.lfrs_group_4_oop.entity.Item;
+import org.example.lfrs_group_4_oop.entity.MapZone;
 import org.example.lfrs_group_4_oop.entity.User;
 import org.example.lfrs_group_4_oop.model.UserModel;
 import org.example.lfrs_group_4_oop.repository.ItemRepository;
@@ -37,6 +42,11 @@ class ItemDetailControllerTest {
     private Label statusLabel;
     private VBox adminStatusBox;
     private ComboBox<String> adminStatusComboBox;
+    private TextField adminTitleField;
+    private TextArea adminDescriptionArea;
+    private ComboBox<Category> adminCategoryComboBox;
+    private ComboBox<MapZone> adminLocationComboBox;
+    private Label adminSaveStatusLabel;
     private Label instructionTitle;
     private Label instructionBody;
     private VBox instructionBox;
@@ -62,6 +72,11 @@ class ItemDetailControllerTest {
         statusLabel = new Label();
         adminStatusBox = new VBox();
         adminStatusComboBox = new ComboBox<>();
+        adminTitleField = new TextField();
+        adminDescriptionArea = new TextArea();
+        adminCategoryComboBox = new ComboBox<>();
+        adminLocationComboBox = new ComboBox<>();
+        adminSaveStatusLabel = new Label();
         instructionTitle = new Label();
         instructionBody = new Label();
         instructionBox = new VBox();
@@ -72,6 +87,13 @@ class ItemDetailControllerTest {
         setPrivateField(itemDetailController, "statusLabel", statusLabel);
         setPrivateField(itemDetailController, "adminStatusBox", adminStatusBox);
         setPrivateField(itemDetailController, "adminStatusComboBox", adminStatusComboBox);
+        setPrivateField(itemDetailController, "adminTitleField", adminTitleField);
+        setPrivateField(itemDetailController, "adminDescriptionArea", adminDescriptionArea);
+        setPrivateField(itemDetailController, "adminCategoryComboBox", adminCategoryComboBox);
+        setPrivateField(itemDetailController, "adminLocationComboBox", adminLocationComboBox);
+        setPrivateField(itemDetailController, "adminSaveStatusLabel", adminSaveStatusLabel);
+        setPrivateField(itemDetailController, "adminImagePreview", new javafx.scene.image.ImageView());
+        setPrivateField(itemDetailController, "adminImagePathLabel", new Label());
         setPrivateField(itemDetailController, "instructionTitle", instructionTitle);
         setPrivateField(itemDetailController, "instructionBody", instructionBody);
         setPrivateField(itemDetailController, "instructionBox", instructionBox);
@@ -137,10 +159,17 @@ class ItemDetailControllerTest {
         admin.setRole(UserModel.ROLE_ADMIN);
         itemDetailController.setDependencies(itemRepository, admin);
 
-        ItemDisplayDto dto = new ItemDisplayDto.Builder().status("Lost").build();
+        Item existing = existingItem();
+        when(itemRepository.findById(1)).thenReturn(existing);
+
+        ItemDisplayDto dto = new ItemDisplayDto.Builder().id(1).status("Lost").build();
         itemDetailController.setItem(dto);
 
         assertTrue(adminStatusBox.isVisible());
+        assertEquals("Original Title", adminTitleField.getText());
+        assertEquals("Original Description", adminDescriptionArea.getText());
+        assertEquals("Lost", adminStatusComboBox.getValue());
+        assertEquals(MapZone.BUILDING, adminLocationComboBox.getValue());
     }
 
     @Test
@@ -156,19 +185,104 @@ class ItemDetailControllerTest {
     }
 
     @Test
-    void onUpdateStatusClick_AdminUpdatesStatus_CallsRepository() throws Exception {
+    void onSaveChangesClick_AdminEditsReport_CallsRepositoryUpdate() throws Exception {
         User admin = new User();
         admin.setRole(UserModel.ROLE_ADMIN);
         itemDetailController.setDependencies(itemRepository, admin);
 
+        Item existing = existingItem();
+        when(itemRepository.findById(1)).thenReturn(existing);
+
+        ItemDisplayDto dto = new ItemDisplayDto.Builder()
+                .id(1)
+                .title("Original Title")
+                .description("Original Description")
+                .categoryName("Electronics")
+                .status("Lost")
+                .location("Building (Main Complex) - 2nd Floor")
+                .build();
+        itemDetailController.setItem(dto);
+
+        Category category = new Category(7, "Documents");
+        adminCategoryComboBox.getItems().setAll(category);
+        adminCategoryComboBox.setValue(category);
+        adminTitleField.setText("Updated Title");
+        adminDescriptionArea.setText("Updated Description");
+        adminLocationComboBox.setValue(MapZone.COURT);
+        adminStatusComboBox.setValue("Found");
+
+        itemDetailController.onSaveChangesClick();
+        waitForFx(() -> "Updated Title".equals(titleLabel.getText()));
+
+        org.mockito.ArgumentCaptor<Item> captor = org.mockito.ArgumentCaptor.forClass(Item.class);
+        verify(itemRepository).update(captor.capture());
+        Item updated = captor.getValue();
+        assertEquals(1, updated.getId());
+        assertEquals(42, updated.getReporterId());
+        assertEquals(existing.getDateReported(), updated.getDateReported());
+        assertEquals("Updated Title", updated.getTitle());
+        assertEquals("Updated Description", updated.getDescription());
+        assertEquals(7, updated.getCategoryId());
+        assertEquals("Court", updated.getLocation());
+        assertEquals("Found", updated.getStatus());
+        assertEquals("existing.png", updated.getImagePath());
+    }
+
+    @Test
+    void onSaveChangesClick_BlankRequiredField_DoesNotUpdateRepository() {
+        User admin = new User();
+        admin.setRole(UserModel.ROLE_ADMIN);
+        itemDetailController.setDependencies(itemRepository, admin);
+
+        Item existing = existingItem();
+        when(itemRepository.findById(1)).thenReturn(existing);
+
         ItemDisplayDto dto = new ItemDisplayDto.Builder().id(1).status("Lost").build();
+        itemDetailController.setItem(dto);
+
+        adminTitleField.setText(" ");
+        adminDescriptionArea.setText("Description");
+        itemDetailController.onSaveChangesClick();
+
+        verify(itemRepository, never()).update(any());
+        assertTrue(adminSaveStatusLabel.isVisible());
+        assertEquals("Title is required.", adminSaveStatusLabel.getText());
+    }
+
+    @Test
+    void onUpdateStatusClick_StatusOnly_UsesFullSavePath() throws Exception {
+        User admin = new User();
+        admin.setRole(UserModel.ROLE_ADMIN);
+        itemDetailController.setDependencies(itemRepository, admin);
+
+        Item existing = existingItem();
+        when(itemRepository.findById(1)).thenReturn(existing);
+
+        ItemDisplayDto dto = new ItemDisplayDto.Builder().id(1).title("Original Title").description("Original Description").status("Lost").build();
         itemDetailController.setItem(dto);
 
         adminStatusComboBox.setValue("Claimed");
         itemDetailController.onUpdateStatusClick();
         waitForFx(() -> "Claimed".equals(statusLabel.getText()));
 
-        verify(itemRepository).updateStatus(1, "Claimed");
+        org.mockito.ArgumentCaptor<Item> captor = org.mockito.ArgumentCaptor.forClass(Item.class);
+        verify(itemRepository).update(captor.capture());
+        assertEquals("Claimed", captor.getValue().getStatus());
+        verify(itemRepository, never()).updateStatus(any(), any());
         assertEquals("Claimed", statusLabel.getText());
+    }
+
+    private Item existingItem() {
+        Item item = new Item();
+        item.setId(1);
+        item.setTitle("Original Title");
+        item.setDescription("Original Description");
+        item.setImagePath("existing.png");
+        item.setStatus("Lost");
+        item.setLocation("Building (Main Complex) - 2nd Floor");
+        item.setCategoryId(3);
+        item.setReporterId(42);
+        item.setDateReported(java.time.LocalDateTime.of(2026, 1, 2, 9, 30));
+        return item;
     }
 }

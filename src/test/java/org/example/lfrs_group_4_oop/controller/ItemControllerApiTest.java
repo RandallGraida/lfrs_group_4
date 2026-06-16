@@ -112,4 +112,38 @@ class ItemControllerApiTest {
         assertEquals(7, captor.getValue().reporterId());
         assertEquals("Kubos and Leon Arcillas", captor.getValue().location());
     }
+
+    @Test
+    void updateItem_UpdatesFullItemAndReturnsReloadedItem() {
+        Executor sameThread = Runnable::run;
+        ItemController controller = new ItemController(
+                itemRepository,
+                categoryRepository,
+                itemModel,
+                matcherService,
+                itemDataAggregator,
+                sameThread);
+
+        Item request = new Item();
+        request.setId(15);
+        request.setTitle("Updated Report");
+        request.setDescription("Updated description");
+        request.setCategoryId(4);
+        request.setLocation("Court");
+        request.setStatus("Found");
+        request.setReporterId(9);
+        request.setDateReported(LocalDateTime.of(2026, 4, 5, 11, 0));
+
+        Item reloaded = new Item();
+        reloaded.setId(15);
+        reloaded.setTitle("Updated Report");
+        when(itemRepository.findById(15)).thenReturn(reloaded);
+
+        ResponseEntity<Item> response = controller.updateItem(request);
+
+        assertTrue(response.getStatusCode().is2xxSuccessful());
+        assertSame(reloaded, response.getBody());
+        verify(itemRepository).update(request);
+        verify(itemRepository).findById(15);
+    }
 }

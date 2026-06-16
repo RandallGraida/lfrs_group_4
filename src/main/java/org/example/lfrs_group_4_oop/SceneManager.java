@@ -157,7 +157,7 @@ public class SceneManager {
             Parent root = loader.load();
             
             ItemDetailController controller = loader.getController();
-            controller.setDependencies(itemRepository, user);
+            controller.setDependencies(itemRepository, categoryRepository, user);
             controller.setItem(item);
             
             switchScene(root, "LFRS - Item Details");

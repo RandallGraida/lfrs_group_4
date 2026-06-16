@@ -85,10 +85,39 @@
 
                         <!-- Admin Controls -->
                         <VBox fx:id="adminStatusBox" spacing="10.0" style="-fx-border-color: #E2E8F0; -fx-border-width: 1 0 0 0; -fx-padding: 20 0 0 0;" managed="false" visible="false">
-                            <Label text="Status Management" style="-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: #2D3748;"/>
+                            <Label text="Report Management" style="-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: #2D3748;"/>
+                            <GridPane hgap="12.0" vgap="10.0">
+                                <columnConstraints>
+                                    <ColumnConstraints hgrow="NEVER" minWidth="95.0" />
+                                    <ColumnConstraints hgrow="ALWAYS" minWidth="220.0" />
+                                </columnConstraints>
+
+                                <Label text="Title:" style="-fx-font-weight: bold; -fx-text-fill: #475569;" GridPane.rowIndex="0" />
+                                <TextField fx:id="adminTitleField" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+
+                                <Label text="Description:" style="-fx-font-weight: bold; -fx-text-fill: #475569;" GridPane.rowIndex="1" />
+                                <TextArea fx:id="adminDescriptionArea" prefRowCount="4" wrapText="true" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+
+                                <Label text="Category:" style="-fx-font-weight: bold; -fx-text-fill: #475569;" GridPane.rowIndex="2" />
+                                <ComboBox fx:id="adminCategoryComboBox" maxWidth="Infinity" styleClass="combo-box" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+
+                                <Label text="Location:" style="-fx-font-weight: bold; -fx-text-fill: #475569;" GridPane.rowIndex="3" />
+                                <ComboBox fx:id="adminLocationComboBox" maxWidth="Infinity" styleClass="combo-box" GridPane.columnIndex="1" GridPane.rowIndex="3" />
+
+                                <Label text="Status:" style="-fx-font-weight: bold; -fx-text-fill: #475569;" GridPane.rowIndex="4" />
+                                <ComboBox fx:id="adminStatusComboBox" maxWidth="Infinity" styleClass="combo-box" GridPane.columnIndex="1" GridPane.rowIndex="4" />
+
+                                <Label text="Image:" style="-fx-font-weight: bold; -fx-text-fill: #475569;" GridPane.rowIndex="5" />
+                                <HBox spacing="10.0" alignment="CENTER_LEFT" GridPane.columnIndex="1" GridPane.rowIndex="5">
+                                    <ImageView fx:id="adminImagePreview" fitHeight="56.0" fitWidth="56.0" preserveRatio="true" />
+                                    <Label fx:id="adminImagePathLabel" text="No image selected" style="-fx-text-fill: #64748B;" />
+                                    <Region HBox.hgrow="ALWAYS" />
+                                    <Button onAction="#onChangeImageClick" text="Change Image" styleClass="button" />
+                                </HBox>
+                            </GridPane>
                             <HBox spacing="10.0" alignment="CENTER_LEFT">
-                                <ComboBox fx:id="adminStatusComboBox" prefWidth="150.0" styleClass="combo-box" />
-                                <Button fx:id="updateStatusButton" onAction="#onUpdateStatusClick" text="Update Status" styleClass="button, btn-primary" />
+                                <Button fx:id="updateStatusButton" onAction="#onSaveChangesClick" text="Save Changes" styleClass="button, btn-primary" />
+                                <Label fx:id="adminSaveStatusLabel" managed="false" visible="false" style="-fx-text-fill: #475569;" />
                             </HBox>
                         </VBox>
                     </VBox>

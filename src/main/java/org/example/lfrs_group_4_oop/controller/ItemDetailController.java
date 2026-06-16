@@ -5,17 +5,32 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.stage.FileChooser;
+import javafx.util.StringConverter;
 import org.example.lfrs_group_4_oop.SceneManager;
 import org.example.lfrs_group_4_oop.dto.ItemDisplayDto;
+import org.example.lfrs_group_4_oop.entity.Category;
+import org.example.lfrs_group_4_oop.entity.Item;
+import org.example.lfrs_group_4_oop.entity.MapZone;
 import org.example.lfrs_group_4_oop.entity.User;
 import org.example.lfrs_group_4_oop.model.UserModel;
+import org.example.lfrs_group_4_oop.repository.CategoryRepository;
 import org.example.lfrs_group_4_oop.repository.ItemRepository;
 import org.example.lfrs_group_4_oop.util.ClientCacheService;
 import org.example.lfrs_group_4_oop.util.FxAsync;
+
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.UUID;
 
 /**
  * Controller responsible for managing the Item Detail view.
@@ -56,7 +71,28 @@ public class ItemDetailController {
     private VBox adminStatusBox;
 
     @FXML
+    private TextField adminTitleField;
+
+    @FXML
+    private TextArea adminDescriptionArea;
+
+    @FXML
+    private ComboBox<Category> adminCategoryComboBox;
+
+    @FXML
+    private ComboBox<MapZone> adminLocationComboBox;
+
+    @FXML
     private ComboBox<String> adminStatusComboBox;
+
+    @FXML
+    private ImageView adminImagePreview;
+
+    @FXML
+    private Label adminImagePathLabel;
+
+    @FXML
+    private Label adminSaveStatusLabel;
 
     // Dynamic Instruction UI Injections
     @FXML
@@ -86,8 +122,12 @@ public class ItemDetailController {
 
     // Dependencies and State
     private ItemRepository itemRepository;
+    private CategoryRepository categoryRepository;
     private User currentUser;
     private ItemDisplayDto currentItem;
+    private Item editableItem;
+    private String selectedImagePath;
+    private List<Category> loadedCategories = List.of();
 
     @FXML
     private javafx.scene.control.Button updateStatusButton;
@@ -102,10 +142,16 @@ public class ItemDetailController {
      * @param currentUser    The currently authenticated user, used for role-based access control.
      */
     public void setDependencies(ItemRepository itemRepository, User currentUser) {
+        setDependencies(itemRepository, null, currentUser);
+    }
+
+    public void setDependencies(ItemRepository itemRepository, CategoryRepository categoryRepository, User currentUser) {
         this.itemRepository = itemRepository;
+        this.categoryRepository = categoryRepository;
         this.currentUser = currentUser;
 
         org.example.lfrs_group_4_oop.util.ImageUtils.loadHeaderAvatar(headerAvatar, currentUser);
+        configureAdminFormControls();
 
         if (updateStatusButton != null) {
             org.example.lfrs_group_4_oop.util.AnimationUtils.makeTactile(updateStatusButton);
@@ -174,12 +220,89 @@ public class ItemDetailController {
         if (currentUser != null && UserModel.ROLE_ADMIN.equalsIgnoreCase(currentUser.getRole())) {
             adminStatusBox.setVisible(true);
             adminStatusBox.setManaged(true);
-            adminStatusComboBox.setItems(FXCollections.observableArrayList(STATUS_LOST, STATUS_FOUND, "Claimed"));
-            adminStatusComboBox.setValue(item.getStatus());
+            populateAdminEditFields(item);
         } else {
             adminStatusBox.setVisible(false);
             adminStatusBox.setManaged(false);
         }
+    }
+
+    private void configureAdminFormControls() {
+        if (adminStatusComboBox != null) {
+            adminStatusComboBox.setItems(FXCollections.observableArrayList(STATUS_LOST, STATUS_FOUND, "Claimed"));
+        }
+        if (adminLocationComboBox != null) {
+            adminLocationComboBox.setItems(FXCollections.observableArrayList(MapZone.values()));
+            adminLocationComboBox.setConverter(new StringConverter<>() {
+                @Override public String toString(MapZone zone) { return zone == null ? "" : zone.getDisplayName(); }
+                @Override public MapZone fromString(String string) { return MapZone.fromDisplayName(string); }
+            });
+        }
+        if (adminCategoryComboBox != null) {
+            adminCategoryComboBox.setConverter(new StringConverter<>() {
+                @Override public String toString(Category category) { return category == null ? "" : category.getCategoryName(); }
+                @Override public Category fromString(String string) { return null; }
+            });
+        }
+        if (categoryRepository != null && adminCategoryComboBox != null) {
+            adminCategoryComboBox.setDisable(true);
+            FxAsync.onFxSuccess(
+                    FxAsync.supply(() -> ClientCacheService.getCategories(categoryRepository)),
+                    this::applyAdminCategories);
+        }
+    }
+
+    private void applyAdminCategories(List<Category> categories) {
+        loadedCategories = categories == null ? List.of() : List.copyOf(categories);
+        if (adminCategoryComboBox == null) return;
+        adminCategoryComboBox.setDisable(false);
+        adminCategoryComboBox.setItems(FXCollections.observableArrayList(loadedCategories));
+        selectCategory(editableItem == null ? null : editableItem.getCategoryId(), currentItem == null ? null : currentItem.getCategoryName());
+    }
+
+    private void populateAdminEditFields(ItemDisplayDto item) {
+        editableItem = loadEditableItem(item);
+        selectedImagePath = null;
+
+        if (adminTitleField != null) adminTitleField.setText(valueOrEmpty(editableItem.getTitle()));
+        if (adminDescriptionArea != null) adminDescriptionArea.setText(valueOrEmpty(editableItem.getDescription()));
+        if (adminStatusComboBox != null) adminStatusComboBox.setValue(editableItem.getStatus());
+        if (adminLocationComboBox != null) adminLocationComboBox.setValue(resolveZone(editableItem.getLocation()));
+        if (adminImagePathLabel != null) adminImagePathLabel.setText(imageLabelText(editableItem.getImagePath()));
+        if (adminSaveStatusLabel != null) {
+            adminSaveStatusLabel.setText("");
+            adminSaveStatusLabel.setVisible(false);
+            adminSaveStatusLabel.setManaged(false);
+        }
+
+        updateAdminImagePreview(editableItem.getImagePath());
+        selectCategory(editableItem.getCategoryId(), item.getCategoryName());
+    }
+
+    private Item loadEditableItem(ItemDisplayDto item) {
+        if (itemRepository != null && item.getId() != null) {
+            Item found = itemRepository.findById(item.getId());
+            if (found != null) return found;
+        }
+        Item fallback = new Item();
+        fallback.setId(item.getId());
+        fallback.setTitle(item.getTitle());
+        fallback.setDescription(item.getDescription());
+        fallback.setImagePath(item.getImagePath());
+        fallback.setStatus(item.getStatus());
+        fallback.setLocation(item.getLocation());
+        return fallback;
+    }
+
+    private void selectCategory(Integer categoryId, String categoryName) {
+        if (adminCategoryComboBox == null || loadedCategories.isEmpty()) return;
+        loadedCategories.stream()
+                .filter(category -> categoryId != null && categoryId.equals(category.getId()))
+                .findFirst()
+                .or(() -> loadedCategories.stream()
+                        .filter(category -> categoryName != null && categoryName.equalsIgnoreCase(category.getCategoryName()))
+                        .findFirst())
+                .ifPresent(adminCategoryComboBox::setValue);
     }
 
     private void updateContextualInstructions(String status) {
@@ -250,37 +373,185 @@ public class ItemDetailController {
     // ==========================================
     @FXML
     public void onUpdateStatusClick() {
-        if (adminStatusComboBox.getValue() != null && currentItem != null && itemRepository != null) {
-            String newStatus = adminStatusComboBox.getValue();
-            setStatusUpdateLoading(true);
+        onSaveChangesClick();
+    }
 
-            // Runs the database save operations on a separate background thread
-            FxAsync.supply(() -> {
-                        itemRepository.updateStatus(currentItem.getId(), newStatus);
-                        return newStatus;
-                    })
-                    // Once the DB finishes, smoothly update the desktop interface elements
-                    .whenComplete((updatedStatus, throwable) -> FxAsync.runOnFxThread(() -> {
-                        setStatusUpdateLoading(false);
-                        if (throwable != null) {
-                            statusLabel.setText("Update failed");
-                            return;
-                        }
-                        ClientCacheService.invalidateDashboardPages();
-                        statusLabel.setText(updatedStatus);
-                        applyStatusStyle(updatedStatus);
-                        updateContextualInstructions(updatedStatus);
-                    }));
+    @FXML
+    public void onSaveChangesClick() {
+        if (currentItem == null || itemRepository == null) return;
+        if (!validateAdminFields()) return;
+
+        setStatusUpdateLoading(true);
+        setAdminMessage("", false);
+
+        FxAsync.supply(() -> {
+                    Item itemToUpdate = buildUpdatedItem();
+                    itemRepository.update(itemToUpdate);
+                    return itemToUpdate;
+                })
+                .whenComplete((updatedItem, throwable) -> FxAsync.runOnFxThread(() -> {
+                    setStatusUpdateLoading(false);
+                    if (throwable != null) {
+                        setAdminMessage("Save failed: " + throwable.getMessage(), true);
+                        return;
+                    }
+                    editableItem = updatedItem;
+                    selectedImagePath = null;
+                    ClientCacheService.invalidateDashboardPages();
+                    ClientCacheService.invalidateImages();
+                    refreshDisplayAfterSave(updatedItem);
+                    setAdminMessage("Changes saved.", true);
+                }));
+    }
+
+    @FXML
+    public void onChangeImageClick() {
+        FileChooser fileChooser = new FileChooser();
+        fileChooser.setTitle("Select Item Photo");
+        fileChooser.getExtensionFilters().add(
+                new FileChooser.ExtensionFilter("Image Files", "*.png", "*.jpg", "*.jpeg", "*.gif"));
+        File selectedFile = fileChooser.showOpenDialog(null);
+        if (selectedFile == null) return;
+        selectedImagePath = selectedFile.getAbsolutePath();
+        if (adminImagePathLabel != null) adminImagePathLabel.setText(selectedFile.getName());
+        if (adminImagePreview != null) adminImagePreview.setImage(new Image(selectedFile.toURI().toString()));
+    }
+
+    private boolean validateAdminFields() {
+        if (adminTitleField != null && adminTitleField.getText().trim().isEmpty()) {
+            setAdminMessage("Title is required.", true);
+            return false;
         }
+        if (adminDescriptionArea != null && adminDescriptionArea.getText().trim().isEmpty()) {
+            setAdminMessage("Description is required.", true);
+            return false;
+        }
+        return true;
+    }
+
+    private Item buildUpdatedItem() {
+        Item base = editableItem != null ? editableItem : loadEditableItem(currentItem);
+        Item updated = new Item();
+        updated.setId(base.getId());
+        updated.setReporterId(base.getReporterId());
+        updated.setReporterName(base.getReporterName());
+        updated.setDateReported(base.getDateReported());
+        updated.setTitle(adminTitleField == null ? base.getTitle() : adminTitleField.getText().trim());
+        updated.setDescription(adminDescriptionArea == null ? base.getDescription() : adminDescriptionArea.getText().trim());
+        updated.setStatus(adminStatusComboBox == null ? base.getStatus() : adminStatusComboBox.getValue());
+        updated.setLocation(resolveEditedLocation(base.getLocation()));
+        Category selectedCategory = adminCategoryComboBox == null ? null : adminCategoryComboBox.getValue();
+        updated.setCategoryId(selectedCategory == null ? base.getCategoryId() : selectedCategory.getId());
+        updated.setMapZone(adminLocationComboBox == null ? base.getMapZone() : adminLocationComboBox.getValue());
+
+        if (selectedImagePath != null && !selectedImagePath.isBlank()) {
+            try {
+                updated.setImagePath(copyImageToUploads(new File(selectedImagePath)));
+            } catch (Exception e) {
+                throw new IllegalStateException("Could not copy selected image.", e);
+            }
+        } else {
+            updated.setImagePath(base.getImagePath());
+        }
+        return updated;
+    }
+
+    private String resolveEditedLocation(String previousLocation) {
+        if (adminLocationComboBox == null || adminLocationComboBox.getValue() == null) {
+            return previousLocation;
+        }
+        MapZone selectedZone = adminLocationComboBox.getValue();
+        String location = selectedZone.getDisplayName();
+        String floorSuffix = extractFloorSuffix(previousLocation);
+        if (selectedZone == MapZone.BUILDING && !floorSuffix.isBlank()) {
+            location += " - " + floorSuffix;
+        }
+        return location;
+    }
+
+    private String extractFloorSuffix(String location) {
+        if (location == null) return "";
+        int separator = location.indexOf(" - ");
+        return separator < 0 ? "" : location.substring(separator + 3).trim();
+    }
+
+    private MapZone resolveZone(String location) {
+        if (location == null || location.isBlank()) return MapZone.ALL_ZONES;
+        for (MapZone zone : MapZone.values()) {
+            if (location.equalsIgnoreCase(zone.getDisplayName())
+                    || location.toLowerCase().startsWith(zone.getDisplayName().toLowerCase() + " - ")) {
+                return zone;
+            }
+        }
+        return MapZone.ALL_ZONES;
+    }
+
+    private void refreshDisplayAfterSave(Item item) {
+        titleLabel.setText(item.getTitle());
+        descriptionLabel.setText(item.getDescription());
+        Category selectedCategory = adminCategoryComboBox == null ? null : adminCategoryComboBox.getValue();
+        categoryLabel.setText(selectedCategory == null ? currentItem.getCategoryName() : selectedCategory.getCategoryName());
+        locationLabel.setText(item.getLocation());
+        statusLabel.setText(item.getStatus());
+        applyStatusStyle(item.getStatus());
+        if (item.getDateReported() != null) {
+            dateLabel.setText(item.getDateReported().format(DateTimeFormatter.ofPattern("MMM dd, yyyy")));
+        }
+        updateContextualInstructions(item.getStatus());
+        updateAdminImagePreview(item.getImagePath());
+        handleImageRendering(new ItemDisplayDto.Builder()
+                .imagePath(item.getImagePath())
+                .build());
     }
 
     private void setStatusUpdateLoading(boolean loading) {
         if (updateStatusButton != null) {
             updateStatusButton.setDisable(loading);
-            updateStatusButton.setText(loading ? "Updating..." : "Update Status");
+            updateStatusButton.setText(loading ? "Saving..." : "Save Changes");
         }
         if (adminStatusComboBox != null) {
             adminStatusComboBox.setDisable(loading);
         }
+        if (adminTitleField != null) adminTitleField.setDisable(loading);
+        if (adminDescriptionArea != null) adminDescriptionArea.setDisable(loading);
+        if (adminCategoryComboBox != null) adminCategoryComboBox.setDisable(loading);
+        if (adminLocationComboBox != null) adminLocationComboBox.setDisable(loading);
+    }
+
+    private void updateAdminImagePreview(String imagePath) {
+        if (adminImagePreview == null) return;
+        Image image = org.example.lfrs_group_4_oop.util.ImageUtils.loadFileImage(imagePath);
+        adminImagePreview.setImage(image);
+    }
+
+    private void setAdminMessage(String message, boolean visible) {
+        if (adminSaveStatusLabel == null) return;
+        adminSaveStatusLabel.setText(message);
+        adminSaveStatusLabel.setVisible(visible);
+        adminSaveStatusLabel.setManaged(visible);
+    }
+
+    private String copyImageToUploads(File sourceFile) throws Exception {
+        if (!sourceFile.exists()) return null;
+        File uploadDir = new File("src/main/resources/org/example/lfrs_group_4_oop/images");
+        if (!uploadDir.exists()) Files.createDirectories(uploadDir.toPath());
+
+        String extension = "";
+        int i = sourceFile.getName().lastIndexOf('.');
+        if (i > 0) extension = sourceFile.getName().substring(i);
+        String uniqueName = UUID.randomUUID() + extension;
+
+        File destinationFile = new File(uploadDir, uniqueName);
+        Files.copy(sourceFile.toPath(), destinationFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        return destinationFile.getPath();
+    }
+
+    private String valueOrEmpty(String value) {
+        return value == null ? "" : value;
+    }
+
+    private String imageLabelText(String imagePath) {
+        if (imagePath == null || imagePath.isBlank()) return "No image selected";
+        return new File(imagePath).getName();
     }
 }
