@@ -17,6 +17,7 @@ import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
@@ -196,8 +197,8 @@ public class ItemDao extends BaseDao implements ItemRepository {
             String encoded = java.net.URLEncoder.encode(keyword, java.nio.charset.StandardCharsets.UTF_8);
             return org.example.lfrs_group_4_oop.util.HttpClientUtils.getList("/api/items?keyword=" + encoded, Item.class);
         }
-        String sql = BASE_SELECT + " WHERE items.description LIKE ?";
-        return executeQuery(sql, "%" + keyword + "%");
+        String sql = BASE_SELECT + " WHERE LOWER(items.description) LIKE ?";
+        return executeQuery(sql, toContainsPattern(keyword));
     }
 
     /**
@@ -509,8 +510,8 @@ public class ItemDao extends BaseDao implements ItemRepository {
         }
 
         if (criteria.keyword() != null && !criteria.keyword().isBlank()) {
-            sql.append(" AND (items.title LIKE ? OR items.description LIKE ? OR items.location LIKE ?)");
-            String keywordPattern = "%" + criteria.keyword() + "%";
+            sql.append(" AND (LOWER(items.title) LIKE ? OR LOWER(items.description) LIKE ? OR LOWER(items.location) LIKE ?)");
+            String keywordPattern = toContainsPattern(criteria.keyword());
             params.add(keywordPattern);
             params.add(keywordPattern);
             params.add(keywordPattern);
@@ -530,8 +531,8 @@ public class ItemDao extends BaseDao implements ItemRepository {
         if (criteria.location() != null
                 && !criteria.location().isBlank()
                 && !"All Locations".equalsIgnoreCase(criteria.location())) {
-            sql.append(" AND items.location LIKE ?");
-            params.add(criteria.location().trim() + "%");
+            sql.append(" AND LOWER(items.location) LIKE ?");
+            params.add(criteria.location().trim().toLowerCase(Locale.ROOT) + "%");
         }
 
         if (criteria.year() != null) {
@@ -622,6 +623,10 @@ public class ItemDao extends BaseDao implements ItemRepository {
             return null;
         }
         return location;
+    }
+
+    private String toContainsPattern(String value) {
+        return "%" + (value == null ? "" : value.trim().toLowerCase(Locale.ROOT)) + "%";
     }
 
     private DateRange buildDateRange(Integer year, Integer month) {
