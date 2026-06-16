@@ -14,8 +14,12 @@ import javafx.scene.paint.Color;
 import org.example.lfrs_group_4_oop.SceneManager;
 import org.example.lfrs_group_4_oop.entity.User;
 import org.example.lfrs_group_4_oop.exception.ValidationException;
+import org.example.lfrs_group_4_oop.util.ImageUtils;
 
 import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.util.UUID;
 
 /**
  * Controller responsible for orchestrating user profile management.
@@ -196,23 +200,16 @@ public class UserController {
      */
     private void loadAvatar() {
         if (avatarImageView != null) {
-            Image image = null;
             boolean hasUploadedAvatar = currentUser.getAvatarPath() != null && !currentUser.getAvatarPath().isEmpty();
-            
+            Image image = null;
+
             if (hasUploadedAvatar) {
-                File file = new File(currentUser.getAvatarPath());
-                if (file.exists()) {
-                    image = new Image(file.toURI().toString());
-                } else {
-                    hasUploadedAvatar = false; // Fall back to placeholder if file was deleted externally
-                }
+                image = ImageUtils.loadFileImage(currentUser.getAvatarPath());
+                hasUploadedAvatar = image != null;
             }
-            
+
             if (image == null) {
-                java.io.InputStream resource = getClass().getResourceAsStream("/org/example/lfrs_group_4_oop/images/placeholder-avatar.png");
-                if (resource != null) {
-                    image = new Image(resource);
-                }
+                image = ImageUtils.loadResourceImage("/org/example/lfrs_group_4_oop/images/placeholder-avatar.png");
             }
 
             avatarImageView.setImage(image);
@@ -331,7 +328,7 @@ public class UserController {
         File selectedFile = fileChooser.showOpenDialog(avatarImageView.getScene().getWindow());
         if (selectedFile != null) {
             try {
-                currentUser.setAvatarPath(selectedFile.getAbsolutePath());
+                currentUser.setAvatarPath(copyAvatarToUploads(selectedFile));
                 userModel.updateProfile(currentUser);
                 loadAvatar();
                 showStatus("Avatar updated successfully!", false);
@@ -340,6 +337,28 @@ public class UserController {
                 showStatus("Error updating avatar: " + ex.getMessage(), true);
             }
         }
+    }
+
+    private String copyAvatarToUploads(File sourceFile) throws Exception {
+        if (!sourceFile.exists()) {
+            return null;
+        }
+
+        File uploadDir = new File("src/main/resources/org/example/lfrs_group_4_oop/images");
+        if (!uploadDir.exists()) {
+            uploadDir.mkdirs();
+        }
+
+        String extension = "";
+        int i = sourceFile.getName().lastIndexOf('.');
+        if (i > 0) {
+            extension = sourceFile.getName().substring(i);
+        }
+
+        String uniqueName = UUID.randomUUID() + extension;
+        File destinationFile = new File(uploadDir, uniqueName);
+        Files.copy(sourceFile.toPath(), destinationFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        return "uploads/" + uniqueName;
     }
 
     /**
