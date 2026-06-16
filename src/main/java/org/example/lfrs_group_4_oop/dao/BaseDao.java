@@ -10,12 +10,24 @@ import java.sql.SQLException;
  */
 public abstract class BaseDao {
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private javax.sql.DataSource dataSource;
+
     /**
      * Helper to get a database connection.
+     * Routes connection dynamically to Spring's DataSource (PostgreSQL) in production,
+     * or SQLite DatabaseManager locally.
      * @return Connection object.
      * @throws SQLException on database error.
      */
     protected Connection getConnection() throws SQLException {
+        if (dataSource != null) {
+            String activeProfiles = System.getProperty("spring.profiles.active", 
+                    System.getenv().getOrDefault("SPRING_PROFILES_ACTIVE", ""));
+            if (activeProfiles.contains("prod")) {
+                return dataSource.getConnection();
+            }
+        }
         return DatabaseManager.getConnection();
     }
 }
