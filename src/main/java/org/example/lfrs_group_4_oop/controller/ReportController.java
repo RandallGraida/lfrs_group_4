@@ -698,24 +698,7 @@ public class ReportController {
 
     @FXML
     public void onAdminSelectImageClick() {
-        Alert choiceAlert = new Alert(Alert.AlertType.CONFIRMATION);
-        choiceAlert.setTitle("Add Found Item Photo");
-        choiceAlert.setHeaderText("How would you like to provide the found item image?");
-        choiceAlert.setContentText("Choose an option below:");
-
-        ButtonType btnDevice = new ButtonType("Upload from Device");
-        ButtonType btnCamera = new ButtonType("Take Picture Now");
-        ButtonType btnCancel = new ButtonType("Cancel", ButtonData.CANCEL_CLOSE);
-
-        choiceAlert.getButtonTypes().setAll(btnDevice, btnCamera, btnCancel);
-
-        choiceAlert.showAndWait().ifPresent(response -> {
-            if (response == btnDevice) {
-                handleDeviceUploadForAdmin();
-            } else if (response == btnCamera) {
-                openLiveCameraCaptureModal(true);
-            }
-        });
+        handleDeviceUploadForAdmin();
     }
 
     private String copyImageToUploads(File sourceFile) throws Exception {
