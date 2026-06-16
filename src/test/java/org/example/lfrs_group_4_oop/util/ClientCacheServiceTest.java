@@ -47,7 +47,7 @@ class ClientCacheServiceTest {
     @Test
     void dashboardPageCache_WorksCorrectly() {
         DashboardQueryState queryState = new DashboardQueryState(
-                "phone", "Lost", 1, 2026, 5, 7, 2, 10);
+                "phone", "Lost", 1, 2026, 5, 7, "Court", 2, 10);
         ItemDisplayDto dto = new ItemDisplayDto.Builder()
                 .id(1)
                 .title("Phone")
@@ -84,9 +84,9 @@ class ClientCacheServiceTest {
     @Test
     void dashboardMetricsCache_UsesFilterOnlyKey() {
         DashboardQueryState firstPage = new DashboardQueryState(
-                "phone", "Lost", 1, 2026, 5, 7, 1, 10);
+                "phone", "Lost", 1, 2026, 5, 7, "Court", 1, 10);
         DashboardQueryState secondPage = new DashboardQueryState(
-                "phone", "Lost", 1, 2026, 5, 7, 2, 10);
+                "phone", "Lost", 1, 2026, 5, 7, "Court", 2, 10);
         DashboardMetrics metrics = new DashboardMetrics(12, 12, 0, 0, 0);
 
         ClientCacheService.putDashboardMetrics(firstPage, metrics);
@@ -97,9 +97,9 @@ class ClientCacheServiceTest {
     @Test
     void dashboardTrendsCache_UsesFilterOnlyKey() {
         DashboardQueryState firstPage = new DashboardQueryState(
-                "phone", "Lost", 1, 2026, 5, 7, 1, 10);
+                "phone", "Lost", 1, 2026, 5, 7, "Court", 1, 10);
         DashboardQueryState secondPage = new DashboardQueryState(
-                "phone", "Lost", 1, 2026, 5, 7, 2, 10);
+                "phone", "Lost", 1, 2026, 5, 7, "Court", 2, 10);
         TrendMetrics trends = new TrendMetrics(
                 new StatusTrend(10, 5, 100.0),
                 new StatusTrend(6, 4, 50.0),

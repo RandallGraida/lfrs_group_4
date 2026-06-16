@@ -50,7 +50,7 @@ class AiControllerTest {
     @Test
     void parseSearchReturnsCriteria() {
         AiService aiService = mock(AiService.class);
-        ItemSearchCriteria criteria = new ItemSearchCriteria("keys", "Lost", 1, 2026, 6, null);
+        ItemSearchCriteria criteria = new ItemSearchCriteria("keys", "Lost", 1, 2026, 6, null, null);
         when(aiService.parseSearch("lost keys")).thenReturn(criteria);
         AiController controller = new AiController(aiService);
 

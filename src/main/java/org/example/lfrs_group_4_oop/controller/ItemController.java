@@ -83,13 +83,14 @@ public class ItemController {
             @org.springframework.web.bind.annotation.RequestParam(required = false) Integer year,
             @org.springframework.web.bind.annotation.RequestParam(required = false) Integer month,
             @org.springframework.web.bind.annotation.RequestParam(required = false) Integer reporterId,
+            @org.springframework.web.bind.annotation.RequestParam(required = false) String location,
             @org.springframework.web.bind.annotation.RequestParam(required = false) Integer page,
             @org.springframework.web.bind.annotation.RequestParam(required = false) Integer size) {
         return CompletableFuture.supplyAsync(() -> {
             try {
-                ItemSearchCriteria criteria = new ItemSearchCriteria(keyword, status, categoryId, year, month, reporterId);
+                ItemSearchCriteria criteria = new ItemSearchCriteria(keyword, status, categoryId, year, month, reporterId, location);
                 if (page == null && size == null) {
-                    List<Item> items = itemRepository.searchWithFilters(keyword, status, categoryId, year, month, reporterId);
+                    List<Item> items = itemRepository.searchWithFilters(criteria);
                     return org.springframework.http.ResponseEntity.ok(items);
                 }
 
@@ -117,10 +118,11 @@ public class ItemController {
             @org.springframework.web.bind.annotation.RequestParam(required = false) Integer categoryId,
             @org.springframework.web.bind.annotation.RequestParam(required = false) Integer year,
             @org.springframework.web.bind.annotation.RequestParam(required = false) Integer month,
-            @org.springframework.web.bind.annotation.RequestParam(required = false) Integer reporterId) {
+            @org.springframework.web.bind.annotation.RequestParam(required = false) Integer reporterId,
+            @org.springframework.web.bind.annotation.RequestParam(required = false) String location) {
         return CompletableFuture.supplyAsync(() -> {
             try {
-                ItemSearchCriteria criteria = new ItemSearchCriteria(keyword, status, categoryId, year, month, reporterId);
+                ItemSearchCriteria criteria = new ItemSearchCriteria(keyword, status, categoryId, year, month, reporterId, location);
                 return org.springframework.http.ResponseEntity.ok(itemRepository.countMetricsWithFilters(criteria));
             } catch (Exception _) {
                 return org.springframework.http.ResponseEntity.badRequest().build();

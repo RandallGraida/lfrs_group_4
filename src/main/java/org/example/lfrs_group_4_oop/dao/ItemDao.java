@@ -233,12 +233,16 @@ public class ItemDao extends BaseDao implements ItemRepository {
      */
     @Override
     public List<Item> searchWithFilters(String keyword, String status, Integer categoryId, Integer year, Integer month, Integer reporterId) {
+        return searchWithFilters(new ItemSearchCriteria(keyword, status, categoryId, year, month, reporterId, null));
+    }
+
+    @Override
+    public List<Item> searchWithFilters(ItemSearchCriteria criteria) {
         if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
             return org.example.lfrs_group_4_oop.util.HttpClientUtils.getList(
-                    buildItemQueryPath(new ItemSearchCriteria(keyword, status, categoryId, year, month, reporterId), null, null),
+                    buildItemQueryPath(criteria, null, null),
                     Item.class);
         }
-        ItemSearchCriteria criteria = new ItemSearchCriteria(keyword, status, categoryId, year, month, reporterId);
         QueryParts queryParts = buildFilterClause(criteria);
         String sql = BASE_SELECT + queryParts.whereClause() + " ORDER BY items.date_reported DESC, items.id DESC";
         return executeQuery(sql, queryParts.params().toArray());
@@ -523,6 +527,12 @@ public class ItemDao extends BaseDao implements ItemRepository {
             sql.append(" AND items.reporter_id = ?");
             params.add(criteria.reporterId());
         }
+        if (criteria.location() != null
+                && !criteria.location().isBlank()
+                && !"All Locations".equalsIgnoreCase(criteria.location())) {
+            sql.append(" AND items.location LIKE ?");
+            params.add(criteria.location().trim() + "%");
+        }
 
         if (criteria.year() != null) {
             DateRange dateRange = buildDateRange(criteria.year(), criteria.month());
@@ -561,6 +571,7 @@ public class ItemDao extends BaseDao implements ItemRepository {
             addParam(params, "year", criteria.year());
             addParam(params, "month", criteria.month());
             addParam(params, "reporterId", criteria.reporterId());
+            addParam(params, "location", normalizeLocation(criteria.location()));
         }
         addParam(params, "page", page);
         addParam(params, "size", size);
@@ -580,6 +591,7 @@ public class ItemDao extends BaseDao implements ItemRepository {
             addParam(params, "year", criteria.year());
             addParam(params, "month", criteria.month());
             addParam(params, "reporterId", criteria.reporterId());
+            addParam(params, "location", normalizeLocation(criteria.location()));
         }
         if (!params.isEmpty()) {
             query.append("?").append(String.join("&", params));
@@ -603,6 +615,13 @@ public class ItemDao extends BaseDao implements ItemRepository {
             return null;
         }
         return status;
+    }
+
+    private String normalizeLocation(String location) {
+        if (location == null || location.isBlank() || "All Locations".equalsIgnoreCase(location)) {
+            return null;
+        }
+        return location;
     }
 
     private DateRange buildDateRange(Integer year, Integer month) {

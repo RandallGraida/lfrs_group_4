@@ -130,6 +130,7 @@ public class AiService {
                     criteria.categoryId(),
                     criteria.year(),
                     normalizeMonth(criteria.month()),
+                    null,
                     null);
         } catch (IOException e) {
             throw new ResponseStatusException(BAD_GATEWAY, "Gemini returned invalid search filters.", e);
@@ -339,6 +340,7 @@ public class AiService {
                     intent.categoryId(),
                     intent.year(),
                     intent.month(),
+                    null,
                     null);
             for (Item item : itemRepository.searchWithFilters(criteria, 1, CONTEXT_ITEM_LIMIT)) {
                 if (addedIds.add(item.getId())) {
@@ -354,6 +356,7 @@ public class AiService {
                     intent.categoryId(),
                     intent.year(),
                     intent.month(),
+                    null,
                     null);
             for (Item item : itemRepository.searchWithFilters(criteria, 1, CONTEXT_ITEM_LIMIT)) {
                 if (addedIds.add(item.getId())) {
@@ -366,7 +369,7 @@ public class AiService {
     }
 
     private List<Item> loadRecentFoundItems() {
-        ItemSearchCriteria criteria = new ItemSearchCriteria(null, "Found", null, null, null, null);
+        ItemSearchCriteria criteria = new ItemSearchCriteria(null, "Found", null, null, null, null, null);
         return itemRepository.searchWithFilters(criteria, 1, CONTEXT_ITEM_LIMIT).stream()
                 .filter(item -> "Found".equalsIgnoreCase(item.getStatus()))
                 .sorted(Comparator.comparing(Item::getDateReported, Comparator.nullsLast(Comparator.reverseOrder()))

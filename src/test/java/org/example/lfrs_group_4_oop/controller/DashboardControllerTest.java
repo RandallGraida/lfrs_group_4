@@ -59,6 +59,7 @@ public class DashboardControllerTest {
     private Label unclaimedLabel;
     private TableView<ItemDisplayDto> itemTable;
     private TextField searchField;
+    private TextField locationFilter;
     private ComboBox<String> statusFilter;
     private VBox filterPanel;
     private ComboBox<Category> categoryFilter;
@@ -93,6 +94,7 @@ public class DashboardControllerTest {
         unclaimedLabel = new Label();
         itemTable = new TableView<>();
         searchField = new TextField();
+        locationFilter = new TextField("All Locations");
         statusFilter = new ComboBox<>();
         filterPanel = new VBox();
         categoryFilter = new ComboBox<>();
@@ -112,6 +114,7 @@ public class DashboardControllerTest {
         setPrivateField(dashboardController, "unclaimedLabel", unclaimedLabel);
         setPrivateField(dashboardController, "itemTable", itemTable);
         setPrivateField(dashboardController, "searchField", searchField);
+        setPrivateField(dashboardController, "locationFilter", locationFilter);
         setPrivateField(dashboardController, "statusFilter", statusFilter);
         setPrivateField(dashboardController, "filterPanel", filterPanel);
         setPrivateField(dashboardController, "categoryFilter", categoryFilter);
@@ -224,6 +227,7 @@ public class DashboardControllerTest {
         // Act
         searchField.setText("Phone");
         statusFilter.setValue("Lost");
+        locationFilter.setText("Court");
         dashboardController.onPerformSearchClick();
         waitForFx(() -> itemTable.getItems().size() == 1);
 
@@ -237,7 +241,9 @@ public class DashboardControllerTest {
         assertEquals("0", unclaimedLabel.getText());
         verify(itemRepository, org.mockito.Mockito.atLeastOnce())
                 .searchWithFilters(argThat(criteria ->
-                        "Phone".equals(criteria.keyword()) && "Lost".equals(criteria.status())), eq(1), eq(10));
+                        "Phone".equals(criteria.keyword())
+                                && "Lost".equals(criteria.status())
+                                && "Court".equals(criteria.location())), eq(1), eq(10));
     }
 
     @Test

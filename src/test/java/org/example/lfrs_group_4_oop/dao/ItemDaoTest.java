@@ -81,9 +81,36 @@ public class ItemDaoTest {
         itemDao.save(createItem("Plain Title", "Red Lego keychain attached to keys", null, LocalDateTime.now(), "Found", "Parking Lot", null, null));
         itemDao.save(createItem("Plain Title", "Generic item", null, LocalDateTime.now(), "Found", "Main Library", null, null));
 
-        assertEquals(1, itemDao.searchWithFilters(new ItemSearchCriteria("MacBook", null, null, null, null, null), 1, 10).size());
-        assertEquals(1, itemDao.searchWithFilters(new ItemSearchCriteria("Lego", null, null, null, null, null), 1, 10).size());
-        assertEquals(1, itemDao.searchWithFilters(new ItemSearchCriteria("Library", null, null, null, null, null), 1, 10).size());
+        assertEquals(1, itemDao.searchWithFilters(new ItemSearchCriteria("MacBook", null, null, null, null, null, null), 1, 10).size());
+        assertEquals(1, itemDao.searchWithFilters(new ItemSearchCriteria("Lego", null, null, null, null, null, null), 1, 10).size());
+        assertEquals(1, itemDao.searchWithFilters(new ItemSearchCriteria("Library", null, null, null, null, null, null), 1, 10).size());
+    }
+
+    @Test
+    public void testSearchWithFiltersLocationMatchesCampusZone() {
+        itemDao.save(createItem("Wallet", "Lost wallet", null, LocalDateTime.now(), "Lost", "Court", null, null));
+        itemDao.save(createItem("Phone", "Found phone", null, LocalDateTime.now(), "Found", "Kubos and Leon Arcillas", null, null));
+        itemDao.save(createItem("Bag", "Lost bag", null, LocalDateTime.now(), "Lost", "Court", null, null));
+
+        ItemSearchCriteria criteria = new ItemSearchCriteria(null, "Lost", null, null, null, null, "Court");
+        List<Item> results = itemDao.searchWithFilters(criteria, 1, 10);
+
+        assertEquals(2, results.size());
+        assertTrue(results.stream().allMatch(item -> "Lost".equals(item.getStatus())));
+        assertTrue(results.stream().allMatch(item -> item.getLocation().startsWith("Court")));
+    }
+
+    @Test
+    public void testSearchWithFiltersLocationSupportsBuildingFloorPrefix() {
+        itemDao.save(createItem("ID", "Lost ID", null, LocalDateTime.now(), "Lost", "Building (Main Complex) - 1st Floor", null, null));
+        itemDao.save(createItem("Notebook", "Lost notebook", null, LocalDateTime.now(), "Lost", "Building (Main Complex) - 3rd Floor", null, null));
+        itemDao.save(createItem("Ball", "Found ball", null, LocalDateTime.now(), "Found", "Court", null, null));
+
+        ItemSearchCriteria criteria = new ItemSearchCriteria(null, null, null, null, null, null, "Building (Main Complex)");
+        List<Item> results = itemDao.searchWithFilters(criteria, 1, 10);
+
+        assertEquals(2, results.size());
+        assertTrue(results.stream().allMatch(item -> item.getLocation().startsWith("Building (Main Complex)")));
     }
 
     @Test
@@ -148,7 +175,7 @@ public class ItemDaoTest {
         saveItemWithDate("Lost", LocalDateTime.of(2026, 5, 3, 10, 0));
         saveItemWithDate("Found", LocalDateTime.of(2026, 5, 4, 10, 0));
 
-        ItemSearchCriteria criteria = new ItemSearchCriteria(null, "Lost", null, 2026, 5, null);
+        ItemSearchCriteria criteria = new ItemSearchCriteria(null, "Lost", null, 2026, 5, null, null);
 
         List<Item> firstPage = itemDao.searchWithFilters(criteria, 1, 2);
         List<Item> secondPage = itemDao.searchWithFilters(criteria, 2, 2);
@@ -168,7 +195,7 @@ public class ItemDaoTest {
         saveItemWithDate("Claimed", LocalDateTime.of(2026, 5, 4, 10, 0));
 
         DashboardMetrics metrics = itemDao.countMetricsWithFilters(
-                new ItemSearchCriteria(null, null, null, null, null, null));
+                new ItemSearchCriteria(null, null, null, null, null, null, null));
 
         assertEquals(4L, metrics.total());
         assertEquals(2L, metrics.lost());
@@ -185,13 +212,29 @@ public class ItemDaoTest {
         saveItemWithDate("Claimed", LocalDateTime.of(2026, 5, 4, 10, 0));
 
         DashboardMetrics metrics = itemDao.countMetricsWithFilters(
-                new ItemSearchCriteria(null, "Lost", null, null, null, null));
+                new ItemSearchCriteria(null, "Lost", null, null, null, null, null));
 
         assertEquals(2L, metrics.total());
         assertEquals(2L, metrics.lost());
         assertEquals(0L, metrics.found());
         assertEquals(0L, metrics.claimed());
         assertEquals(0L, metrics.unclaimed());
+    }
+
+    @Test
+    public void testCountMetricsWithFilters_RespectsLocation() {
+        itemDao.save(createItem("Wallet", "Lost wallet", null, LocalDateTime.of(2026, 5, 1, 10, 0), "Lost", "Court", null, null));
+        itemDao.save(createItem("Phone", "Found phone", null, LocalDateTime.of(2026, 5, 2, 10, 0), "Found", "Court", null, null));
+        itemDao.save(createItem("Bag", "Lost bag", null, LocalDateTime.of(2026, 5, 3, 10, 0), "Lost", "Kubos and Leon Arcillas", null, null));
+
+        DashboardMetrics metrics = itemDao.countMetricsWithFilters(
+                new ItemSearchCriteria(null, null, null, null, null, null, "Court"));
+
+        assertEquals(2L, metrics.total());
+        assertEquals(1L, metrics.lost());
+        assertEquals(1L, metrics.found());
+        assertEquals(0L, metrics.claimed());
+        assertEquals(1L, metrics.unclaimed());
     }
 
     @Test
@@ -244,7 +287,7 @@ public class ItemDaoTest {
                 202));
 
         DashboardMetrics metrics = itemDao.countMetricsWithFilters(
-                new ItemSearchCriteria("Blue", null, 101, 2026, 5, 201));
+                new ItemSearchCriteria("Blue", null, 101, 2026, 5, 201, null));
 
         assertEquals(2L, metrics.total());
         assertEquals(1L, metrics.lost());

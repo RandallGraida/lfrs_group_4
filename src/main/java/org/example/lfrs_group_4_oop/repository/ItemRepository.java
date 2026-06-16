@@ -26,6 +26,8 @@ public interface ItemRepository extends BaseRepository<Item> {
      */
     List<Item> searchWithFilters(String keyword, String status, Integer categoryId, Integer year, Integer month, Integer reporterId);
 
+    List<Item> searchWithFilters(ItemSearchCriteria criteria);
+
     List<Item> searchWithFilters(ItemSearchCriteria criteria, int page, int size);
 
     long countWithFilters(ItemSearchCriteria criteria);

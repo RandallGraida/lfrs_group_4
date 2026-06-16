@@ -61,7 +61,7 @@ class ItemControllerApiTest {
         when(itemRepository.countWithFilters(any(ItemSearchCriteria.class))).thenReturn(11L);
 
         ResponseEntity<?> response = controller.getItems(
-                "phone", "Lost", 1, 2026, 5, 7, 2, 5).join();
+                "phone", "Lost", 1, 2026, 5, 7, "Court", 2, 5).join();
 
         assertTrue(response.getStatusCode().is2xxSuccessful());
         assertInstanceOf(PaginatedResponse.class, response.getBody());
@@ -80,6 +80,7 @@ class ItemControllerApiTest {
         assertEquals(2026, captor.getValue().year());
         assertEquals(5, captor.getValue().month());
         assertEquals(7, captor.getValue().reporterId());
+        assertEquals("Court", captor.getValue().location());
     }
 
     @Test
@@ -96,7 +97,7 @@ class ItemControllerApiTest {
         when(itemRepository.countMetricsWithFilters(any(ItemSearchCriteria.class))).thenReturn(metrics);
 
         ResponseEntity<DashboardMetrics> response = controller.getDashboardMetrics(
-                "phone", "Lost", 1, 2026, 5, 7).join();
+                "phone", "Lost", 1, 2026, 5, 7, "Kubos and Leon Arcillas").join();
 
         assertTrue(response.getStatusCode().is2xxSuccessful());
         assertEquals(metrics, response.getBody());
@@ -109,5 +110,6 @@ class ItemControllerApiTest {
         assertEquals(2026, captor.getValue().year());
         assertEquals(5, captor.getValue().month());
         assertEquals(7, captor.getValue().reporterId());
+        assertEquals("Kubos and Leon Arcillas", captor.getValue().location());
     }
 }

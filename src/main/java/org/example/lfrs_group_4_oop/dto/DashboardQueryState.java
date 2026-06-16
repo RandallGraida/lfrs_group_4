@@ -10,33 +10,36 @@ public record DashboardQueryState(
         Integer year,
         Integer month,
         Integer reporterId,
+        String location,
         int page,
         int size) {
 
     public ItemSearchCriteria toCriteria() {
-        return new ItemSearchCriteria(keyword, status, categoryId, year, month, reporterId);
+        return new ItemSearchCriteria(keyword, status, categoryId, year, month, reporterId, location);
     }
 
     public String toCacheKey() {
-        return "%s|%s|%s|%s|%s|%s|%d|%d".formatted(
+        return "%s|%s|%s|%s|%s|%s|%s|%d|%d".formatted(
                 normalize(keyword),
                 normalize(status),
                 categoryId,
                 year,
                 month,
                 reporterId,
+                normalize(location),
                 page,
                 size);
     }
 
     public String toFilterCacheKey() {
-        return "%s|%s|%s|%s|%s|%s".formatted(
+        return "%s|%s|%s|%s|%s|%s|%s".formatted(
                 normalize(keyword),
                 normalize(status),
                 categoryId,
                 year,
                 month,
-                reporterId);
+                reporterId,
+                normalize(location));
     }
 
     private String normalize(String value) {

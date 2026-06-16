@@ -4,12 +4,17 @@ import javafx.animation.FadeTransition;
 import javafx.animation.TranslateTransition;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
+import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.Rectangle;
+import javafx.stage.Popup;
 import javafx.util.Duration;
 import javafx.util.StringConverter;
 import org.example.lfrs_group_4_oop.SceneManager;
@@ -21,6 +26,7 @@ import org.example.lfrs_group_4_oop.dto.StatusTrend;
 import org.example.lfrs_group_4_oop.dto.TrendMetrics;
 import org.example.lfrs_group_4_oop.entity.Category;
 import org.example.lfrs_group_4_oop.entity.Item;
+import org.example.lfrs_group_4_oop.entity.MapZone;
 import org.example.lfrs_group_4_oop.entity.User;
 import org.example.lfrs_group_4_oop.repository.CategoryRepository;
 import org.example.lfrs_group_4_oop.repository.ItemRepository;
@@ -54,6 +60,7 @@ public class DashboardController {
     private static final Logger LOGGER = Logger.getLogger(DashboardController.class.getName());
     private static final String STYLE_ACTIVE = "active";
     private static final int CHAT_BUBBLE_MAX_WIDTH = 320;
+    private static final String ALL_LOCATIONS = "All Locations";
 
     @FXML
     private Label welcomeLabel;
@@ -108,6 +115,9 @@ public class DashboardController {
 
     @FXML
     private TextField searchField;
+
+    @FXML
+    private TextField locationFilter;
 
     @FXML
     private VBox filterPanel;
@@ -302,6 +312,12 @@ public class DashboardController {
 
         if (searchButton != null) {
             org.example.lfrs_group_4_oop.util.AnimationUtils.makeTactile(searchButton);
+        }
+
+        if (locationFilter != null) {
+            locationFilter.setEditable(false);
+            locationFilter.setText(ALL_LOCATIONS);
+            locationFilter.setOnMouseClicked(_ -> openLocationPicker());
         }
     }
 
@@ -542,9 +558,101 @@ public class DashboardController {
         if (searchField != null) searchField.clear();
         if (statusFilter != null) statusFilter.setValue(null);
         if (categoryFilter != null) categoryFilter.getSelectionModel().selectFirst();
+        if (locationFilter != null) locationFilter.setText(ALL_LOCATIONS);
         if (yearFilter != null) yearFilter.setValue(null);
         if (monthFilter != null) monthFilter.setValue(null);
 
+        onPerformSearchClick();
+    }
+
+    private void openLocationPicker() {
+        try {
+            Popup popup = new Popup();
+            popup.setAutoHide(true);
+
+            VBox popupContainer = new VBox(10);
+            popupContainer.setPadding(new Insets(12));
+            popupContainer.setStyle(
+                    "-fx-background-color: #FFFFFF;" +
+                            "-fx-background-radius: 8px;" +
+                            "-fx-border-color: #E2E8F0;" +
+                            "-fx-border-radius: 8px;" +
+                            "-fx-border-width: 1px;" +
+                            "-fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.12), 12, 0, 0, 4);");
+
+            Label hintLabel = new Label("Select Location");
+            hintLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: #1E293B;");
+            popupContainer.getChildren().add(hintLabel);
+
+            Button allLocationsButton = new Button(ALL_LOCATIONS);
+            allLocationsButton.setMaxWidth(Double.MAX_VALUE);
+            allLocationsButton.setOnAction(_ -> {
+                applyLocationSelection(ALL_LOCATIONS);
+                popup.hide();
+            });
+            popupContainer.getChildren().add(allLocationsButton);
+
+            String imagePath = "/org/example/lfrs_group_4_oop/images/image_f887a4.png";
+            java.net.URL imageUrl = getClass().getResource(imagePath);
+            if (imageUrl == null) {
+                LOGGER.warning("Dashboard location picker map asset not found: " + imagePath);
+                return;
+            }
+
+            ImageView mapImage = new ImageView(new Image(imageUrl.toExternalForm()));
+            mapImage.setFitWidth(380);
+            mapImage.setPreserveRatio(true);
+
+            Pane mapPane = new Pane(mapImage);
+            addLocationZone(mapPane, popup, 15, 15, 115, 310, MapZone.BUILDING, true);
+            addLocationZone(mapPane, popup, 150, 15, 90, 180, MapZone.KUBOS_LEON_ARCILLAS, false);
+            addLocationZone(mapPane, popup, 245, 15, 120, 140, MapZone.PARKING_GATE, false);
+            addLocationZone(mapPane, popup, 150, 200, 90, 125, MapZone.NEAR_COURT, false);
+            addLocationZone(mapPane, popup, 245, 200, 120, 125, MapZone.COURT, false);
+            addLocationZone(mapPane, popup, 35, 335, 200, 35, MapZone.CANTEEN, false);
+            popupContainer.getChildren().add(mapPane);
+
+            popup.getContent().add(popupContainer);
+            javafx.geometry.Bounds bounds = locationFilter.localToScreen(locationFilter.getBoundsInLocal());
+            if (bounds != null) {
+                popup.show(locationFilter, bounds.getMinX(), bounds.getMaxY() + 4);
+            }
+        } catch (Exception e) {
+            LOGGER.log(java.util.logging.Level.WARNING, "Could not open dashboard location picker", e);
+        }
+    }
+
+    private void addLocationZone(Pane container, Popup popup, double x, double y, double width, double height, MapZone zone, boolean needsFloor) {
+        Rectangle overlay = new Rectangle(x, y, width, height);
+        overlay.setStyle("-fx-fill: rgba(255, 255, 255, 0.01); -fx-cursor: hand;");
+        overlay.setOnMouseEntered(_ -> overlay.setStyle("-fx-fill: rgba(194, 39, 39, 0.15); -fx-stroke: #C22727; -fx-stroke-width: 1.5px; -fx-cursor: hand;"));
+        overlay.setOnMouseExited(_ -> overlay.setStyle("-fx-fill: rgba(255, 255, 255, 0.01); -fx-stroke: transparent; -fx-cursor: hand;"));
+        overlay.setOnMouseClicked(_ -> {
+            if (needsFloor) {
+                List<String> floors = List.of("All Floors", "1st Floor", "2nd Floor", "3rd Floor", "4th Floor");
+                ChoiceDialog<String> floorDialog = new ChoiceDialog<>("All Floors", floors);
+                floorDialog.setTitle("Floor Selection");
+                floorDialog.setHeaderText(zone.getDisplayName());
+                floorDialog.setContentText("Select level:");
+                floorDialog.showAndWait().ifPresent(selectedFloor -> {
+                    String location = "All Floors".equals(selectedFloor)
+                            ? zone.getDisplayName()
+                            : zone.getDisplayName() + " - " + selectedFloor;
+                    applyLocationSelection(location);
+                    popup.hide();
+                });
+                return;
+            }
+            applyLocationSelection(zone.getDisplayName());
+            popup.hide();
+        });
+        container.getChildren().add(overlay);
+    }
+
+    private void applyLocationSelection(String location) {
+        if (locationFilter != null) {
+            locationFilter.setText(location == null || location.isBlank() ? ALL_LOCATIONS : location);
+        }
         onPerformSearchClick();
     }
 
@@ -983,6 +1091,7 @@ public class DashboardController {
             month = java.time.Month.valueOf(monthFilter.getValue().toUpperCase()).getValue();
         }
         Integer reporterId = isMyReportsView && currentUser != null ? currentUser.getId() : null;
+        String selectedLocation = locationFilter == null ? null : locationFilter.getText();
 
         return new DashboardQueryState(
                 keyword,
@@ -991,6 +1100,7 @@ public class DashboardController {
                 year,
                 month,
                 reporterId,
+                selectedLocation,
                 Math.max(1, requestedPage),
                 Math.max(1, pageSize));
     }

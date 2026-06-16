@@ -9,5 +9,6 @@ public record ItemSearchCriteria(
         Integer categoryId,
         Integer year,
         Integer month,
-        Integer reporterId) {
+        Integer reporterId,
+        String location) {
 }
