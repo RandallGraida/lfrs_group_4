@@ -14,7 +14,6 @@ import java.sql.Statement;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
-import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
@@ -30,9 +29,6 @@ import java.util.logging.Logger;
 public class DatabaseSeeder implements CommandLineRunner {
 
     private static final Logger LOGGER = Logger.getLogger(DatabaseSeeder.class.getName());
-    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-    private static final long RANDOM_SEED = 42L;
-
     private static final String ADMIN_EMAIL_DEFAULT = "randall.graida@gmail.com";
     private static final String ADMIN_AVATAR_DEFAULT = "uploads/placeholder-avatar.png";
 
@@ -117,17 +113,19 @@ public class DatabaseSeeder implements CommandLineRunner {
 
     private void seedCategories(Connection conn) throws SQLException {
         LOGGER.info("Verifying default categories...");
-        String[] categories = {
-            "Electronics", "Documents", "Personal Items", "Other",
-            "Clothing", "Bags & Accessories", "Books & Notebooks", "Sports Equipment"
-        };
-        try (PreparedStatement stmt = conn.prepareStatement(
-                "INSERT INTO categories (category_name) VALUES (?) ON CONFLICT (category_name) DO NOTHING")) {
-            for (String category : categories) {
-                stmt.setString(1, category);
-                stmt.addBatch();
+        for (SeedData.SeedCategory category : SeedData.categories()) {
+            if (reservedIdOwnedBy(conn, "categories", category.id(), "category_name", category.name())) {
+                try (PreparedStatement stmt = conn.prepareStatement(
+                        "INSERT INTO categories (id, category_name) VALUES (?, ?) " +
+                                "ON CONFLICT (id) DO UPDATE SET category_name = EXCLUDED.category_name")) {
+                    stmt.setInt(1, category.id());
+                    stmt.setString(2, category.name());
+                    stmt.executeUpdate();
+                }
+            } else {
+                LOGGER.log(Level.WARNING, "Preserving non-seed category occupying reserved seed id {0}.", category.id());
+                upsertCategoryByName(conn, category);
             }
-            stmt.executeBatch();
         }
     }
 
@@ -138,147 +136,156 @@ public class DatabaseSeeder implements CommandLineRunner {
         String adminPassword = environment.getProperty("LFRS_ADMIN_PASSWORD", "randall123");
         String adminAvatar = environment.getProperty("LFRS_ADMIN_AVATAR_PATH", ADMIN_AVATAR_DEFAULT);
 
-        Object[][] users = {
-            {adminName, adminEmail, adminPassword, "Administrator", "ADMIN-001", "ADMIN", "001", adminAvatar},
-            {"John Doe", "john.doe@example.com", "john123", "Standard User", "2023-00001", "BSIT", "3A", null},
-            {"Jane Smith", "jane.smith@example.com", "jane123", "Standard User", "2023-00002", "BSCS", "2B", null},
-            {"Carlos Reyes", "carlos.reyes@example.com", "carlos123", "Standard User", "2022-00010", "BSIT", "4A", null},
-            {"Maria Santos", "maria.santos@example.com", "maria123", "Standard User", "2023-00015", "BSCS", "1A", null},
-            {"Ahmed Khan", "ahmed.khan@example.com", "ahmed123", "Standard User", "2022-00022", "BSBA", "2C", null},
-            {"Sofia Cruz", "sofia.cruz@example.com", "sofia123", "Standard User", "2024-00003", "BSA", "1B", null},
-            {"David Park", "david.park@example.com", "david123", "Standard User", "2023-00030", "BSIT", "2A", null},
-            {"Elena Rivera", "elena.rivera@example.com", "elena123", "Standard User", "2024-00008", "BSCS", "3B", null}
-        };
-
-        String sql = "INSERT INTO users (name, email, password, role, student_no, program, section, avatar_path) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?) " +
-                "ON CONFLICT (email) DO UPDATE SET " +
-                "name = EXCLUDED.name, " +
-                "password = CASE WHEN EXCLUDED.email = ? THEN EXCLUDED.password ELSE users.password END, " +
-                "role = CASE WHEN EXCLUDED.email = ? THEN 'Administrator' ELSE users.role END, " +
-                "student_no = COALESCE(users.student_no, EXCLUDED.student_no), " +
-                "program = COALESCE(users.program, EXCLUDED.program), " +
-                "section = COALESCE(users.section, EXCLUDED.section), " +
-                "avatar_path = COALESCE(users.avatar_path, EXCLUDED.avatar_path)";
-
-        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
-            for (Object[] user : users) {
-                stmt.setString(1, (String) user[0]);
-                stmt.setString(2, (String) user[1]);
-                stmt.setString(3, (String) user[2]);
-                stmt.setString(4, (String) user[3]);
-                stmt.setString(5, (String) user[4]);
-                stmt.setString(6, (String) user[5]);
-                stmt.setString(7, (String) user[6]);
-                stmt.setString(8, (String) user[7]);
-                stmt.setString(9, adminEmail);
-                stmt.setString(10, adminEmail);
-                stmt.addBatch();
+        for (SeedData.SeedUser user : SeedData.users(adminName, adminEmail, adminPassword, adminAvatar)) {
+            if (reservedIdOwnedBy(conn, "users", user.id(), "email", user.email())) {
+                upsertUserById(conn, user);
+            } else {
+                LOGGER.log(Level.WARNING, "Preserving non-seed user occupying reserved seed id {0}.", user.id());
+                upsertUserByEmail(conn, user);
             }
-            stmt.executeBatch();
         }
     }
 
     private void seedOriginalItems(Connection conn) throws SQLException {
-        if (rowExists(conn, "items", "title = 'Lost iPhone 13'")) {
-            return;
-        }
-
-        Map<String, Integer> categories = loadCategoryIds(conn);
-        Map<String, Integer> users = loadUserIds(conn);
-        Object[][] items = {
-            {"Lost iPhone 13", "i remember this was lost on my seat at the airport at 3pm", "Lost", "Airport", "Electronics", "john.doe@example.com"},
-            {"Found MacBook Pro", "Silver MacBook Pro found near the cafeteria entrance. Seems to have a custom sticker on the back.", "Found", "Cafeteria", "Electronics", "jane.smith@example.com"},
-            {"Lost Blue Wallet", "Blue leather wallet containing some cash and student ID. I lost it after my workout session.", "Lost", "Gym", "Personal Items", "jane.smith@example.com"},
-            {"Found Keys", "A set of keys with a red Lego keychain. Found them on the ground in the parking lot.", "Found", "Parking Lot", "Other", environment.getProperty("LFRS_ADMIN_EMAIL", ADMIN_EMAIL_DEFAULT)},
-            {"Claimed Passport", "International Passport. I left it at the student center while filling out forms.", "Claimed", "Student Center", "Documents", environment.getProperty("LFRS_ADMIN_EMAIL", ADMIN_EMAIL_DEFAULT)},
-            {"Lost Water Bottle", "Black insulated water bottle. Left it on the desk in Room 302.", "Lost", "Room 302", "Other", "john.doe@example.com"},
-            {"Found Calculator", "Scientific Calculator found on a desk in the science lab.", "Found", "Science Lab", "Electronics", environment.getProperty("LFRS_ADMIN_EMAIL", ADMIN_EMAIL_DEFAULT)},
-            {"Claimed ID Card", "Student ID Card. Dropped it near the Admin Office.", "Claimed", "Admin Office", "Documents", "jane.smith@example.com"},
-            {"Lost Umbrella", "Black folding umbrella. Forgotten near the main gate when it stopped raining.", "Lost", "Main Gate", "Other", "john.doe@example.com"},
-            {"Found Earbuds", "White wireless earbuds found on a table in the library reading room.", "Found", "Library", "Electronics", "jane.smith@example.com"}
-        };
-
-        try (PreparedStatement stmt = conn.prepareStatement(
-                "INSERT INTO items (title, description, status, location, category_id, reporter_id) " +
-                "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING")) {
-            for (Object[] item : items) {
-                stmt.setString(1, (String) item[0]);
-                stmt.setString(2, (String) item[1]);
-                stmt.setString(3, (String) item[2]);
-                stmt.setString(4, (String) item[3]);
-                stmt.setInt(5, categories.get(item[4]));
-                stmt.setInt(6, users.get(item[5]));
-                stmt.addBatch();
-            }
-            stmt.executeBatch();
+        for (SeedData.SeedItem item : SeedData.originalItems()) {
+            upsertSeedItem(conn, item);
         }
     }
 
     private void seedOriginalClaim(Connection conn) throws SQLException {
-        int itemId = findId(conn, "items", "title", "Claimed Passport");
-        int claimantId = seedClaimant(conn, "Alice Brown", "ID123456");
-        seedClaim(conn, itemId, claimantId, Timestamp.valueOf(LocalDateTime.now()));
+        SeedData.SeedClaimant claimant = SeedData.originalClaimant();
+        upsertSeedClaimant(conn, claimant);
+        upsertSeedClaim(conn, SeedData.originalClaim());
     }
 
     private void seedHistoricalItems(Connection conn) throws SQLException {
-        if (historicalDataExists(conn)) {
-            return;
+        LOGGER.info("Seeding historical lost-and-found item data...");
+        SeedData.GeneratedSeed seed = SeedData.generatedHistoricalItems();
+        for (SeedData.SeedItem item : seed.items()) {
+            upsertSeedItem(conn, item);
+        }
+        for (SeedData.SeedClaimant claimant : seed.claimants()) {
+            upsertSeedClaimant(conn, claimant);
+        }
+        for (SeedData.SeedClaim claim : seed.claims()) {
+            upsertSeedClaim(conn, claim);
         }
 
-        LOGGER.info("Seeding historical lost-and-found item data...");
-        Random random = new Random(RANDOM_SEED);
-        String[] titles = getItemTitles();
-        String[] descriptions = getItemDescriptions();
-        String[] locations = getLocations();
-        String[] categoryNames = {
-            "Electronics", "Documents", "Personal Items", "Other",
-            "Clothing", "Bags & Accessories", "Books & Notebooks", "Sports Equipment"
-        };
-        String[] reporterEmails = {
-            environment.getProperty("LFRS_ADMIN_EMAIL", ADMIN_EMAIL_DEFAULT),
-            "john.doe@example.com", "jane.smith@example.com", "carlos.reyes@example.com",
-            "maria.santos@example.com", "ahmed.khan@example.com", "sofia.cruz@example.com",
-            "david.park@example.com", "elena.rivera@example.com"
-        };
+        LOGGER.log(Level.INFO, "Verified {0} historical seed items spanning 5 years.", seed.items().size());
+    }
 
-        Map<String, Integer> categories = loadCategoryIds(conn);
-        Map<String, Integer> users = loadUserIds(conn);
-        YearMonth current = YearMonth.of(2021, 5);
-        YearMonth end = YearMonth.of(2026, 5);
-        int seeded = 0;
-
-        try (PreparedStatement itemStmt = conn.prepareStatement(
-                "INSERT INTO items (title, description, date_reported, status, location, category_id, reporter_id) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id")) {
-            while (!current.isAfter(end)) {
-                int itemsThisMonth = calculateMonthlyItemCount(current, random);
-                for (int i = 0; i < itemsThisMonth; i++) {
-                    int titleIdx = random.nextInt(titles.length);
-                    String status = pickWeightedStatus(current, random);
-                    Timestamp dateReported = Timestamp.valueOf(generateRandomDate(current, random));
-
-                    itemStmt.setString(1, titles[titleIdx]);
-                    itemStmt.setString(2, descriptions[titleIdx]);
-                    itemStmt.setTimestamp(3, dateReported);
-                    itemStmt.setString(4, status);
-                    itemStmt.setString(5, locations[random.nextInt(locations.length)]);
-                    itemStmt.setInt(6, categories.get(categoryNames[random.nextInt(categoryNames.length)]));
-                    itemStmt.setInt(7, users.get(reporterEmails[random.nextInt(reporterEmails.length)]));
-
-                    try (ResultSet rs = itemStmt.executeQuery()) {
-                        if (rs.next() && "Claimed".equals(status)) {
-                            int claimantId = seedGeneratedClaimant(conn, seeded + 2, random);
-                            seedClaim(conn, rs.getInt(1), claimantId, dateReported);
-                        }
-                    }
-                    seeded++;
-                }
-                current = current.plusMonths(1);
+    private boolean reservedIdOwnedBy(Connection conn, String table, int id, String keyColumn, String keyValue) throws SQLException {
+        String sql = "SELECT " + keyColumn + " FROM " + table + " WHERE id = ?";
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, id);
+            try (ResultSet rs = stmt.executeQuery()) {
+                return !rs.next() || keyValue.equals(rs.getString(1));
             }
         }
+    }
 
-        LOGGER.log(Level.INFO, "Seeded {0} historical items spanning 5 years.", seeded);
+    private void upsertCategoryByName(Connection conn, SeedData.SeedCategory category) throws SQLException {
+        try (PreparedStatement stmt = conn.prepareStatement(
+                "INSERT INTO categories (category_name) VALUES (?) " +
+                        "ON CONFLICT (category_name) DO UPDATE SET category_name = EXCLUDED.category_name")) {
+            stmt.setString(1, category.name());
+            stmt.executeUpdate();
+        }
+    }
+
+    private void upsertUserById(Connection conn, SeedData.SeedUser user) throws SQLException {
+        try (PreparedStatement stmt = conn.prepareStatement(
+                "INSERT INTO users (id, name, email, password, role, student_no, program, section, avatar_path) " +
+                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) " +
+                        "ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, email = EXCLUDED.email, " +
+                        "password = EXCLUDED.password, role = EXCLUDED.role, student_no = EXCLUDED.student_no, " +
+                        "program = EXCLUDED.program, section = EXCLUDED.section, avatar_path = EXCLUDED.avatar_path")) {
+            bindUser(stmt, user, true);
+            stmt.executeUpdate();
+        }
+    }
+
+    private void upsertUserByEmail(Connection conn, SeedData.SeedUser user) throws SQLException {
+        try (PreparedStatement stmt = conn.prepareStatement(
+                "INSERT INTO users (name, email, password, role, student_no, program, section, avatar_path) " +
+                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?) " +
+                        "ON CONFLICT (email) DO UPDATE SET name = EXCLUDED.name, password = EXCLUDED.password, " +
+                        "role = EXCLUDED.role, student_no = EXCLUDED.student_no, program = EXCLUDED.program, " +
+                        "section = EXCLUDED.section, avatar_path = EXCLUDED.avatar_path")) {
+            bindUser(stmt, user, false);
+            stmt.executeUpdate();
+        }
+    }
+
+    private void bindUser(PreparedStatement stmt, SeedData.SeedUser user, boolean includeId) throws SQLException {
+        int index = 1;
+        if (includeId) {
+            stmt.setInt(index++, user.id());
+        }
+        stmt.setString(index++, user.name());
+        stmt.setString(index++, user.email());
+        stmt.setString(index++, user.password());
+        stmt.setString(index++, user.role());
+        stmt.setString(index++, user.studentNo());
+        stmt.setString(index++, user.program());
+        stmt.setString(index++, user.section());
+        stmt.setString(index, user.avatarPath());
+    }
+
+    private void upsertSeedItem(Connection conn, SeedData.SeedItem item) throws SQLException {
+        if (!reservedIdOwnedBy(conn, "items", item.id(), "title", item.title())) {
+            LOGGER.log(Level.WARNING, "Preserving non-seed item occupying reserved seed id {0}.", item.id());
+            return;
+        }
+        try (PreparedStatement stmt = conn.prepareStatement(
+                "INSERT INTO items (id, title, description, image_path, date_reported, status, location, category_id, reporter_id) " +
+                        "VALUES (?, ?, ?, ?, COALESCE(?, CURRENT_TIMESTAMP), ?, ?, ?, ?) " +
+                        "ON CONFLICT (id) DO UPDATE SET title = EXCLUDED.title, description = EXCLUDED.description, " +
+                        "image_path = EXCLUDED.image_path, date_reported = EXCLUDED.date_reported, status = EXCLUDED.status, " +
+                        "location = EXCLUDED.location, category_id = EXCLUDED.category_id, reporter_id = EXCLUDED.reporter_id")) {
+            stmt.setInt(1, item.id());
+            stmt.setString(2, item.title());
+            stmt.setString(3, item.description());
+            stmt.setString(4, item.imagePath());
+            stmt.setTimestamp(5, item.dateReported() == null ? null : Timestamp.valueOf(item.dateReported()));
+            stmt.setString(6, item.status());
+            stmt.setString(7, item.location());
+            stmt.setInt(8, item.categoryId());
+            stmt.setInt(9, item.reporterId());
+            stmt.executeUpdate();
+        }
+    }
+
+    private void upsertSeedClaimant(Connection conn, SeedData.SeedClaimant claimant) throws SQLException {
+        if (!reservedIdOwnedBy(conn, "claimants", claimant.id(), "id_number", claimant.idNumber())) {
+            LOGGER.log(Level.WARNING, "Preserving non-seed claimant occupying reserved seed id {0}.", claimant.id());
+            return;
+        }
+        try (PreparedStatement stmt = conn.prepareStatement(
+                "INSERT INTO claimants (id, name, id_number) VALUES (?, ?, ?) " +
+                        "ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, id_number = EXCLUDED.id_number")) {
+            stmt.setInt(1, claimant.id());
+            stmt.setString(2, claimant.name());
+            stmt.setString(3, claimant.idNumber());
+            stmt.executeUpdate();
+        }
+    }
+
+    private void upsertSeedClaim(Connection conn, SeedData.SeedClaim claim) throws SQLException {
+        if (!reservedIdOwnedBy(conn, "claims", claim.id(), "item_id", String.valueOf(claim.itemId()))) {
+            LOGGER.log(Level.WARNING, "Preserving non-seed claim occupying reserved seed id {0}.", claim.id());
+            return;
+        }
+        try (PreparedStatement stmt = conn.prepareStatement(
+                "INSERT INTO claims (id, item_id, claimant_id, claim_date) VALUES (?, ?, ?, COALESCE(?, CURRENT_TIMESTAMP)) " +
+                        "ON CONFLICT (id) DO UPDATE SET item_id = EXCLUDED.item_id, claimant_id = EXCLUDED.claimant_id, " +
+                        "claim_date = EXCLUDED.claim_date")) {
+            stmt.setInt(1, claim.id());
+            stmt.setInt(2, claim.itemId());
+            stmt.setInt(3, claim.claimantId());
+            stmt.setTimestamp(4, claim.claimDate() == null ? null : Timestamp.valueOf(claim.claimDate()));
+            stmt.executeUpdate();
+        }
     }
 
     private boolean historicalDataExists(Connection conn) throws SQLException {

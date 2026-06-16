@@ -5,10 +5,6 @@ import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.time.LocalDateTime;
-import java.time.YearMonth;
-import java.time.format.DateTimeFormatter;
-import java.util.Random;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -19,17 +15,6 @@ public class DatabaseManager {
 
     private static final Logger LOGGER = Logger.getLogger(DatabaseManager.class.getName());
     private static final String DATABASE_URL = "jdbc:sqlite:src/main/java/org/example/lfrs_group_4_oop/database/lfrs.db";
-    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-
-    /** Total number of seeded users (IDs 1–9). */
-    private static final int TOTAL_USERS = 9;
-
-    /** Total number of seeded categories (IDs 1–8). */
-    private static final int TOTAL_CATEGORIES = 8;
-
-    /** Fixed random seed for deterministic, reproducible data generation. */
-    private static final long RANDOM_SEED = 42L;
-
     private DatabaseManager() {
         // Utility class
     }
@@ -141,30 +126,16 @@ public class DatabaseManager {
     // ──────────────────────────────────────────────────────────────────
 
     private static void seedUsers(Statement stmt) throws SQLException {
-        String[] userInserts = {
-            // Original 3 users
-            "INSERT OR IGNORE INTO users (id, name, email, password, role, student_no, program, section) " +
-                "VALUES (1, 'Randall Graida', 'randall.graida@gmail.com', 'randall123', 'Administrator', 'ADMIN-001', 'ADMIN', '001');",
-            "INSERT OR IGNORE INTO users (id, name, email, password, role, student_no, program, section) " +
-                "VALUES (2, 'John Doe', 'john.doe@example.com', 'john123', 'Standard User', '2023-00001', 'BSIT', '3A');",
-            "INSERT OR IGNORE INTO users (id, name, email, password, role, student_no, program, section) " +
-                "VALUES (3, 'Jane Smith', 'jane.smith@example.com', 'jane123', 'Standard User', '2023-00002', 'BSCS', '2B');",
-            // 6 new users for reporter diversity
-            "INSERT OR IGNORE INTO users (id, name, email, password, role, student_no, program, section) " +
-                "VALUES (4, 'Carlos Reyes', 'carlos.reyes@example.com', 'carlos123', 'Standard User', '2022-00010', 'BSIT', '4A');",
-            "INSERT OR IGNORE INTO users (id, name, email, password, role, student_no, program, section) " +
-                "VALUES (5, 'Maria Santos', 'maria.santos@example.com', 'maria123', 'Standard User', '2023-00015', 'BSCS', '1A');",
-            "INSERT OR IGNORE INTO users (id, name, email, password, role, student_no, program, section) " +
-                "VALUES (6, 'Ahmed Khan', 'ahmed.khan@example.com', 'ahmed123', 'Standard User', '2022-00022', 'BSBA', '2C');",
-            "INSERT OR IGNORE INTO users (id, name, email, password, role, student_no, program, section) " +
-                "VALUES (7, 'Sofia Cruz', 'sofia.cruz@example.com', 'sofia123', 'Standard User', '2024-00003', 'BSA', '1B');",
-            "INSERT OR IGNORE INTO users (id, name, email, password, role, student_no, program, section) " +
-                "VALUES (8, 'David Park', 'david.park@example.com', 'david123', 'Standard User', '2023-00030', 'BSIT', '2A');",
-            "INSERT OR IGNORE INTO users (id, name, email, password, role, student_no, program, section) " +
-                "VALUES (9, 'Elena Rivera', 'elena.rivera@example.com', 'elena123', 'Standard User', '2024-00008', 'BSCS', '3B');"
-        };
-        for (String sql : userInserts) {
-            stmt.addBatch(sql);
+        for (SeedData.SeedUser user : SeedData.users("Randall Graida", "randall.graida@gmail.com", "randall123", null)) {
+            stmt.addBatch(String.format(
+                    "INSERT INTO users (id, name, email, password, role, student_no, program, section, avatar_path) " +
+                            "VALUES (%d, '%s', '%s', '%s', '%s', '%s', '%s', '%s', %s) " +
+                            "ON CONFLICT(id) DO UPDATE SET name = excluded.name, email = excluded.email, " +
+                            "password = excluded.password, role = excluded.role, student_no = excluded.student_no, " +
+                            "program = excluded.program, section = excluded.section, avatar_path = excluded.avatar_path;",
+                    user.id(), escapeSql(user.name()), escapeSql(user.email()), escapeSql(user.password()),
+                    escapeSql(user.role()), escapeSql(user.studentNo()), escapeSql(user.program()),
+                    escapeSql(user.section()), sqlLiteral(user.avatarPath())));
         }
     }
 
@@ -173,20 +144,17 @@ public class DatabaseManager {
     // ──────────────────────────────────────────────────────────────────
 
     private static void seedCategories(Statement stmt) throws SQLException {
-        String[] categoryInserts = {
-            // Original 4 categories
-            "INSERT OR IGNORE INTO categories (id, category_name) VALUES (1, 'Electronics');",
-            "INSERT OR IGNORE INTO categories (id, category_name) VALUES (2, 'Documents');",
-            "INSERT OR IGNORE INTO categories (id, category_name) VALUES (3, 'Personal Items');",
-            "INSERT OR IGNORE INTO categories (id, category_name) VALUES (4, 'Other');",
-            // 4 new categories
-            "INSERT OR IGNORE INTO categories (id, category_name) VALUES (5, 'Clothing');",
-            "INSERT OR IGNORE INTO categories (id, category_name) VALUES (6, 'Bags & Accessories');",
-            "INSERT OR IGNORE INTO categories (id, category_name) VALUES (7, 'Books & Notebooks');",
-            "INSERT OR IGNORE INTO categories (id, category_name) VALUES (8, 'Sports Equipment');"
-        };
-        for (String sql : categoryInserts) {
-            stmt.addBatch(sql);
+        for (SeedData.SeedCategory category : SeedData.categories()) {
+            stmt.addBatch(String.format(
+                    "UPDATE categories SET category_name = category_name || ' (user ' || id || ')' " +
+                            "WHERE category_name = '%s' AND id <> %d;",
+                    escapeSql(category.name()), category.id()));
+            stmt.addBatch(String.format(
+                    "INSERT OR IGNORE INTO categories (id, category_name) VALUES (%d, '%s');",
+                    category.id(), escapeSql(category.name())));
+            stmt.addBatch(String.format(
+                    "UPDATE categories SET category_name = '%s' WHERE id = %d;",
+                    escapeSql(category.name()), category.id()));
         }
     }
 
@@ -195,20 +163,8 @@ public class DatabaseManager {
     // ──────────────────────────────────────────────────────────────────
 
     private static void seedOriginalItems(Statement stmt) throws SQLException {
-        String[] seedItems = {
-            "INSERT OR IGNORE INTO items (id, title, description, status, location, category_id, reporter_id) VALUES (1, 'Lost iPhone 13', 'i remember this was lost on my seat at the airport at 3pm', 'Lost', 'Airport', 1, 2);",
-            "INSERT OR IGNORE INTO items (id, title, description, status, location, category_id, reporter_id) VALUES (2, 'Found MacBook Pro', 'Silver MacBook Pro found near the cafeteria entrance. Seems to have a custom sticker on the back.', 'Found', 'Cafeteria', 1, 3);",
-            "INSERT OR IGNORE INTO items (id, title, description, status, location, category_id, reporter_id) VALUES (3, 'Lost Blue Wallet', 'Blue leather wallet containing some cash and student ID. I lost it after my workout session.', 'Lost', 'Gym', 3, 3);",
-            "INSERT OR IGNORE INTO items (id, title, description, status, location, category_id, reporter_id) VALUES (4, 'Found Keys', 'A set of keys with a red Lego keychain. Found them on the ground in the parking lot.', 'Found', 'Parking Lot', 4, 1);",
-            "INSERT OR IGNORE INTO items (id, title, description, status, location, category_id, reporter_id) VALUES (5, 'Claimed Passport', 'International Passport. I left it at the student center while filling out forms.', 'Claimed', 'Student Center', 2, 1);",
-            "INSERT OR IGNORE INTO items (id, title, description, status, location, category_id, reporter_id) VALUES (6, 'Lost Water Bottle', 'Black insulated water bottle. Left it on the desk in Room 302.', 'Lost', 'Room 302', 4, 2);",
-            "INSERT OR IGNORE INTO items (id, title, description, status, location, category_id, reporter_id) VALUES (7, 'Found Calculator', 'Scientific Calculator found on a desk in the science lab.', 'Found', 'Science Lab', 1, 1);",
-            "INSERT OR IGNORE INTO items (id, title, description, status, location, category_id, reporter_id) VALUES (8, 'Claimed ID Card', 'Student ID Card. Dropped it near the Admin Office.', 'Claimed', 'Admin Office', 2, 3);",
-            "INSERT OR IGNORE INTO items (id, title, description, status, location, category_id, reporter_id) VALUES (9, 'Lost Umbrella', 'Black folding umbrella. Forgotten near the main gate when it stopped raining.', 'Lost', 'Main Gate', 4, 2);",
-            "INSERT OR IGNORE INTO items (id, title, description, status, location, category_id, reporter_id) VALUES (10, 'Found Earbuds', 'White wireless earbuds found on a table in the library reading room.', 'Found', 'Library', 1, 3);"
-        };
-        for (String sql : seedItems) {
-            stmt.addBatch(sql);
+        for (SeedData.SeedItem item : SeedData.originalItems()) {
+            stmt.addBatch(seedItemSql(item));
         }
     }
 
@@ -217,18 +173,19 @@ public class DatabaseManager {
     // ──────────────────────────────────────────────────────────────────
 
     private static void seedOriginalClaimant(Statement stmt) throws SQLException {
-        String seedClaimant = "INSERT OR IGNORE INTO claimants (name, id_number) " +
-                              "SELECT 'Alice Brown', 'ID123456' " +
-                              "WHERE NOT EXISTS (SELECT 1 FROM claimants WHERE id_number = 'ID123456');";
-        stmt.addBatch(seedClaimant);
+        SeedData.SeedClaimant claimant = SeedData.originalClaimant();
+        stmt.addBatch(String.format(
+                "INSERT INTO claimants (id, name, id_number) VALUES (%d, '%s', '%s') " +
+                        "ON CONFLICT(id) DO UPDATE SET name = excluded.name, id_number = excluded.id_number;",
+                claimant.id(), escapeSql(claimant.name()), escapeSql(claimant.idNumber())));
     }
 
     private static void seedOriginalClaim(Statement stmt) throws SQLException {
-        String seedClaim = "INSERT OR IGNORE INTO claims (item_id, claimant_id) " +
-                           "SELECT i.id, c.id FROM items i, claimants c " +
-                           "WHERE i.description = 'International Passport' AND c.id_number = 'ID123456' " +
-                           "AND NOT EXISTS (SELECT 1 FROM claims cl WHERE cl.item_id = i.id AND cl.claimant_id = c.id);";
-        stmt.addBatch(seedClaim);
+        SeedData.SeedClaim claim = SeedData.originalClaim();
+        stmt.addBatch(String.format(
+                "INSERT INTO claims (id, item_id, claimant_id, claim_date) VALUES (%d, %d, %d, CURRENT_TIMESTAMP) " +
+                        "ON CONFLICT(id) DO UPDATE SET item_id = excluded.item_id, claimant_id = excluded.claimant_id;",
+                claim.id(), claim.itemId(), claim.claimantId()));
     }
 
     // ──────────────────────────────────────────────────────────────────
@@ -240,63 +197,25 @@ public class DatabaseManager {
      * Uses a fixed random seed for deterministic, reproducible output.
      */
     private static void seedHistoricalItems(Connection conn) throws SQLException {
-        // Quick check: skip if historical data already exists
-        if (historicalDataExists(conn)) {
-            return;
-        }
-
-        Random random = new Random(RANDOM_SEED);
-
-        String[] titles = getItemTitles();
-        String[] descriptions = getItemDescriptions();
-        String[] locations = getLocations();
-
-        YearMonth start = YearMonth.of(2021, 5);
-        YearMonth end = YearMonth.of(2026, 5);
-        int itemId = 11; // Start after original 10 seed items
-        int claimantId = 2; // Start after original claimant (ID 1)
-
+        SeedData.GeneratedSeed seed = SeedData.generatedHistoricalItems();
         try (Statement stmt = conn.createStatement()) {
-            YearMonth current = start;
-            while (!current.isAfter(end)) {
-                int itemsThisMonth = calculateMonthlyItemCount(current, random);
-
-                for (int i = 0; i < itemsThisMonth; i++) {
-                    String dateStr = generateRandomDate(current, random);
-                    int titleIdx = random.nextInt(titles.length);
-                    String status = pickWeightedStatus(current, random);
-                    int locationIdx = random.nextInt(locations.length);
-                    int categoryId = 1 + random.nextInt(TOTAL_CATEGORIES);
-                    int reporterId = 1 + random.nextInt(TOTAL_USERS);
-
-                    String sql = String.format(
-                        "INSERT OR IGNORE INTO items (id, title, description, date_reported, status, location, category_id, reporter_id) " +
-                        "VALUES (%d, '%s', '%s', '%s', '%s', '%s', %d, %d);",
-                        itemId,
-                        escapeSql(titles[titleIdx]),
-                        escapeSql(descriptions[titleIdx]),
-                        dateStr,
-                        status,
-                        escapeSql(locations[locationIdx]),
-                        categoryId,
-                        reporterId
-                    );
-                    stmt.addBatch(sql);
-
-                    // Generate claimant + claim for Claimed items
-                    if ("Claimed".equals(status)) {
-                        seedClaimForItem(stmt, itemId, claimantId, dateStr, random);
-                        claimantId++;
-                    }
-
-                    itemId++;
-                }
-                current = current.plusMonths(1);
+            for (SeedData.SeedItem item : seed.items()) {
+                stmt.addBatch(seedItemSql(item));
+            }
+            for (SeedData.SeedClaimant claimant : seed.claimants()) {
+                stmt.addBatch(String.format(
+                        "INSERT OR IGNORE INTO claimants (id, name, id_number) VALUES (%d, '%s', '%s');",
+                        claimant.id(), escapeSql(claimant.name()), escapeSql(claimant.idNumber())));
+            }
+            for (SeedData.SeedClaim claim : seed.claims()) {
+                stmt.addBatch(String.format(
+                        "INSERT OR IGNORE INTO claims (id, item_id, claimant_id, claim_date) VALUES (%d, %d, %d, '%s');",
+                        claim.id(), claim.itemId(), claim.claimantId(), SeedData.formatDate(claim.claimDate())));
             }
             stmt.executeBatch();
         }
 
-        LOGGER.log(Level.INFO, "Seeded {0} historical items spanning 5 years.", itemId - 11);
+        LOGGER.log(Level.INFO, "Seeded {0} historical items spanning 5 years.", seed.items().size());
     }
 
     /**
@@ -310,88 +229,26 @@ public class DatabaseManager {
     }
 
     /**
-     * Creates a claimant and a corresponding claim for a Claimed item.
-     */
-    private static void seedClaimForItem(Statement stmt, int itemId, int claimantId, String dateStr, Random random) throws SQLException {
-        String[] firstNames = {"Miguel", "Anna", "Leo", "Clara", "James", "Yuki", "Omar", "Priya", "Nathan", "Lisa",
-                               "Kevin", "Mei", "Roberto", "Hannah", "Sam", "Diana", "Felix", "Grace", "Amir", "Chloe"};
-        String[] lastNames = {"Garcia", "Lee", "Torres", "Nguyen", "Williams", "Tanaka", "Hassan", "Sharma", "Chen", "Martin",
-                              "Brown", "Kim", "Santos", "Miller", "Davis", "Lopez", "Wang", "Taylor", "Ali", "Anderson"};
-
-        String claimantName = firstNames[random.nextInt(firstNames.length)] + " " + lastNames[random.nextInt(lastNames.length)];
-        String idNumber = String.format("ID%06d", 100000 + claimantId);
-
-        stmt.addBatch(String.format(
-            "INSERT OR IGNORE INTO claimants (id, name, id_number) VALUES (%d, '%s', '%s');",
-            claimantId, escapeSql(claimantName), idNumber
-        ));
-        stmt.addBatch(String.format(
-            "INSERT OR IGNORE INTO claims (item_id, claimant_id, claim_date) VALUES (%d, %d, '%s');",
-            itemId, claimantId, dateStr
-        ));
-    }
-
-    /**
-     * Calculates item count per month with seasonal variation.
-     * Higher counts in June (end of semester), September (start), and December (holiday rush).
-     * Lower counts in April and August (break months).
-     */
-    private static int calculateMonthlyItemCount(YearMonth month, Random random) {
-        int base = 8 + random.nextInt(5); // 8–12 items
-        int monthVal = month.getMonthValue();
-
-        // Seasonal adjustments
-        if (monthVal == 6 || monthVal == 9 || monthVal == 12) {
-            base += 3 + random.nextInt(3); // +3 to +5 for busy months
-        } else if (monthVal == 4 || monthVal == 8) {
-            base -= 2 + random.nextInt(2); // -2 to -3 for break months
-        }
-        return Math.max(5, base);
-    }
-
-    /**
-     * Generates a random date-time within the given month (day 1–28, hours 7–21).
-     */
-    private static String generateRandomDate(YearMonth month, Random random) {
-        int day = 1 + random.nextInt(28);
-        int hour = 7 + random.nextInt(15);   // 07:00–21:00
-        int minute = random.nextInt(60);
-        int second = random.nextInt(60);
-
-        LocalDateTime dateTime = LocalDateTime.of(month.getYear(), month.getMonthValue(), day, hour, minute, second);
-        return dateTime.format(DATE_FMT);
-    }
-
-    /**
-     * Picks a weighted status: Lost ~45%, Found ~35%, Claimed ~20%.
-     * Older months (more than 6 months ago) have a higher Claimed ratio
-     * to simulate the natural lifecycle of items being resolved.
-     */
-    private static String pickWeightedStatus(YearMonth month, Random random) {
-        YearMonth now = YearMonth.of(2026, 5);
-        long monthsAgo = java.time.temporal.ChronoUnit.MONTHS.between(month, now);
-
-        int roll = random.nextInt(100);
-
-        // For older items, increase Claimed probability
-        if (monthsAgo > 6) {
-            // Lost ~35%, Found ~30%, Claimed ~35%
-            if (roll < 35) return "Lost";
-            if (roll < 65) return "Found";
-            return "Claimed";
-        }
-
-        // Recent items: Lost ~50%, Found ~35%, Claimed ~15%
-        if (roll < 50) return "Lost";
-        if (roll < 85) return "Found";
-        return "Claimed";
-    }
-
-    /**
      * Escapes single quotes in SQL string literals.
      */
     private static String escapeSql(String value) {
         return value.replace("'", "''");
+    }
+
+    private static String sqlLiteral(String value) {
+        return value == null ? "NULL" : "'" + escapeSql(value) + "'";
+    }
+
+    private static String seedItemSql(SeedData.SeedItem item) {
+        return String.format(
+                "INSERT INTO items (id, title, description, image_path, date_reported, status, location, category_id, reporter_id) " +
+                        "VALUES (%d, '%s', '%s', %s, %s, '%s', '%s', %d, %d) " +
+                        "ON CONFLICT(id) DO UPDATE SET title = excluded.title, description = excluded.description, " +
+                        "image_path = excluded.image_path, date_reported = excluded.date_reported, status = excluded.status, " +
+                        "location = excluded.location, category_id = excluded.category_id, reporter_id = excluded.reporter_id;",
+                item.id(), escapeSql(item.title()), escapeSql(item.description()), sqlLiteral(item.imagePath()),
+                item.dateReported() == null ? "CURRENT_TIMESTAMP" : sqlLiteral(SeedData.formatDate(item.dateReported())),
+                escapeSql(item.status()), escapeSql(item.location()), item.categoryId(), item.reporterId());
     }
 
     // ──────────────────────────────────────────────────────────────────

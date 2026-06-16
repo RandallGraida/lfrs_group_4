@@ -243,6 +243,9 @@ public class DashboardController {
      * @param isMyReportsView True to lock view to current user reports, false for admin overview.
      */
     public void setMyReportsMode(boolean isMyReportsView) {
+        if (this.isMyReportsView != isMyReportsView) {
+            ClientCacheService.invalidateDashboardPages();
+        }
         this.isMyReportsView = isMyReportsView;
 
         if (welcomeContainer != null) {

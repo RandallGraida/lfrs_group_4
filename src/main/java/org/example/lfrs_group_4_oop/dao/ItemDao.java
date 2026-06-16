@@ -178,7 +178,7 @@ public class ItemDao extends BaseDao implements ItemRepository {
         if (org.example.lfrs_group_4_oop.util.HttpClientUtils.isHttpMode()) {
             return org.example.lfrs_group_4_oop.util.HttpClientUtils.getList("/api/items", Item.class);
         }
-        return executeQuery(BASE_SELECT);
+        return executeQuery(BASE_SELECT + " ORDER BY items.date_reported DESC, items.id DESC");
     }
 
     /**

@@ -150,7 +150,7 @@ public class CategoryDao extends BaseDao implements CategoryRepository {
             return org.example.lfrs_group_4_oop.util.HttpClientUtils.getList("/api/categories", Category.class);
         }
         List<Category> categories = new ArrayList<>();
-        String sql = "SELECT id, category_name FROM categories";
+        String sql = "SELECT id, category_name FROM categories ORDER BY id ASC";
         try (Connection conn = getConnection();
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
