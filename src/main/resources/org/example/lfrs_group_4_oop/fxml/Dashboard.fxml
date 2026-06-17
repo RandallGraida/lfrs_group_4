@@ -238,6 +238,12 @@
         </HBox>
     </VBox>
 
+    <Button fx:id="dumbotToggleButton" onAction="#onLaunchDumbotClick" text="🤖 Dumbot" styleClass="chatbot-fab" style="-fx-background-color: #0284c7; -fx-cursor: hand;" StackPane.alignment="BOTTOM_RIGHT">
+        <StackPane.margin>
+            <Insets bottom="24.0" right="100.0" />
+        </StackPane.margin>
+    </Button>
+
     <Button fx:id="chatbotToggleButton" onAction="#onToggleChatClick" text="AI" styleClass="chatbot-fab" StackPane.alignment="BOTTOM_RIGHT">
         <StackPane.margin>
             <Insets bottom="24.0" right="24.0" />
