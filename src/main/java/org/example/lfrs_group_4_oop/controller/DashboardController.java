@@ -989,39 +989,21 @@ public class DashboardController {
     @FXML
     public void onLaunchDumbotClick() {
         try {
-            // 1. Load the layout asset directly
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("/org/example/lfrs_group_4_oop/fxml/chatpopup.fxml"));
-            javafx.scene.Parent root = loader.load();
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/org/example/lfrs_group_4_oop/fxml/ChatPopup.fxml"));
+            Parent root = loader.load();
 
-            // 2. Extract the controller as a completely generic Object to bypass compilation checks
-            Object rawController = loader.getController();
+            ChatPopupController controller = loader.getController();
+            controller.setDependencies(itemRepository, currentUser);
 
-            if (rawController != null) {
-                try {
-                    // Use reflection to look for and execute setResults if it exists
-                    java.lang.reflect.Method setResultsMethod = rawController.getClass().getMethod(
-                            "setResults", java.util.List.class, org.example.lfrs_group_4_oop.entity.User.class
-                    );
-                    // Safe fallback check: passes null user session if your field name varies
-                    setResultsMethod.invoke(rawController, null, null);
-                } catch (Exception e) {
-                    System.out.println("Optional controller session linking bypassed safely.");
-                }
-            }
-
-            // 3. Open up the Stage window container
-            javafx.stage.Stage popupStage = new javafx.stage.Stage();
+            Stage popupStage = new Stage();
             popupStage.setTitle("LFRS Dumbot Offline Engine");
-            popupStage.initModality(javafx.stage.Modality.NONE);
+            popupStage.initModality(Modality.NONE);
             popupStage.setResizable(false);
-            popupStage.setScene(new javafx.scene.Scene(root));
+            popupStage.setScene(new Scene(root));
 
-            // 4. Default fixed location screen layout mapping coordinates
             popupStage.setX(150.0);
             popupStage.setY(150.0);
-
             popupStage.show();
-
         } catch (Exception e) {
             System.err.println("Dumbot UI Spawning Error: " + e.getMessage());
             e.printStackTrace();
