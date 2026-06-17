@@ -31,19 +31,26 @@ public class LlamaEngine {
             pb.redirectErrorStream(true);
             Process process = pb.start();
 
-            String token = "0";
+            StringBuilder fullOutput = new StringBuilder();
             try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
                 String line;
                 while ((line = reader.readLine()) != null) {
-                    if (line.contains("t/s")) break;
+                    // Stop tracking immediately if llama-cli performance metrics output streams start
+                    if (line.contains("t/s") || line.contains("print_timings")) break;
                     if (!line.trim().isEmpty()) {
-                        token = line.trim(); // Snatch the prediction character
+                        fullOutput.append(line.trim());
                     }
                 }
             }
             process.destroy();
+
+            String token = fullOutput.toString().trim();
+            System.out.println("🤖 [Dumbot Intent Log] Raw Predicted Token Sequence: '" + token + "'");
+
+            // 🔥 SAFELY CHECK FOR CONTROLLER SIGNAL INSTEAD OF DIRECT LITERAL MATCH
             return token.contains("1");
         } catch (Exception e) {
+            System.err.println("Dumbot Hardware Engine execution block collapsed: " + e.getMessage());
             return false; // Fallback safely on error
         }
     }
