@@ -283,6 +283,25 @@ public class SceneManager {
         }
     }
 
+    public static void showBotMatchesWithPreloadedRoot(Parent root, List<Item> matches, User user, FXMLLoader loader) {
+        try {
+            BotMatchesController controller = loader.getController();
+            controller.setResults(matches, user);
+
+            // 🚀 CORE FIX: Force the layout replacement onto the primary background window shell stage framework!
+            // (Assuming 'primaryStage' is your main application stage tracking reference variable inside SceneManager)
+            if (primaryStage != null) {
+                primaryStage.getScene().setRoot(root);
+                primaryStage.setTitle("LFRS - Dumbot Search Results");
+                primaryStage.toFront(); // Pull main workspace window instantly back into primary focus lookups
+            } else {
+                // Fallback backup if your group structures primary layout states inside switchScene internally
+                switchScene(root, "LFRS - Dumbot Search Results");
+            }
+        } catch (Exception e) {
+            handleError("Dumbot View Load Error", e);
+        }
+    }
     private static void handleError(String title, Exception e) {
         LOGGER.log(java.util.logging.Level.SEVERE, e, () -> title + ": " + e.getMessage());
 
