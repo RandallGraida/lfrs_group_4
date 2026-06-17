@@ -675,12 +675,46 @@ public class ReportController {
     // ==========================================
     @FXML
     public void onSelectImageClick() {
-        handleDeviceUploadForUser();
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        alert.setTitle("Select Image Source");
+        alert.setHeaderText("How would you like to add an image?");
+        alert.setContentText("Choose an option:");
+
+        ButtonType cameraBtn = new ButtonType("📸 Take Photo");
+        ButtonType galleryBtn = new ButtonType("📁 Browse Files");
+        ButtonType cancelBtn = new ButtonType("Cancel", ButtonBar.ButtonData.CANCEL_CLOSE);
+
+        alert.getButtonTypes().setAll(cameraBtn, galleryBtn, cancelBtn);
+
+        alert.showAndWait().ifPresent(response -> {
+            if (response == cameraBtn) {
+                openLiveCameraCaptureModal(false); // Launches your webcam routine!
+            } else if (response == galleryBtn) {
+                handleDeviceUploadForUser();       // Falls back to your file explorer code
+            }
+        });
     }
 
     @FXML
     public void onAdminSelectImageClick() {
-        handleDeviceUploadForAdmin();
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        alert.setTitle("Select Image Source");
+        alert.setHeaderText("How would you like to add an item image?");
+        alert.setContentText("Choose an option:");
+
+        ButtonType cameraBtn = new ButtonType("📸 Take Photo");
+        ButtonType galleryBtn = new ButtonType("📁 Browse Files");
+        ButtonType cancelBtn = new ButtonType("Cancel", ButtonBar.ButtonData.CANCEL_CLOSE);
+
+        alert.getButtonTypes().setAll(cameraBtn, galleryBtn, cancelBtn);
+
+        alert.showAndWait().ifPresent(response -> {
+            if (response == cameraBtn) {
+                openLiveCameraCaptureModal(true);  // Launches your admin webcam routine!
+            } else if (response == galleryBtn) {
+                handleDeviceUploadForAdmin();      // Falls back to your admin explorer code
+            }
+        });
     }
 
     private String copyImageToUploads(File sourceFile) throws Exception {
