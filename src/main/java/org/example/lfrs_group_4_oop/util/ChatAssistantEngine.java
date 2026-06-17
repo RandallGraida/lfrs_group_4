@@ -22,16 +22,27 @@ public class ChatAssistantEngine {
     }
 
     /**
-     * Finds item possibilities by running query words through a fuzzy tolerance framework.
+     * Finds item possibilities, ranks them by relevance score, and returns a pre-sorted list.
      */
     public List<Item> searchDatabasePossibilities(String userQuery, List<Item> allItems, double threshold) {
-        List<Item> matchingResults = new ArrayList<>();
-
         if (userQuery == null || userQuery.trim().isEmpty()) {
-            return matchingResults;
+            return new ArrayList<>();
         }
 
         Set<String> queryTokens = tokenize(userQuery);
+
+        // Local helper class to pair an item with its computed similarity score
+        class ScoredItem {
+            final Item item;
+            final double score;
+
+            ScoredItem(Item item, double score) {
+                this.item = item;
+                this.score = score;
+            }
+        }
+
+        List<ScoredItem> scoredItems = new ArrayList<>();
 
         for (Item item : allItems) {
             String corpusText = String.format("%s %s %s",
@@ -41,16 +52,24 @@ public class ChatAssistantEngine {
             );
             Set<String> corpusTokens = tokenize(corpusText);
 
-            // Calculate our custom fuzzy concept score
+            // Calculate fuzzy score once per item
             double finalScore = calculateFuzzyConceptScore(queryTokens, corpusTokens);
 
-            // A lower threshold (like 0.25 - 0.35) works perfectly for this golem
             if (finalScore >= threshold) {
-                matchingResults.add(item);
+                scoredItems.add(new ScoredItem(item, finalScore));
             }
         }
 
-        return matchingResults;
+        // Sort items by score descending safely using stable numeric primitives
+        scoredItems.sort((a, b) -> Double.compare(b.score, a.score));
+
+        // Unwrap the sorted items back into a clean array list
+        List<Item> sortedItems = new ArrayList<>();
+        for (ScoredItem si : scoredItems) {
+            sortedItems.add(si.item);
+        }
+
+        return sortedItems;
     }
 
     /**
@@ -60,30 +79,23 @@ public class ChatAssistantEngine {
         double matches = 0;
 
         for (String qWord : queryWords) {
-            boolean wordMatched = false;
-
             for (String cWord : corpusWords) {
                 // 1. Direct match or plural/singular stem check (e.g., "headphone" vs "headphones")
                 if (qWord.equals(cWord) || qWord.startsWith(cWord) || cWord.startsWith(qWord)) {
                     matches += 1.0;
-                    wordMatched = true;
                     break;
                 }
 
                 // 2. Fuzzy Spell Check (Levenshtein Distance)
-                // Allows 1 typo for short words, 2 typos for long words (e.g., "iphnoe" matches "iphone")
                 int maxTypos = qWord.length() > 5 ? 2 : 1;
                 if (getLevenshteinDistance(qWord, cWord) <= maxTypos) {
-                    matches += 0.8; // Minor penalty for fuzzy spelling match
-                    wordMatched = true;
+                    matches += 0.8;
                     break;
                 }
 
                 // 3. Concept Group Mapping
-                // If query is "phone" and database has "iphone", look up if they share a cluster
                 if (areWordsConceptuallyLinked(qWord, cWord)) {
                     matches += 0.9;
-                    wordMatched = true;
                     break;
                 }
             }
@@ -104,7 +116,7 @@ public class ChatAssistantEngine {
                 if (word.equals(w2)) containsW2 = true;
             }
             if (containsW1 && containsW2) {
-                return true; // They belong to the same family tree!
+                return true;
             }
         }
         return false;
@@ -114,7 +126,6 @@ public class ChatAssistantEngine {
      * Standard Levenshtein Distance Algorithm (Completely native Java math)
      */
     public double calculateSemanticSimilarity(String textA, String textB) {
-        // Kept public so your ChatPopupController sorting hierarchy doesn't break!
         Set<String> tokensA = tokenize(textA);
         Set<String> tokensB = tokenize(textB);
         return calculateFuzzyConceptScore(tokensA, tokensB);
