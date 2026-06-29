@@ -1,34 +1,157 @@
 # Repository Guidelines
 
-## Project Structure & Module Organization
-This repository is a Java 24 Maven project with a hybrid JavaFX client and Spring Boot backend. Main code lives in `src/main/java/org/example/lfrs_group_4_oop/`, organized by layer: `controller`, `service`, `model`, `dao`, `repository`, `entity`, `dto`, `validator`, `util`, and `database`. UI assets live in `src/main/resources/org/example/lfrs_group_4_oop/` under `fxml/`, `styles/`, and `images/`. Tests are in `src/test/java/...`, with unit, DAO, controller, and integration coverage. Project rules and architecture guidance are in `GEMINI.md`, the `docs/` folder, and the `cursor-codex-rules/` folder.
+## Project Snapshot
+This repository is a Java 24 Maven project for a hybrid Lost and Found Reporting System. It combines:
+- a JavaFX desktop client booted by `HelloApplication`
+- a Spring Boot API booted by `LfrsApplication`
+- a universal launcher in `AppLauncher` that selects desktop or server mode
+- dual data paths: local SQLite for standalone/offline use and PostgreSQL-backed REST APIs for online/server use
 
-## Build, Test, and Development Commands
-- `./mvnw clean compile` — compile all Java sources.
-- `./mvnw test` — run the full JUnit test suite.
-- `./mvnw -DskipTests package` — build the distributable artifact quickly.
-- `./mvnw spring-boot:run` — start the backend API locally.
-- `./mvnw javafx:run` — launch the JavaFX client if the local setup supports JavaFX runtime execution.
+The current codebase has already been refactored away from the old layer-first layout. Agents should treat the feature-owned package structure as the source of truth.
 
-## Coding Style & Naming Conventions
-Use standard Java conventions: PascalCase for classes, camelCase for fields and methods, uppercase snake case for constants. Keep utility classes non-instantiable with private constructors. Prefer explicit SQL columns, not `SELECT *`. Keep controllers thin and move business rules into `model` and `service`. Match FXML/controller naming and package structure, for example `fxml/auth/Login.fxml` with `controller/LoginController.java`.
+## Source Of Truth
+Use these files first when working in the repo:
+- `docs/BACKEND_DEVELOPER_GUIDE.md`
+- `docs/FRONTEND_DEVELOPER_GUIDE.md`
+- `docs/SCHEMAS.md`
+- `docs/testing/modular-ui-api-split.tdd.md`
+- `.agent/AGENTS.md`
+- `.agent/rules/`
+- `.agent/skills/`
 
-## Performance, Async & Caching Guidelines
-- **Asynchronous Execution:** All remote fetches and heavy computations on the frontend client are run asynchronously using `FxAsync.supply` or `FxAsync.run` to keep the UI thread completely responsive.
-- **Unified Cache Control:** Client-side caching is managed by `ClientCacheService`. Dashboard pages are cached independently of dashboard metrics. Metrics use filter-only caching keys (`DashboardQueryState.toFilterCacheKey`) so they are reused across page navigations under the same filter.
-- **Backend Caching:** Spring Boot caching annotations (`@Cacheable` and `@CacheEvict`) are applied to `ItemDao`. Cache names include `items`, `itemCounts`, `itemMetrics`, and `itemTrends`. Any status updates, additions, or deletions must evict all cache entries to preserve data consistency.
+If this file conflicts with the code or the architecture tests, follow the code and tests, then update the docs.
 
-## Testing Guidelines
-Testing uses JUnit 5 with Spring Boot test support and MockMvc for API tests. Place tests in the matching package under `src/test/java`. Use names like `ItemDaoTest`, `LoginControllerTest`, `ClientCacheServiceTest`, and `SystemEndToEndSimulationTest`. Run `./mvnw test` before opening a PR; add or update tests when touching DAO queries, validators, controllers, or dashboard/report flows.
+## Project Structure
+Main production code lives under `src/main/java/org/example/lfrs_group_4_oop/`.
 
-## Commit & Pull Request Guidelines
-Recent history uses concise conventional-style messages such as `fix: ...`, `feat: ...`, `perf(api): ...`, and `docs: ...`. Keep commits scoped and descriptive, for example `fix(auth): stabilize login flow`. PRs should summarize user-visible changes, note affected layers, include screenshots for FXML/UI updates, and mention any config or database impact.
+Top-level ownership:
+- `app/navigation` - scene orchestration and desktop navigation
+- `feature/identity` - auth, signup, login, profile, user persistence, user validation
+- `feature/items` - item lifecycle, search, pagination, gallery, map, archived items, retention, matching
+- `feature/claims` - claim submission, claimant persistence, claim validation
+- `feature/reporting` - dashboard metrics, trends, reporting services, dashboard caching
+- `feature/ai` - chatbot UI, REST API, Gemini integration, local assistant fallback
+- `feature/shared` - shared config, exceptions, database bootstrap, utilities, shared UI caches
+- `shared/primitives` and `shared/persistence/support` - minimal reusable base primitives and DAO/repository support
 
-## Configuration & Architecture Notes
-`HelloApplication` launches the desktop client; `LfrsApplication` starts the backend. Local development defaults to SQLite via `application.properties`; production uses PostgreSQL via `application-prod.properties`. Follow the `docs/` folder as the primary source of truth when changing architecture, database behavior, or frontend flows.
+Resources live under `src/main/resources/org/example/lfrs_group_4_oop/`:
+- `fxml/` for views
+- `styles/` for JavaFX CSS
+- `images/` for assets
+- `database/lfrs.db` for the local SQLite database
 
-## Gemini AI Chatbot Notes
-The dashboard frontend keeps Gemini AI interaction inside the floating chatbot only; do not reintroduce the removed `AI Search` dashboard button unless explicitly requested. Chatbot sends must stay asynchronous through `FxAsync`, show an in-chat `Thinking...` assistant bubble while waiting, and replace that bubble with the final response or fallback error. Chat response formatting is handled by `AiService`; keep responses grounded in ranked LFRS records and avoid raw pipe-delimited rows, Markdown asterisks/bold, or private reporter data.
+Tests live under `src/test/java/org/example/lfrs_group_4_oop/` and currently include:
+- feature tests
+- architecture tests
+- integration tests
+- JavaFX/TestFX view tests
+- Spring controller/API tests
 
-## Agent & Skills Guidance
-AI contributors should also follow the rules and skills defined in `cursor-codex-rules/`, especially `cursor-codex-rules/llm-coding-rules/` and its `skills/*/SKILL.md` files. Use those skill documents for task-specific workflows such as Spring Boot patterns, verification, refactoring, testing, and documentation lookup.
+## Architecture Rules
+The package split is enforced by tests. Do not reintroduce the retired layout.
+
+Hard rules:
+- Do not add new production code under legacy packages like `controller`, `service`, `model`, `dao`, `repository`, `entity`, `dto`, `validator`, `database`, `util`, or `config` directly under the root package.
+- Do not add new production classes under `feature/shared/web`.
+- Keep feature-owned types inside the owning feature package whenever possible.
+- Keep `feature/shared` narrow. It is for cross-feature infrastructure, not a dumping ground.
+- Keep JavaFX controllers in `feature.<name>.ui`.
+- Keep REST controllers in `feature.<name>.api`.
+- Keep feature persistence contracts and JDBC implementations in `feature.<name>.persistence`.
+- Keep validation in `feature.<name>.validation`.
+- Keep cross-feature base support in `shared/*`, not feature business logic.
+
+Relevant guardrails already exist in:
+- `src/test/java/org/example/lfrs_group_4_oop/architecture/LayerBoundaryTest.java`
+- `src/test/java/org/example/lfrs_group_4_oop/architecture/LegacyPackageMigrationTest.java`
+- `src/test/java/org/example/lfrs_group_4_oop/architecture/FeatureFacadeWiringTest.java`
+
+## Boot And Runtime Modes
+Entrypoints:
+- `AppLauncher` chooses server mode in headless or Railway-like environments
+- `HelloApplication` starts the JavaFX client
+- `LfrsApplication` starts Spring Boot
+
+Desktop mode details:
+- `ConnectionModeService` persists whether the client is online or offline
+- online mode sets `LFRS_CLIENT_MODE=true` and routes data access through HTTP APIs
+- offline mode uses local SQLite and local assistant behavior
+- `SceneManager` owns stage transitions and the current desktop session user
+
+Configuration files:
+- `src/main/resources/application.properties` - local SQLite defaults
+- `src/main/resources/application-prod.properties` - PostgreSQL and production settings
+
+Key environment variables:
+- `SPRING_PROFILES_ACTIVE=prod`
+- `SPRING_DATASOURCE_URL`
+- `SPRING_DATASOURCE_USERNAME`
+- `SPRING_DATASOURCE_PASSWORD`
+- `GEMINI_API_KEY`
+- `GEMINI_MODEL`
+- `GEMINI_API_BASE_URL`
+- `LFRS_SERVER_MODE`
+- `LFRS_RETENTION_ENABLED`
+
+## Build, Run, And Test Commands
+Use the Maven wrapper.
+
+- `./mvnw clean compile` - compile the project
+- `./mvnw test` - run the full test suite
+- `./mvnw clean javafx:run` - launch the desktop client
+- `./mvnw clean javafx:run -DLFRS_CLIENT_MODE=false` - launch the desktop client in offline SQLite mode
+- `./mvnw spring-boot:run` - run the backend locally
+- `./mvnw clean package -DskipTests` - build the distributable jar quickly
+
+For focused verification, prefer targeted Maven runs against the affected test classes before a full suite run.
+
+## Coding Guidance
+Use standard Java naming conventions. Keep classes cohesive and package ownership explicit.
+
+Backend and persistence:
+- Use try-with-resources for JDBC work
+- use explicit column lists, never `SELECT *`
+- wrap low-level SQL failures with the project exceptions
+- preserve cache invalidation behavior when changing item/reporting persistence flows
+
+Desktop/frontend:
+- do not load scenes ad hoc inside feature controllers; route transitions through `SceneManager`
+- keep expensive work off the JavaFX Application Thread using `FxAsync`
+- keep chatbot interactions asynchronous and preserve the `Thinking...` placeholder behavior
+- keep `ComboBox` display values human-readable via `StringConverter` where needed
+
+AI/chatbot:
+- keep Gemini-backed responses grounded in ranked LFRS records and policy
+- do not expose private reporter data
+- do not return raw pipe-delimited database rows to users
+- preserve deterministic fallback behavior when live Gemini calls are unavailable
+
+## Testing Expectations
+When changing behavior, update or add tests in the corresponding feature package.
+
+Priorities:
+- feature tests beside the changed package
+- architecture tests for package moves and ownership changes
+- API tests for REST changes
+- TestFX/view tests for FXML controller behavior
+- integration tests for end-to-end workflow regressions
+
+Useful anchors:
+- `src/test/java/org/example/lfrs_group_4_oop/integration/SystemEndToEndSimulationTest.java`
+- `src/test/java/org/example/lfrs_group_4_oop/integration/LoginIntegrationTest.java`
+
+## Documentation And Change Hygiene
+If you change architecture, update the matching docs in `docs/`.
+If you change package ownership or boundaries, keep `module-info.java`, FXML controller references, and architecture tests in sync.
+If you change startup or deployment behavior, update both README and the relevant developer guide.
+
+## Commit Guidance
+Use concise conventional-style commits such as:
+- `feat(items): add archived record filter`
+- `fix(ai): preserve offline fallback formatting`
+- `docs(agents): align guidance with feature-owned packages`
+
+Before opening a PR or handing work off:
+- run the relevant targeted tests
+- run `./mvnw test` when the change is broad or architectural
+- mention any skipped verification explicitly
