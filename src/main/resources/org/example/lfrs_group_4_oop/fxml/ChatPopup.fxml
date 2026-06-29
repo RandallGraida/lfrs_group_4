@@ -9,7 +9,7 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<VBox prefHeight="450.0" prefWidth="350.0" style="-fx-background-color: #ffffff; -fx-background-radius: 12px; -fx-border-radius: 12px; -fx-border-color: #dcdcdc; -fx-border-width: 1px;" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.example.lfrs_group_4_oop.controller.ChatPopupController">
+<VBox prefHeight="450.0" prefWidth="350.0" style="-fx-background-color: #ffffff; -fx-background-radius: 12px; -fx-border-radius: 12px; -fx-border-color: #dcdcdc; -fx-border-width: 1px;" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.example.lfrs_group_4_oop.feature.ai.ui.ChatPopupController">
     <children>
         <HBox alignment="CENTER_LEFT" prefHeight="50.0" style="-fx-background-color: #0284c7; -fx-background-radius: 11px 11px 0px 0px;">
             <children>

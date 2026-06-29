@@ -1,10 +1,10 @@
 package org.example.lfrs_group_4_oop.integration;
+import org.example.lfrs_group_4_oop.feature.identity.api.model.UserModel;
 
-import org.example.lfrs_group_4_oop.dao.UserDao;
-import org.example.lfrs_group_4_oop.entity.User;
-import org.example.lfrs_group_4_oop.model.UserModel;
-import org.example.lfrs_group_4_oop.repository.UserRepository;
-import org.example.lfrs_group_4_oop.database.DatabaseManager;
+import org.example.lfrs_group_4_oop.feature.identity.api.persistence.UserDao;
+import org.example.lfrs_group_4_oop.feature.identity.api.domain.User;
+import org.example.lfrs_group_4_oop.feature.identity.api.persistence.UserRepository;
+import org.example.lfrs_group_4_oop.feature.shared.api.persistence.database.DatabaseManager;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -13,8 +13,8 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * rehabilitated LoginIntegrationTest focusing on backend authentication workflows.
  */
-@org.springframework.boot.test.context.SpringBootTest(properties = {
-    "spring.datasource.url=jdbc:sqlite:src/main/java/org/example/lfrs_group_4_oop/database/lfrs.db",
+@org.springframework.boot.test.context.SpringBootTest(classes = org.example.lfrs_group_4_oop.shared.LfrsApplication.class, properties = {
+    "spring.datasource.url=jdbc:sqlite:src/main/resources/org/example/lfrs_group_4_oop/database/lfrs.db",
     "spring.datasource.driver-class-name=org.sqlite.JDBC"
 })
 class LoginIntegrationTest {
@@ -27,7 +27,7 @@ class LoginIntegrationTest {
 
     @org.junit.jupiter.api.BeforeEach
     void setup() {
-        org.example.lfrs_group_4_oop.database.DatabaseManager.initializeDatabase();
+        org.example.lfrs_group_4_oop.feature.shared.api.persistence.database.DatabaseManager.initializeDatabase();
     }
 
     @Test
@@ -43,7 +43,7 @@ class LoginIntegrationTest {
         assertEquals("Login Test User", authenticated.getName());
 
         // 3. Fail authentication with non-existent email
-        assertThrows(org.example.lfrs_group_4_oop.exception.ValidationException.class, () -> userModel.authenticate("nobody@example.com"), "Should throw ValidationException for non-existent email");
+        assertThrows(org.example.lfrs_group_4_oop.feature.shared.api.exception.ValidationException.class, () -> userModel.authenticate("nobody@example.com"), "Should throw ValidationException for non-existent email");
     }
 
     @Test

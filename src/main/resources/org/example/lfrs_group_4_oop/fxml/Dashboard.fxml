@@ -8,7 +8,7 @@
 <?import javafx.scene.text.Font?>
 <?import javafx.scene.image.*?>
 
-<StackPane prefHeight="600.0" prefWidth="800.0" stylesheets="@../styles/styles.css" styleClass="root" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.example.lfrs_group_4_oop.controller.DashboardController">
+<StackPane prefHeight="600.0" prefWidth="800.0" stylesheets="@../styles/styles.css" styleClass="root" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.example.lfrs_group_4_oop.feature.reporting.ui.DashboardController">
 
     <VBox>
         <HBox alignment="CENTER_LEFT" styleClass="nav-bar" spacing="15.0">
@@ -19,6 +19,7 @@
             </HBox>
             <Button fx:id="navDashboard" onAction="#onDashboardClick" text="Dashboard" styleClass="nav-link" />
             <Button fx:id="navMyReports" onAction="#onMyReportsClick" text="My Reports" styleClass="nav-link" />
+            <Button fx:id="navArchived" onAction="#onArchivedClick" text="Archived Records" styleClass="nav-link" />
             <Button fx:id="navReport" onAction="#onReportClick" text="Report" styleClass="nav-link" />
             <Button fx:id="navGallery" onAction="#onGalleryClick" text="Gallery" styleClass="nav-link" />
             <Button fx:id="navMap" mnemonicParsing="false" onAction="#onMapClick" styleClass="nav-link" text="Campus Map" />
@@ -120,14 +121,14 @@
 
                             <HBox alignment="CENTER_LEFT" spacing="12.0">
                                 <children>
-                                    <TextField fx:id="searchField" promptText="Search description..." prefWidth="240.0" styleClass="text-field" />
+                                    <TextField fx:id="searchField" promptText="View records..." prefWidth="240.0" styleClass="text-field" />
 
                                     <ComboBox fx:id="statusFilter" promptText="Any Status" prefWidth="120.0" styleClass="combo-box" />
                                     <ComboBox fx:id="categoryFilter" promptText="All Categories" prefWidth="150.0" styleClass="combo-box" />
 
                                     <TextField fx:id="locationFilter" editable="false" text="All Locations" prefWidth="180.0" style="-fx-cursor: hand; -fx-font-weight: bold; -fx-text-fill: #475569;" styleClass="text-field" />
 
-                                    <Button fx:id="searchButton" onAction="#onPerformSearchClick" text="Search" styleClass="button, btn-primary">
+                                    <Button fx:id="searchButton" onAction="#onPerformSearchClick" text="View" styleClass="button, btn-primary">
                                         <graphic>
                                             <SVGPath content="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" fill="white" scaleX="0.8" scaleY="0.8" />
                                         </graphic>
@@ -172,7 +173,7 @@
                                 <TableColumn fx:id="statusColumn" prefWidth="100.0" text="Status">
                                     <cellValueFactory><PropertyValueFactory property="status" /></cellValueFactory>
                                 </TableColumn>
-                                <TableColumn fx:id="dateColumn" prefWidth="100.0" text="Date Submitted">
+                                <TableColumn fx:id="dateColumn" prefWidth="100.0" text="Date Reported">
                                     <cellValueFactory><PropertyValueFactory property="displayDate" /></cellValueFactory>
                                 </TableColumn>
                                 <TableColumn fx:id="reportedByColumn" prefWidth="100.0" text="Reported By">

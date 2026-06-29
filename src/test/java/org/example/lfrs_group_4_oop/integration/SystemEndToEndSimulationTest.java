@@ -1,11 +1,20 @@
 package org.example.lfrs_group_4_oop.integration;
+import org.example.lfrs_group_4_oop.feature.claims.api.model.ClaimModel;
+import org.example.lfrs_group_4_oop.feature.identity.api.model.UserModel;
+import org.example.lfrs_group_4_oop.feature.items.api.model.ItemModel;
+import org.example.lfrs_group_4_oop.feature.items.api.service.ItemMatcherService;
 
-import org.example.lfrs_group_4_oop.dao.*;
-import org.example.lfrs_group_4_oop.entity.*;
-import org.example.lfrs_group_4_oop.model.*;
-import org.example.lfrs_group_4_oop.repository.*;
-import org.example.lfrs_group_4_oop.service.ItemMatcherService;
-import org.example.lfrs_group_4_oop.database.DatabaseManager;
+import org.example.lfrs_group_4_oop.feature.claims.api.domain.Claim;
+import org.example.lfrs_group_4_oop.feature.claims.api.domain.Claimant;
+import org.example.lfrs_group_4_oop.feature.claims.api.persistence.ClaimRepository;
+import org.example.lfrs_group_4_oop.feature.claims.api.persistence.ClaimantRepository;
+import org.example.lfrs_group_4_oop.feature.identity.api.domain.User;
+import org.example.lfrs_group_4_oop.feature.identity.api.persistence.UserRepository;
+import org.example.lfrs_group_4_oop.feature.items.api.domain.Category;
+import org.example.lfrs_group_4_oop.feature.items.api.domain.Item;
+import org.example.lfrs_group_4_oop.feature.items.api.persistence.CategoryRepository;
+import org.example.lfrs_group_4_oop.feature.items.api.persistence.ItemRepository;
+import org.example.lfrs_group_4_oop.feature.shared.api.persistence.database.DatabaseManager;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -18,8 +27,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * Simulated End-to-End Test for the Lost and Found Reporting System.
  * Exercises all backend layers from Persistence to Service logic.
  */
-@org.springframework.boot.test.context.SpringBootTest(properties = {
-    "spring.datasource.url=jdbc:sqlite:src/main/java/org/example/lfrs_group_4_oop/database/lfrs.db",
+@org.springframework.boot.test.context.SpringBootTest(classes = org.example.lfrs_group_4_oop.shared.LfrsApplication.class, properties = {
+    "spring.datasource.url=jdbc:sqlite:src/main/resources/org/example/lfrs_group_4_oop/database/lfrs.db",
     "spring.datasource.driver-class-name=org.sqlite.JDBC"
 })
 public class SystemEndToEndSimulationTest {

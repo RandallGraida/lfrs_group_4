@@ -7,7 +7,7 @@
 <?import javafx.scene.shape.Circle?>
 <?import javafx.scene.text.Font?>
 
-<VBox prefHeight="650.0" prefWidth="850.0" stylesheets="@../../styles/styles.css" styleClass="root" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.example.lfrs_group_4_oop.controller.UserController">
+<VBox prefHeight="650.0" prefWidth="850.0" stylesheets="@../../styles/styles.css" styleClass="root" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.example.lfrs_group_4_oop.feature.identity.ui.UserController">
     <HBox alignment="CENTER_LEFT" styleClass="nav-bar" spacing="15.0">
         <HBox alignment="CENTER_LEFT" spacing="10.0" style="-fx-background-color: -fx-brand-red; -fx-background-radius: 4px; -fx-padding: 2 5;">
             <ImageView fitHeight="30.0" preserveRatio="true">
@@ -16,6 +16,7 @@
         </HBox>
         <Button fx:id="navDashboard" onAction="#onDashboardClick" text="Dashboard" styleClass="nav-link" />
         <Button fx:id="navMyReports" onAction="#onMyReportsClick" text="My Reports" styleClass="nav-link" />
+        <Button onAction="#onArchivedClick" text="Archived Records" styleClass="nav-link" />
         <Button fx:id="navReport" onAction="#onReportClick" text="Report" styleClass="nav-link" />
         <Button fx:id="navGallery" onAction="#onGalleryClick" text="Gallery" styleClass="nav-link" />
         <Button fx:id="navMap" mnemonicParsing="false" onAction="#onMapClick" styleClass="nav-link" text="Campus Map" />

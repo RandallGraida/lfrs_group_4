@@ -15,7 +15,7 @@
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.shape.Circle?>
 
-<VBox prefHeight="720.0" prefWidth="1280.0" stylesheets="@../../styles/styles.css" styleClass="root" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.example.lfrs_group_4_oop.controller.MapController">
+<VBox prefHeight="720.0" prefWidth="1280.0" stylesheets="@../../styles/styles.css" styleClass="root" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.example.lfrs_group_4_oop.feature.items.ui.MapController">
     <children>
         <HBox alignment="CENTER_LEFT" styleClass="nav-bar" spacing="15.0">
             <children>
@@ -28,6 +28,7 @@
                 </HBox>
                 <Button fx:id="navDashboard" mnemonicParsing="false" onAction="#onDashboardClick" styleClass="nav-link" text="Dashboard" />
                 <Button fx:id="navMyReports" mnemonicParsing="false" onAction="#onMyReportsClick" styleClass="nav-link" text="My Reports" />
+                <Button onAction="#onArchivedClick" styleClass="nav-link" text="Archived Records" />
                 <Button fx:id="navReport" mnemonicParsing="false" onAction="#onReportClick" styleClass="nav-link" text="Report" />
                 <Button fx:id="navGallery" mnemonicParsing="false" onAction="#onGalleryClick" styleClass="nav-link" text="Gallery" />
                 <Button fx:id="navMap" mnemonicParsing="false" onAction="#onMapClick" styleClass="nav-link, active" text="Campus Map" />
