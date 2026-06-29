@@ -35,6 +35,15 @@ npm start
 
 The browser app is deployed independently from the JavaFX jar so both clients can evolve without sharing UI code.
 
+For automated browser verification:
+
+```bash
+cd web
+npm run test:e2e
+```
+
+That command launches the backend and frontend together and runs the live full-stack Playwright journey against the real Spring API. Use `npm run test:e2e:mocked` when you want the existing browser-only mocks instead.
+
 ---
 
 ## 🛠️ Getting Started & Run Commands
@@ -139,7 +148,7 @@ When linking your GitHub repository to Railway, configure these variables in you
 
 ## 🔑 Default Seed Credentials & Roles
 
-The system automatically initializes and seeds PostgreSQL and SQLite databases with high-fidelity test records and admin credentials on the first run.
+The Spring backend automatically initializes and seeds PostgreSQL with high-fidelity test records and admin credentials on startup. The JavaFX standalone client continues to initialize and seed its local SQLite database separately.
 
 ### 👤 Admin User (Full Access)
 * **Email**: `randall.graida@gmail.com`

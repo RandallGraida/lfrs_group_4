@@ -4,7 +4,7 @@ This guide provides an overview of the backend architecture, technologies, and d
 
 ## Technical Stack
 - **Language:** Java 24
-- **Database:** SQLite (Local/Default) & PostgreSQL (Production/Railway)
+- **Database:** PostgreSQL (Spring backend/default) & SQLite (JavaFX standalone/offline)
 - **Framework:** Spring Boot 3.5.14 & JavaFX 21.0.6
 - **Persistence:** JDBC (Java Database Connectivity) with dynamic routing
 - **Build System:** Maven
@@ -56,7 +56,7 @@ The project follows a **feature-owned modular monolith** with dynamic intercepto
 ## Database & Profile Management
 ### Multi-Profile Configurations
 The application manages two distinct execution configurations:
-1.  **Default (SQLite / Local Dev):** Configured in `application.properties`. Spares developers from requiring a running PostgreSQL server locally. Runs instantly.
+1.  **Default (PostgreSQL / Spring backend):** Configured in `application.properties`. Seeds the browser-facing backend against PostgreSQL for local development.
 2.  **Production (PostgreSQL / Railway):** Configured in `application-prod.properties`. Activated by configuring `SPRING_PROFILES_ACTIVE=prod` in Railway environment variables.
 
 ### Gemini API Configuration
@@ -68,7 +68,7 @@ Gemini-backed AI endpoints require Google Gemini API configuration through Sprin
 If the API key is missing, Gemini calls return a service-unavailable response rather than attempting a network call.
 
 ### Hybrid Execution Modes
- -   **Standalone JDBC Mode:** Directly connects to local SQLite database: `src/main/resources/org/example/lfrs_group_4_oop/database/lfrs.db`.
+-   **Standalone JDBC Mode:** Directly connects to local SQLite database: `src/main/resources/org/example/lfrs_group_4_oop/database/lfrs.db`.
 -   **HTTP Client-Server Mode:** Triggered via `-DLFRS_CLIENT_MODE=true`. Intercepts all repository/DAO calls using `HttpClientUtils` and routes them to a running Spring Boot REST API server on `localhost:8080` (or Railway production host).
 
 ### Session Management
@@ -82,7 +82,7 @@ If the API key is missing, Gemini calls return a service-unavailable response ra
 
 ## Testing Strategy
 1.  **Unit Tests:** isolated logic verification.
-2.  **Data Tests:** Verification using live SQLite. Ensure referential integrity by disabling foreign keys during setup/cleanup.
+2.  **Data Tests:** Verification using the desktop SQLite path. Ensure referential integrity by disabling foreign keys during setup/cleanup.
 3.  **Controller API Mocking:** MockMvc controllers are verified across HTTP requests (`LoginControllerTest`, `ReportControllerTest`, `UserControllerTest`).
 4.  **Simulation:** Full lifecycle testing in `SystemEndToEndSimulationTest.java`.
 5.  **Backend Category Suites:** Dedicated backend testing tiers now live in [`docs/testing/backend-test-program.md`](/Users/randallgraida/Documents/lfrs_group_4_oop/docs/testing/backend-test-program.md) and cover `smoke`, `sanity`, `acceptance`, `security`, `performance`, `load`, `stress`, and `regression`.

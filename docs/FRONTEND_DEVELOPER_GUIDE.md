@@ -17,6 +17,14 @@ All frontend assets are located in the `src/main/resources` directory.
 ### Web Frontend
 Browser UI is implemented separately in `web/` as an Angular application. Keep JavaFX FXML and desktop assets under `src/main/resources`, and keep Angular routes, services, and components in the web workspace.
 
+### Browser Testing
+The Angular workspace now carries both mocked browser checks and a real full-stack Playwright path.
+
+- `npm run test:e2e` starts the Spring Boot backend and the Angular dev server, then runs the live browser journey against the real `/api` backend.
+- `npm run test:e2e:mocked` keeps the existing route-mocked browser coverage for quick UI-only checks.
+- `npm run test:smoke`, `npm run test:sanity`, `npm run test:security`, `npm run test:performance`, `npm run test:load`, and `npm run test:stress` remain available for category-specific browser checks.
+- The browser tests currently require a Node version compatible with Angular CLI `22.0.4`; use Node `24.15.0` or newer.
+
 ### Recommended Folder Structure
 For better organization, FXML files are grouped by domain within the `/fxml` folder:
 - `/fxml/auth`: `Login.fxml`, `Signup.fxml`
