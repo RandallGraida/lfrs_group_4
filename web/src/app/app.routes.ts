@@ -3,12 +3,22 @@ import { adminGuard } from './core/guards/admin.guard';
 import { authGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
+  { path: '', pathMatch: 'full', redirectTo: 'login' },
+  {
+    path: 'login',
+    loadComponent: () =>
+      import('./features/auth/pages/login-page/login-page.component').then((m) => m.LoginPageComponent),
+  },
+  {
+    path: 'signup',
+    loadComponent: () =>
+      import('./features/auth/pages/signup-page/signup-page.component').then((m) => m.SignupPageComponent),
+  },
   {
     path: '',
     loadComponent: () =>
       import('./layouts/admin-layout/admin-layout.component').then((m) => m.AdminLayoutComponent),
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       {
         path: 'dashboard',
         loadChildren: () => import('./features/dashboard/routes').then((m) => m.dashboardRoutes),
@@ -29,15 +39,5 @@ export const routes: Routes = [
       },
     ],
   },
-  {
-    path: 'login',
-    loadComponent: () =>
-      import('./features/auth/pages/login-page/login-page.component').then((m) => m.LoginPageComponent),
-  },
-  {
-    path: 'signup',
-    loadComponent: () =>
-      import('./features/auth/pages/signup-page/signup-page.component').then((m) => m.SignupPageComponent),
-  },
-  { path: '**', redirectTo: '' },
+  { path: '**', redirectTo: 'login' },
 ];
