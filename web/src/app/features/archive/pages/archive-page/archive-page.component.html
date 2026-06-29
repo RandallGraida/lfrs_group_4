@@ -1,0 +1,39 @@
+<section class="archive-page grid gap-6 px-4 py-8 md:px-8">
+  <header>
+    <p class="eyebrow mb-2 text-xs font-medium uppercase tracking-[0.18em] text-brand">Admin records</p>
+    <h1 class="m-0 text-[clamp(1.8rem,2.6vw,2.8rem)] font-semibold text-text">Archived items</h1>
+  </header>
+
+  <div class="archive-card overflow-x-auto rounded-[24px] border border-border bg-panel p-6 shadow-card" *ngIf="items.length; else emptyState">
+    <table class="w-full border-collapse text-left">
+      <thead>
+        <tr>
+          <th class="border-b border-border px-3 py-3 text-left text-xs font-semibold uppercase tracking-[0.05em] text-muted">Title</th>
+          <th class="border-b border-border px-3 py-3 text-left text-xs font-semibold uppercase tracking-[0.05em] text-muted">Status</th>
+          <th class="border-b border-border px-3 py-3 text-left text-xs font-semibold uppercase tracking-[0.05em] text-muted">Location</th>
+          <th class="border-b border-border px-3 py-3 text-left text-xs font-semibold uppercase tracking-[0.05em] text-muted">Date reported</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let item of items">
+          <td class="border-b border-border px-3 py-4">{{ item.title }}</td>
+          <td class="border-b border-border px-3 py-4">{{ item.status }}</td>
+          <td class="border-b border-border px-3 py-4">{{ item.location }}</td>
+          <td class="border-b border-border px-3 py-4">{{ item.dateReported | date:'mediumDate' }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <ng-template #emptyState>
+    <div class="archive-card empty rounded-[24px] border border-border bg-panel p-6 text-center shadow-card">
+      <p>{{ errorMessage || 'No archived items found.' }}</p>
+    </div>
+  </ng-template>
+
+  <footer class="pager flex items-center gap-4">
+    <button class="rounded-2xl border border-border bg-panel px-4 py-2 font-semibold transition hover:border-brand disabled:opacity-40" (click)="changePage(page - 1)" [disabled]="page === 1">Previous</button>
+    <span class="text-sm font-semibold text-muted">Page {{ page }} of {{ totalPages }}</span>
+    <button class="rounded-2xl border border-border bg-panel px-4 py-2 font-semibold transition hover:border-brand disabled:opacity-40" (click)="changePage(page + 1)" [disabled]="page === totalPages">Next</button>
+  </footer>
+</section>

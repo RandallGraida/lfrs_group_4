@@ -12,6 +12,10 @@ module org.example.lfrs_group_4_oop {
     // Spring Boot requirements
     requires spring.boot;
     requires spring.boot.autoconfigure;
+    requires spring.boot.persistence;
+    requires spring.boot.test;
+    requires spring.boot.webmvc.test;
+    requires org.mockito;
     requires spring.context;
     requires spring.beans;
     requires spring.core;
@@ -37,17 +41,17 @@ module org.example.lfrs_group_4_oop {
     opens org.example.lfrs_group_4_oop.feature.shared.ui to javafx.fxml, spring.core, spring.beans, spring.context;
     opens org.example.lfrs_group_4_oop.feature.identity.ui to javafx.fxml, spring.core, spring.beans, spring.context;
     opens org.example.lfrs_group_4_oop.feature.identity.api.controller to spring.core, spring.beans, spring.context;
-    opens org.example.lfrs_group_4_oop.feature.identity.api.model to spring.core, spring.beans, spring.context;
+    opens org.example.lfrs_group_4_oop.feature.identity.api.model to spring.core, spring.beans, spring.context, org.mockito;
     opens org.example.lfrs_group_4_oop.feature.items.ui to javafx.fxml, spring.core, spring.beans, spring.context;
     opens org.example.lfrs_group_4_oop.feature.items.api.controller to spring.core, spring.beans, spring.context;
-    opens org.example.lfrs_group_4_oop.feature.items.api.model to spring.core, spring.beans, spring.context;
-    opens org.example.lfrs_group_4_oop.feature.items.api.service to spring.core, spring.beans, spring.context;
+    opens org.example.lfrs_group_4_oop.feature.items.api.model to spring.core, spring.beans, spring.context, org.mockito;
+    opens org.example.lfrs_group_4_oop.feature.items.api.service to spring.core, spring.beans, spring.context, org.mockito;
     opens org.example.lfrs_group_4_oop.feature.claims.ui to javafx.fxml, spring.core, spring.beans, spring.context;
     opens org.example.lfrs_group_4_oop.feature.claims.api.controller to spring.core, spring.beans, spring.context;
     opens org.example.lfrs_group_4_oop.feature.claims.api.model to spring.core, spring.beans, spring.context;
     opens org.example.lfrs_group_4_oop.feature.reporting.ui to javafx.fxml, spring.core, spring.beans, spring.context;
     opens org.example.lfrs_group_4_oop.feature.reporting.api.controller to spring.core, spring.beans, spring.context;
-    opens org.example.lfrs_group_4_oop.feature.reporting.api.service to spring.core, spring.beans, spring.context;
+    opens org.example.lfrs_group_4_oop.feature.reporting.api.service to spring.core, spring.beans, spring.context, org.mockito;
     opens org.example.lfrs_group_4_oop.feature.ai.ui to javafx.fxml, spring.core, spring.beans, spring.context;
     opens org.example.lfrs_group_4_oop.feature.ai.api.controller to spring.core, spring.beans, spring.context;
     opens org.example.lfrs_group_4_oop.feature.ai.api.service to spring.core, spring.beans, spring.context;

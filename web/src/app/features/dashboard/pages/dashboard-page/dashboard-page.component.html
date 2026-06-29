@@ -1,5 +1,129 @@
-<section class="hero" data-testid="dashboard-panel">
-  <p class="eyebrow">Operations overview</p>
-  <h1>Dashboard</h1>
-  <p>Wire this screen to the existing REST endpoints for metrics, tables, and search.</p>
-</section>
+<div class="dashboard-container flex flex-col gap-8 p-4 md:p-8" data-testid="dashboard-panel">
+  <header class="dashboard-header">
+    <p class="eyebrow mb-2 text-xs font-medium uppercase tracking-[0.18em] text-brand">Operations overview</p>
+    <h1 class="m-0 text-[clamp(1.8rem,2.6vw,2.8rem)] font-semibold text-text">Dashboard</h1>
+  </header>
+
+  <div class="metrics-grid grid gap-5 md:grid-cols-2 xl:grid-cols-4" *ngIf="metrics">
+    <div class="metric-card flex flex-col justify-between gap-4 rounded-[24px] border border-border bg-panel p-6 shadow-card transition hover:-translate-y-0.5 hover:shadow-soft">
+      <div class="metric-info flex flex-col gap-2">
+        <span class="metric-label text-sm text-muted">Total Reports</span>
+        <span class="metric-value text-4xl font-bold text-text">{{ metrics.total }}</span>
+      </div>
+      <div class="metric-trend flex items-center gap-2 text-sm font-medium" [ngClass]="getTrendClass(trends?.totalTrend)">
+        <span class="trend-text">{{ getTrendLabel(trends?.totalTrend) }}</span>
+      </div>
+    </div>
+
+    <div class="metric-card flex flex-col justify-between gap-4 rounded-[24px] border border-border bg-panel p-6 shadow-card transition hover:-translate-y-0.5 hover:shadow-soft">
+      <div class="metric-info flex flex-col gap-2">
+        <span class="metric-label text-sm text-muted">Lost Items</span>
+        <span class="metric-value text-4xl font-bold text-text">{{ metrics.lost }}</span>
+      </div>
+      <div class="metric-trend flex items-center gap-2 text-sm font-medium" [ngClass]="getTrendClass(trends?.lostTrend)">
+        <span class="trend-text">{{ getTrendLabel(trends?.lostTrend) }}</span>
+      </div>
+    </div>
+
+    <div class="metric-card flex flex-col justify-between gap-4 rounded-[24px] border border-border bg-panel p-6 shadow-card transition hover:-translate-y-0.5 hover:shadow-soft">
+      <div class="metric-info flex flex-col gap-2">
+        <span class="metric-label text-sm text-muted">Found Items</span>
+        <span class="metric-value text-4xl font-bold text-text">{{ metrics.found }}</span>
+      </div>
+      <div class="metric-trend flex items-center gap-2 text-sm font-medium" [ngClass]="getTrendClass(trends?.foundTrend)">
+        <span class="trend-text">{{ getTrendLabel(trends?.foundTrend) }}</span>
+      </div>
+    </div>
+
+    <div class="metric-card flex flex-col justify-between gap-4 rounded-[24px] border border-border bg-panel p-6 shadow-card transition hover:-translate-y-0.5 hover:shadow-soft">
+      <div class="metric-info flex flex-col gap-2">
+        <span class="metric-label text-sm text-muted">Claimed Items</span>
+        <span class="metric-value text-4xl font-bold text-text">{{ metrics.claimed }}</span>
+      </div>
+      <div class="metric-trend flex items-center gap-2 text-sm font-medium" [ngClass]="getTrendClass(trends?.claimedTrend)">
+        <span class="trend-text">{{ getTrendLabel(trends?.claimedTrend) }}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="recent-section">
+    <div class="section-card rounded-[24px] border border-border bg-panel p-6 shadow-card">
+      <h2 class="mb-5 text-xl font-semibold text-text">Recent Reports</h2>
+      <div class="table-wrapper overflow-x-auto" *ngIf="recentItems.length > 0; else noRecent">
+        <table class="w-full border-collapse text-left">
+          <thead>
+            <tr>
+              <th class="border-b-2 border-border px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.05em] text-muted">Title</th>
+              <th class="border-b-2 border-border px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.05em] text-muted">Status</th>
+              <th class="border-b-2 border-border px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.05em] text-muted">Location</th>
+              <th class="border-b-2 border-border px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.05em] text-muted">Date Reported</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of recentItems">
+              <td class="border-b border-border px-4 py-4 align-top">
+                <strong class="block text-sm font-semibold text-text">{{ item.title }}</strong>
+                <p class="m-0 mt-1 max-w-[300px] truncate text-xs text-muted">{{ item.description }}</p>
+              </td>
+              <td class="border-b border-border px-4 py-4 align-top">
+                <span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wide" [ngClass]="getStatusBadgeClass(item.status)">
+                  {{ item.status }}
+                </span>
+              </td>
+              <td class="border-b border-border px-4 py-4 align-top text-sm text-text">{{ item.location }}</td>
+              <td class="border-b border-border px-4 py-4 align-top text-sm text-text">{{ item.dateReported | date:'mediumDate' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <ng-template #noRecent>
+        <div class="empty-state rounded-2xl border border-dashed border-border px-6 py-10 text-center text-sm text-muted">
+          <p class="m-0">No recent reports found.</p>
+        </div>
+      </ng-template>
+    </div>
+  </div>
+
+  <div class="chat-assistant-container fixed bottom-6 right-6 z-50" [class.open]="chatOpen">
+    <button class="chat-toggle-btn inline-flex items-center gap-2 rounded-full bg-brand px-5 py-3 font-semibold text-white shadow-[0_8px_24px_rgba(169,50,38,0.3)] transition hover:bg-brand-dark" (click)="toggleChat()" aria-label="Toggle LFRS Assistant">
+      <span class="chat-icon">💬</span>
+      <span class="chat-btn-text">LFRS Assistant</span>
+    </button>
+
+    <div class="chat-box absolute bottom-16 right-0 flex h-[480px] w-[360px] flex-col overflow-hidden rounded-[20px] border border-border bg-panel shadow-pop" *ngIf="chatOpen">
+      <div class="chat-header flex items-center justify-between gap-4 bg-brand px-4 py-3 text-white">
+        <div class="chat-header-title flex items-center gap-2">
+          <h3 class="m-0 text-base font-semibold">LFRS Assistant</h3>
+          <span class="online-indicator h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#2ec4b6]"></span>
+        </div>
+        <button class="chat-close-btn text-2xl leading-none" (click)="toggleChat()">&times;</button>
+      </div>
+
+      <div class="chat-messages-area flex-1 overflow-y-auto p-4">
+        <div *ngFor="let msg of chatHistory" class="chat-bubble-row mb-3 flex" [ngClass]="msg.role === 'user' ? 'justify-end' : 'justify-start'">
+          <div class="chat-bubble max-w-[80%] rounded-2xl px-4 py-3 text-sm leading-6" [ngClass]="msg.role === 'user' ? 'bg-brand text-white' : 'bg-bg text-text'">
+            <p class="m-0">{{ msg.content }}</p>
+          </div>
+        </div>
+        <div *ngIf="chatLoading" class="chat-bubble-row model mb-3 flex justify-start">
+          <div class="chat-bubble thinking max-w-[80%] rounded-2xl bg-bg px-4 py-3 text-sm leading-6 text-text">
+            <p class="m-0">Thinking...</p>
+          </div>
+        </div>
+      </div>
+
+      <form class="chat-input-form flex gap-3 border-t border-border p-4" (ngSubmit)="sendChatMessage()">
+        <input
+          type="text"
+          name="chatInput"
+          class="min-w-0 flex-1 rounded-2xl border border-border bg-white px-4 py-3 outline-none transition focus:border-brand"
+          [(ngModel)]="chatMessage"
+          placeholder="Ask about lost/found items..."
+          autocomplete="off"
+          [disabled]="chatLoading"
+        />
+        <button type="submit" class="rounded-2xl bg-brand px-4 py-3 font-semibold text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-40" [disabled]="chatLoading || !chatMessage.trim()">Send</button>
+      </form>
+    </div>
+  </div>
+</div>

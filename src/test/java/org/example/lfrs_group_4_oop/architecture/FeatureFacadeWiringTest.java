@@ -2,11 +2,13 @@ package org.example.lfrs_group_4_oop.architecture;
 
 import org.example.lfrs_group_4_oop.feature.shared.ui.SceneManager;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 
 import java.lang.reflect.Field;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+@Tag("regression")
 class FeatureFacadeWiringTest {
 
     @Test

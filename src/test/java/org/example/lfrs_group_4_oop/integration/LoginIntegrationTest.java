@@ -6,6 +6,7 @@ import org.example.lfrs_group_4_oop.feature.identity.api.domain.User;
 import org.example.lfrs_group_4_oop.feature.identity.api.persistence.UserRepository;
 import org.example.lfrs_group_4_oop.feature.shared.api.persistence.database.DatabaseManager;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -17,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.*;
     "spring.datasource.url=jdbc:sqlite:src/main/resources/org/example/lfrs_group_4_oop/database/lfrs.db",
     "spring.datasource.driver-class-name=org.sqlite.JDBC"
 })
+@Tag("regression")
 class LoginIntegrationTest {
 
     @org.springframework.beans.factory.annotation.Autowired

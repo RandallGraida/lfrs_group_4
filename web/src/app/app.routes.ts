@@ -1,4 +1,6 @@
 import { Routes } from '@angular/router';
+import { adminGuard } from './core/guards/admin.guard';
+import { authGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
   {
@@ -15,18 +17,27 @@ export const routes: Routes = [
         path: 'items',
         loadChildren: () => import('./features/items/routes').then((m) => m.itemsRoutes),
       },
+      {
+        path: 'profile',
+        canActivate: [authGuard],
+        loadChildren: () => import('./features/profile/routes').then((m) => m.profileRoutes),
+      },
+      {
+        path: 'archive',
+        canActivate: [adminGuard],
+        loadChildren: () => import('./features/archive/routes').then((m) => m.archiveRoutes),
+      },
     ],
   },
   {
     path: 'login',
     loadComponent: () =>
-      import('./layouts/auth-layout/auth-layout.component').then((m) => m.AuthLayoutComponent),
-    children: [
-      {
-        path: '',
-        loadChildren: () => import('./features/auth/routes').then((m) => m.authRoutes),
-      },
-    ],
+      import('./features/auth/pages/login-page/login-page.component').then((m) => m.LoginPageComponent),
+  },
+  {
+    path: 'signup',
+    loadComponent: () =>
+      import('./features/auth/pages/signup-page/signup-page.component').then((m) => m.SignupPageComponent),
   },
   { path: '**', redirectTo: '' },
 ];

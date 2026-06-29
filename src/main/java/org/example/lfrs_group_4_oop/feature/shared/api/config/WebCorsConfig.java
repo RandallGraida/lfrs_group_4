@@ -1,6 +1,9 @@
 package org.example.lfrs_group_4_oop.feature.shared.api.config;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -18,6 +21,11 @@ public class WebCorsConfig implements WebMvcConfigurer {
 
     @Value("${lfrs.web.allowed-origins:}")
     private String configuredAllowedOrigins;
+
+    @Bean
+    public ObjectMapper objectMapper() {
+        return new ObjectMapper().registerModule(new JavaTimeModule());
+    }
 
     @Override
     public void addCorsMappings(CorsRegistry registry) {

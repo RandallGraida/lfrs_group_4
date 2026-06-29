@@ -1,0 +1,40 @@
+<main class="auth-shell grid min-h-screen place-items-center bg-bg px-4 py-6">
+  <section class="panel w-full max-w-[620px] rounded-[28px] border border-border bg-white/90 p-7 shadow-soft" data-testid="signup-panel">
+    <p class="eyebrow mb-2 text-xs font-medium uppercase tracking-[0.18em] text-brand">Account setup</p>
+    <h1 class="m-0 text-[clamp(1.8rem,2.6vw,2.8rem)] font-semibold text-text">Create account</h1>
+    <p class="supporting mt-3 text-sm leading-6 text-muted">Register a browser user backed by the Spring identity API.</p>
+
+    <form class="mt-6 grid gap-4" [formGroup]="form" (ngSubmit)="submit()">
+      <label class="grid gap-2 text-sm font-semibold text-text">
+        Full name
+        <input type="text" class="rounded-2xl border border-border bg-white px-4 py-3 outline-none transition focus:border-brand" formControlName="name" />
+      </label>
+      <label class="grid gap-2 text-sm font-semibold text-text">
+        Email
+        <input type="email" class="rounded-2xl border border-border bg-white px-4 py-3 outline-none transition focus:border-brand" formControlName="email" />
+      </label>
+      <label class="grid gap-2 text-sm font-semibold text-text">
+        Password
+        <input type="password" class="rounded-2xl border border-border bg-white px-4 py-3 outline-none transition focus:border-brand" formControlName="password" />
+      </label>
+      <label class="grid gap-2 text-sm font-semibold text-text">
+        Student number
+        <input type="text" class="rounded-2xl border border-border bg-white px-4 py-3 outline-none transition focus:border-brand" formControlName="studentNo" />
+      </label>
+      <label class="grid gap-2 text-sm font-semibold text-text">
+        Program
+        <input type="text" class="rounded-2xl border border-border bg-white px-4 py-3 outline-none transition focus:border-brand" formControlName="program" />
+      </label>
+      <label class="grid gap-2 text-sm font-semibold text-text">
+        Section
+        <input type="text" class="rounded-2xl border border-border bg-white px-4 py-3 outline-none transition focus:border-brand" formControlName="section" />
+      </label>
+      <button type="submit" class="rounded-2xl bg-brand px-4 py-3 font-bold text-white transition hover:bg-brand-dark">Create account</button>
+    </form>
+
+    <p class="error mt-4 text-sm text-brand-dark" *ngIf="errorMessage">{{ errorMessage }}</p>
+    <p class="switch-link mt-4 text-sm text-muted">
+      Already registered? <a routerLink="/login">Sign in</a>
+    </p>
+  </section>
+</main>

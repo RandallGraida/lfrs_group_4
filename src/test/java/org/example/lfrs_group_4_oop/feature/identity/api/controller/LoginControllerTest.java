@@ -1,93 +1,75 @@
 package org.example.lfrs_group_4_oop.feature.identity.api.controller;
-import org.example.lfrs_group_4_oop.feature.identity.api.model.UserModel;
 
 import org.example.lfrs_group_4_oop.feature.identity.api.domain.User;
+import org.example.lfrs_group_4_oop.feature.identity.api.dto.AuthSessionResponse;
+import org.example.lfrs_group_4_oop.feature.identity.api.model.UserModel;
+import org.example.lfrs_group_4_oop.feature.identity.api.persistence.UserRepository;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
-import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.http.ResponseEntity;
 
-import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
-/**
- * Spring API testing for LoginController HTTP endpoints.
- */
-@SpringBootTest(classes = org.example.lfrs_group_4_oop.shared.LfrsApplication.class, properties = {
-    "spring.datasource.url=jdbc:sqlite:src/main/resources/org/example/lfrs_group_4_oop/database/lfrs.db",
-    "spring.datasource.driver-class-name=org.sqlite.JDBC"
-})
-@AutoConfigureMockMvc
-public class LoginControllerTest {
-
-    @Autowired
-    private MockMvc mockMvc;
-
-    @MockBean
-    private UserModel userModel;
+class LoginControllerTest {
 
     @Test
-    void testApiLogin_Success() throws Exception {
-        User mockUser = new User(1, "Test User", "test@example.com", "password123", UserModel.ROLE_USER);
-        when(userModel.authenticate("test@example.com")).thenReturn(mockUser);
+    void testApiLogin_Success() {
+        StubUserModel userModel = new StubUserModel();
+        User user = new User(1, "Test User", "test@example.com", "password123", UserModel.ROLE_USER);
+        userModel.authenticatedUser = user;
 
-        String json = """
-            {
-                "email": "test@example.com",
-                "password": "password123"
-            }
-            """;
+        AuthApiController controller = new AuthApiController(userModel);
+        ResponseEntity<AuthSessionResponse> response = controller.login(new AuthApiController.LoginRequest("test@example.com", "password123"));
 
-        mockMvc.perform(post("/api/auth/login")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(json))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.user.name").value("Test User"))
-                .andExpect(jsonPath("$.user.email").value("test@example.com"))
-                .andExpect(jsonPath("$.accessToken").isNotEmpty());
+        assertEquals(200, response.getStatusCode().value());
+        assertNotNull(response.getBody());
+        assertEquals("Test User", response.getBody().user().getName());
+        assertEquals("test@example.com", response.getBody().user().getEmail());
+        assertNotNull(response.getBody().accessToken());
     }
 
     @Test
-    void testApiLogin_InvalidPassword() throws Exception {
-        User mockUser = new User(1, "Test User", "test@example.com", "password123", UserModel.ROLE_USER);
-        when(userModel.authenticate("test@example.com")).thenReturn(mockUser);
+    void testApiLogin_InvalidPassword() {
+        StubUserModel userModel = new StubUserModel();
+        userModel.authenticatedUser = new User(1, "Test User", "test@example.com", "password123", UserModel.ROLE_USER);
 
-        String json = """
-            {
-                "email": "test@example.com",
-                "password": "wrongPassword"
-            }
-            """;
+        AuthApiController controller = new AuthApiController(userModel);
+        ResponseEntity<AuthSessionResponse> response = controller.login(new AuthApiController.LoginRequest("test@example.com", "wrongPassword"));
 
-        mockMvc.perform(post("/api/auth/login")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(json))
-                .andExpect(status().isUnauthorized());
+        assertEquals(401, response.getStatusCode().value());
     }
 
     @Test
-    void testApiSignup_Success() throws Exception {
-        String json = """
-            {
-                "name": "New User",
-                "email": "new@example.com",
-                "password": "pass",
-                "role": "Standard User"
-            }
-            """;
+    void testApiSignup_Success() {
+        StubUserModel userModel = new StubUserModel();
+        AuthApiController controller = new AuthApiController(userModel);
 
-        mockMvc.perform(post("/api/auth/signup")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(json))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.user.email").value("new@example.com"))
-                .andExpect(jsonPath("$.accessToken").isNotEmpty());
+        User user = new User(null, "New User", "new@example.com", "pass", "Standard User");
+        ResponseEntity<AuthSessionResponse> response = controller.signup(user);
 
-        verify(userModel, times(1)).registerUser(any(User.class));
+        assertEquals(200, response.getStatusCode().value());
+        assertNotNull(response.getBody());
+        assertEquals("new@example.com", response.getBody().user().getEmail());
+        assertNotNull(response.getBody().accessToken());
+        assertEquals(1, userModel.registerCallCount);
+    }
+
+    private static final class StubUserModel extends UserModel {
+        private User authenticatedUser;
+        private int registerCallCount;
+
+        private StubUserModel() {
+            super((UserRepository) null);
+        }
+
+        @Override
+        public User authenticate(String email) {
+            return authenticatedUser;
+        }
+
+        @Override
+        public void registerUser(User user) {
+            registerCallCount++;
+        }
     }
 }

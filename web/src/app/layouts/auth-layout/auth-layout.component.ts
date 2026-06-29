@@ -6,6 +6,5 @@ import { RouterOutlet } from '@angular/router';
   selector: 'lfrs-auth-layout',
   imports: [RouterOutlet],
   templateUrl: './auth-layout.component.html',
-  styleUrl: './auth-layout.component.css',
 })
 export class AuthLayoutComponent {}

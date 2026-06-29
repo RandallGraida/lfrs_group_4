@@ -1,17 +1,33 @@
-<div class="shell" data-testid="admin-layout">
-  <header class="topbar">
-    <div>
-      <p class="eyebrow">Campus operations</p>
-      <h1>{{ brand }}</h1>
+<div class="shell min-h-screen bg-bg px-4 py-4 lg:px-6" data-testid="app-shell">
+  <header class="topbar mb-6 flex flex-col gap-4 rounded-[24px] border border-border bg-white/80 px-6 py-5 shadow-soft backdrop-blur md:flex-row md:items-center md:justify-between">
+    <div class="topbar-brand">
+      <p class="eyebrow mb-1 text-xs font-medium uppercase tracking-[0.18em] text-brand">Campus operations</p>
+      <h1 class="m-0 text-[clamp(1.4rem,2vw,2.4rem)] font-semibold leading-none text-text">{{ brand }}</h1>
     </div>
-    <nav>
-      <a routerLink="/dashboard" data-testid="nav-dashboard">Dashboard</a>
-      <a routerLink="/items" data-testid="nav-items">Items</a>
-      <a routerLink="/login" data-testid="nav-login">Sign in</a>
+    <nav class="topbar-nav flex flex-wrap items-center gap-3">
+      <a class="rounded-full border border-border bg-panel px-5 py-2.5 text-sm font-semibold text-text transition hover:border-brand hover:bg-brand hover:text-white" routerLink="/dashboard" routerLinkActive="active" data-testid="nav-dashboard">Dashboard</a>
+      <a class="rounded-full border border-border bg-panel px-5 py-2.5 text-sm font-semibold text-text transition hover:border-brand hover:bg-brand hover:text-white" routerLink="/items" routerLinkActive="active" data-testid="nav-items">Items</a>
+      <a class="rounded-full border border-border bg-panel px-5 py-2.5 text-sm font-semibold text-text transition hover:border-brand hover:bg-brand hover:text-white" routerLink="/profile" routerLinkActive="active" data-testid="nav-profile">Profile</a>
+      <a *ngIf="isAdmin" class="rounded-full border border-border bg-panel px-5 py-2.5 text-sm font-semibold text-text transition hover:border-brand hover:bg-brand hover:text-white" routerLink="/archive" routerLinkActive="active" data-testid="nav-archive">Archive</a>
+      
+      <ng-container *ngIf="authService.currentUser() as user; else guestNav">
+        <div class="user-profile-menu flex items-center gap-4 border-l border-border pl-4">
+          <div class="user-details flex flex-col items-end gap-0.5">
+            <span class="user-name text-sm font-semibold text-text">{{ user.name }}</span>
+            <span class="user-role-badge rounded bg-[rgba(169,50,38,0.1)] px-1.5 py-0.5 text-[10px] font-bold uppercase text-brand">{{ user.role }}</span>
+          </div>
+          <button type="button" (click)="logout()" class="btn-signout rounded-full border border-brand px-4 py-2 text-sm font-semibold text-brand transition hover:bg-brand hover:text-white" data-testid="nav-logout">Sign out</button>
+        </div>
+      </ng-container>
+      
+      <ng-template #guestNav>
+        <a class="rounded-full border border-border bg-panel px-5 py-2.5 text-sm font-semibold text-text transition hover:border-brand hover:bg-brand hover:text-white" routerLink="/login" routerLinkActive="active" data-testid="nav-login">Sign in</a>
+        <a class="rounded-full border border-border bg-panel px-5 py-2.5 text-sm font-semibold text-text transition hover:border-brand hover:bg-brand hover:text-white" routerLink="/signup" routerLinkActive="active" data-testid="nav-signup">Create account</a>
+      </ng-template>
     </nav>
   </header>
 
-  <main class="content">
+  <main class="content mx-auto w-full max-w-[1100px]">
     <router-outlet />
   </main>
 </div>

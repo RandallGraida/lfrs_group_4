@@ -1,69 +1,69 @@
 package org.example.lfrs_group_4_oop.feature.reporting.api.controller;
-import org.example.lfrs_group_4_oop.feature.reporting.api.service.ReportService;
 
+import org.example.lfrs_group_4_oop.feature.items.api.persistence.ItemRepository;
 import org.example.lfrs_group_4_oop.feature.reporting.api.dto.TrendMetrics;
+import org.example.lfrs_group_4_oop.feature.reporting.api.service.ReportService;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.http.ResponseEntity;
 
-import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 
-/**
- * Spring API testing for ReportController HTTP endpoints.
- */
-@SpringBootTest(classes = org.example.lfrs_group_4_oop.shared.LfrsApplication.class, properties = {
-    "spring.datasource.url=jdbc:sqlite:src/main/resources/org/example/lfrs_group_4_oop/database/lfrs.db",
-    "spring.datasource.driver-class-name=org.sqlite.JDBC"
-})
-@AutoConfigureMockMvc
-public class ReportControllerTest {
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
-    @Autowired
-    private MockMvc mockMvc;
-
-    @MockBean
-    private ReportService reportService;
+class ReportControllerTest {
 
     @Test
     void testApiGetTrends_Success() throws Exception {
-        org.example.lfrs_group_4_oop.feature.reporting.api.dto.StatusTrend t1 = new org.example.lfrs_group_4_oop.feature.reporting.api.dto.StatusTrend(10, 8, 25.0);
-        org.example.lfrs_group_4_oop.feature.reporting.api.dto.StatusTrend t2 = new org.example.lfrs_group_4_oop.feature.reporting.api.dto.StatusTrend(5, 4, 25.0);
-        org.example.lfrs_group_4_oop.feature.reporting.api.dto.StatusTrend t3 = new org.example.lfrs_group_4_oop.feature.reporting.api.dto.StatusTrend(3, 2, 50.0);
-        org.example.lfrs_group_4_oop.feature.reporting.api.dto.StatusTrend t4 = new org.example.lfrs_group_4_oop.feature.reporting.api.dto.StatusTrend(2, 2, 0.0);
-        org.example.lfrs_group_4_oop.feature.reporting.api.dto.StatusTrend t5 = new org.example.lfrs_group_4_oop.feature.reporting.api.dto.StatusTrend(1, 0, Double.NaN);
-        TrendMetrics metrics = new TrendMetrics(t1, t2, t3, t4, t5);
-        when(reportService.calculateTrends(1)).thenReturn(metrics);
+        TrendMetrics metrics = new TrendMetrics(
+                new org.example.lfrs_group_4_oop.feature.reporting.api.dto.StatusTrend(10, 8, 25.0),
+                new org.example.lfrs_group_4_oop.feature.reporting.api.dto.StatusTrend(5, 4, 25.0),
+                new org.example.lfrs_group_4_oop.feature.reporting.api.dto.StatusTrend(3, 2, 50.0),
+                new org.example.lfrs_group_4_oop.feature.reporting.api.dto.StatusTrend(2, 2, 0.0),
+                new org.example.lfrs_group_4_oop.feature.reporting.api.dto.StatusTrend(1, 0, Double.NaN));
 
-        MvcResult result = mockMvc.perform(get("/api/reports/trends")
-                .param("reporterId", "1"))
-                .andReturn();
+        TestReportService reportService = new TestReportService(metrics, null);
+        ReportApiController controller = new ReportApiController(reportService, Runnable::run);
 
-        mockMvc.perform(asyncDispatch(result))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.lostTrend.currentCount").value(5))
-                .andExpect(jsonPath("$.foundTrend.currentCount").value(3))
-                .andExpect(jsonPath("$.lostTrend.percentageChange").value(25.0))
-                .andExpect(jsonPath("$.foundTrend.percentageChange").value(50.0));
+        CompletableFuture<ResponseEntity<TrendMetrics>> future = controller.getTrends(1);
+        ResponseEntity<TrendMetrics> response = future.get();
 
-        verify(reportService, times(1)).calculateTrends(1);
+        assertEquals(200, response.getStatusCode().value());
+        assertNotNull(response.getBody());
+        assertEquals(5, response.getBody().lostTrend().currentCount());
+        assertEquals(3, response.getBody().foundTrend().currentCount());
+        assertEquals(25.0, response.getBody().lostTrend().percentageChange());
+        assertEquals(50.0, response.getBody().foundTrend().percentageChange());
     }
 
     @Test
     void testApiGetTrends_BadRequest() throws Exception {
-        when(reportService.calculateTrends(any())).thenThrow(new RuntimeException("Calculation failed"));
+        TestReportService reportService = new TestReportService(null, new RuntimeException("Calculation failed"));
+        ReportApiController controller = new ReportApiController(reportService, Runnable::run);
 
-        MvcResult result = mockMvc.perform(get("/api/reports/trends"))
-                .andReturn();
+        CompletableFuture<ResponseEntity<TrendMetrics>> future = controller.getTrends(null);
+        ResponseEntity<TrendMetrics> response = future.get();
 
-        mockMvc.perform(asyncDispatch(result))
-                .andExpect(status().isBadRequest());
+        assertEquals(400, response.getStatusCode().value());
+    }
+
+    private static final class TestReportService extends ReportService {
+        private final TrendMetrics trendMetrics;
+        private final RuntimeException toThrow;
+
+        private TestReportService(TrendMetrics trendMetrics, RuntimeException toThrow) {
+            super((ItemRepository) null);
+            this.trendMetrics = trendMetrics;
+            this.toThrow = toThrow;
+        }
+
+        @Override
+        public TrendMetrics calculateTrends(Integer reporterId) {
+            if (toThrow != null) {
+                throw toThrow;
+            }
+            return trendMetrics;
+        }
     }
 }

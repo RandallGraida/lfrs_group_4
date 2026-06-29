@@ -1,21 +1,26 @@
-<section class="panel" data-testid="login-panel">
-  <p class="eyebrow">Secure access</p>
-  <h1>Sign in</h1>
-  <p class="supporting">
-    Use the shared API for browser access. The desktop jar stays available separately.
-  </p>
+<main class="auth-shell grid min-h-screen place-items-center bg-bg px-4 py-6" data-testid="auth-layout">
+  <section class="panel w-full max-w-[560px] rounded-[28px] border border-border bg-white/90 p-7 shadow-soft backdrop-blur" data-testid="login-panel">
+    <p class="eyebrow mb-2 text-xs font-medium uppercase tracking-[0.18em] text-brand">Secure access</p>
+    <h1 class="m-0 text-[clamp(1.8rem,2.6vw,2.8rem)] font-semibold text-text">Sign in</h1>
+    <p class="supporting mt-3 text-sm leading-6 text-muted">
+      Use the Spring API account for browser access.
+    </p>
 
-  <form [formGroup]="form" (ngSubmit)="submit()">
-    <label>
-      Email
-      <input type="email" formControlName="email" data-testid="login-email" />
-    </label>
-    <label>
-      Password
-      <input type="password" formControlName="password" data-testid="login-password" />
-    </label>
-    <button type="submit" data-testid="login-submit">Sign in</button>
-  </form>
+    <form class="mt-6 grid gap-4" [formGroup]="form" (ngSubmit)="submit()">
+      <label class="grid gap-2 text-sm font-semibold text-text">
+        Email
+        <input type="email" class="rounded-2xl border border-border bg-white px-4 py-3 outline-none transition focus:border-brand" formControlName="email" data-testid="login-email" />
+      </label>
+      <label class="grid gap-2 text-sm font-semibold text-text">
+        Password
+        <input type="password" class="rounded-2xl border border-border bg-white px-4 py-3 outline-none transition focus:border-brand" formControlName="password" data-testid="login-password" />
+      </label>
+      <button type="submit" class="rounded-2xl bg-brand px-4 py-3 font-bold text-white transition hover:bg-brand-dark" data-testid="login-submit">Sign in</button>
+    </form>
 
-  <p class="error" *ngIf="errorMessage">{{ errorMessage }}</p>
-</section>
+    <p class="error mt-4 text-sm text-brand-dark" *ngIf="errorMessage">{{ errorMessage }}</p>
+    <p class="switch-link mt-4 text-sm text-muted">
+      Need an account? <a routerLink="/signup">Create one</a>
+    </p>
+  </section>
+</main>

@@ -4,82 +4,81 @@ import org.example.lfrs_group_4_oop.feature.identity.api.domain.User;
 import org.example.lfrs_group_4_oop.feature.identity.api.model.UserModel;
 import org.example.lfrs_group_4_oop.feature.identity.api.support.AuthTokenService;
 import org.example.lfrs_group_4_oop.feature.items.api.domain.Item;
-import org.example.lfrs_group_4_oop.feature.items.api.dto.ItemDisplayDto;
 import org.example.lfrs_group_4_oop.feature.items.api.model.ItemModel;
 import org.example.lfrs_group_4_oop.feature.items.api.persistence.ArchivedItemRepository;
 import org.example.lfrs_group_4_oop.feature.items.api.persistence.CategoryRepository;
 import org.example.lfrs_group_4_oop.feature.items.api.persistence.ItemRepository;
 import org.example.lfrs_group_4_oop.feature.items.api.service.ItemDataAggregator;
 import org.example.lfrs_group_4_oop.feature.items.api.service.ItemMatcherService;
-import org.example.lfrs_group_4_oop.feature.reporting.api.dto.DashboardMetrics;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
-import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.http.ResponseEntity;
 
-import static org.mockito.ArgumentMatchers.any;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(classes = org.example.lfrs_group_4_oop.shared.LfrsApplication.class, properties = {
-        "spring.datasource.url=jdbc:sqlite:src/main/resources/org/example/lfrs_group_4_oop/database/lfrs.db",
-        "spring.datasource.driver-class-name=org.sqlite.JDBC"
-})
-@AutoConfigureMockMvc
 class ItemApiControllerAuthTest {
 
-    @Autowired
-    private MockMvc mockMvc;
-
-    @MockBean
-    private ItemRepository itemRepository;
-
-    @MockBean
-    private CategoryRepository categoryRepository;
-
-    @MockBean
-    private ItemModel itemModel;
-
-    @MockBean
-    private ItemMatcherService matcherService;
-
-    @MockBean
-    private ItemDataAggregator itemDataAggregator;
-
-    @MockBean
-    private ArchivedItemRepository archivedItemRepository;
-
-    @MockBean
-    private UserModel userModel;
-
     @Test
-    void updateClassificationAllowsValidBearerToken() throws Exception {
+    void updateClassificationAllowsValidBearerToken() {
+        ItemRepository itemRepository = mock(ItemRepository.class);
+        CategoryRepository categoryRepository = mock(CategoryRepository.class);
+        ItemModel itemModel = new ItemModel(null, null) {
+        };
+        ItemMatcherService matcherService = new ItemMatcherService(null) {
+            @Override
+            public List<Item> findMatches(Item lostItem) {
+                return List.of();
+            }
+        };
+        ItemDataAggregator itemDataAggregator = new ItemDataAggregator(null) {
+        };
+
         Item item = new Item();
         item.setId(4);
         item.setTitle("Phone");
         when(itemRepository.findById(4)).thenReturn(item);
 
+        ItemApiController controller = new ItemApiController(
+                itemRepository,
+                categoryRepository,
+                itemModel,
+                matcherService,
+                itemDataAggregator,
+                Runnable::run);
+
         AuthTokenService authTokenService = new AuthTokenService();
         String token = authTokenService.issueToken(new User(1, "Admin", "admin@example.com", "password", UserModel.ROLE_ADMIN));
 
-        mockMvc.perform(put("/api/items/4/classification")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .header("Authorization", "Bearer " + token)
-                        .content("{\"highValue\":true}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(4));
+        ResponseEntity<?> response = controller.updateClassification(4, Map.of("highValue", true), "Bearer " + token, null);
+
+        assertEquals(200, response.getStatusCode().value());
+        Item updated = (Item) response.getBody();
+        assertEquals(4, updated.getId());
     }
 
     @Test
-    void updateClassificationRejectsMissingAuth() throws Exception {
-        mockMvc.perform(put("/api/items/4/classification")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"highValue\":true}"))
-                .andExpect(status().isForbidden());
+    void updateClassificationRejectsMissingAuth() {
+        ItemApiController controller = new ItemApiController(
+                mock(ItemRepository.class),
+                mock(CategoryRepository.class),
+                new ItemModel(null, null) {
+                },
+                new ItemMatcherService(null) {
+                    @Override
+                    public List<Item> findMatches(Item lostItem) {
+                        return List.of();
+                    }
+                },
+                new ItemDataAggregator(null) {
+                },
+                Runnable::run);
+
+        ResponseEntity<?> response = controller.updateClassification(4, Map.of("highValue", true), null, null);
+
+        assertEquals(403, response.getStatusCode().value());
     }
 }

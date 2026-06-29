@@ -1,6 +1,7 @@
 package org.example.lfrs_group_4_oop.architecture;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -11,6 +12,7 @@ import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+@Tag("regression")
 class LegacyPackageMigrationTest {
     private static final List<Path> SOURCE_ROOTS = List.of(
             Path.of("src/main/java/org/example/lfrs_group_4_oop"),

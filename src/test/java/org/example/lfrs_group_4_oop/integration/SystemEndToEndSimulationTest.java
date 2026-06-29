@@ -16,6 +16,7 @@ import org.example.lfrs_group_4_oop.feature.items.api.persistence.CategoryReposi
 import org.example.lfrs_group_4_oop.feature.items.api.persistence.ItemRepository;
 import org.example.lfrs_group_4_oop.feature.shared.api.persistence.database.DatabaseManager;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;
@@ -31,6 +32,7 @@ import static org.junit.jupiter.api.Assertions.*;
     "spring.datasource.url=jdbc:sqlite:src/main/resources/org/example/lfrs_group_4_oop/database/lfrs.db",
     "spring.datasource.driver-class-name=org.sqlite.JDBC"
 })
+@Tag("regression")
 public class SystemEndToEndSimulationTest {
 
     @org.springframework.beans.factory.annotation.Autowired

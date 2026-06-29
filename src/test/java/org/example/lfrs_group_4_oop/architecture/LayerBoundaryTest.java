@@ -1,6 +1,7 @@
 package org.example.lfrs_group_4_oop.architecture;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -13,6 +14,7 @@ import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.fail;
 
+@Tag("regression")
 class LayerBoundaryTest {
     private static final Path SOURCE_ROOT = Path.of("src/main/java/org/example/lfrs_group_4_oop");
     private static final String ROOT_PACKAGE = "org.example.lfrs_group_4_oop";

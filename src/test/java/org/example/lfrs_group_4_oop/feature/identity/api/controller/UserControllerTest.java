@@ -1,16 +1,19 @@
 package org.example.lfrs_group_4_oop.feature.identity.api.controller;
-import org.example.lfrs_group_4_oop.feature.identity.api.model.UserModel;
 
 import org.example.lfrs_group_4_oop.feature.identity.api.domain.User;
+import org.example.lfrs_group_4_oop.feature.identity.api.model.UserModel;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
-import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -19,17 +22,21 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Spring API testing for UserController HTTP endpoints.
  */
-@SpringBootTest(classes = org.example.lfrs_group_4_oop.shared.LfrsApplication.class, properties = {
-    "spring.datasource.url=jdbc:sqlite:src/main/resources/org/example/lfrs_group_4_oop/database/lfrs.db",
-    "spring.datasource.driver-class-name=org.sqlite.JDBC"
+@SpringBootTest(classes = {
+        org.example.lfrs_group_4_oop.shared.LfrsApplication.class,
+        org.example.lfrs_group_4_oop.feature.shared.api.config.TestingBeansConfig.class
+}, properties = {
+        "spring.datasource.url=jdbc:sqlite:src/main/resources/org/example/lfrs_group_4_oop/database/lfrs.db",
+        "spring.datasource.driver-class-name=org.sqlite.JDBC"
 })
 @AutoConfigureMockMvc
+@ActiveProfiles("test")
 public class UserControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
 
-    @MockBean
+    @Autowired
     private UserModel userModel;
 
     @Test
@@ -69,7 +76,8 @@ public class UserControllerTest {
 
     @Test
     void testApiGetUserByEmail_NotFound() throws Exception {
-        when(userModel.authenticate("nobody@example.com")).thenThrow(new org.example.lfrs_group_4_oop.feature.shared.api.exception.ValidationException("Not found"));
+        when(userModel.authenticate("nobody@example.com"))
+                .thenThrow(new org.example.lfrs_group_4_oop.feature.shared.api.exception.ValidationException("Not found"));
 
         mockMvc.perform(get("/api/users/by-email")
                 .param("email", "nobody@example.com"))

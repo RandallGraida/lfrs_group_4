@@ -1,7 +1,9 @@
 export interface PaginatedResponseModel<T> {
-  content: T[];
-  totalElements: number;
+  items: T[];
+  totalItems: number;
   totalPages: number;
   page: number;
   size: number;
+  hasNext: boolean;
+  hasPrevious: boolean;
 }

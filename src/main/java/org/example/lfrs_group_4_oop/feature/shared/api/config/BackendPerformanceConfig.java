@@ -1,6 +1,8 @@
 package org.example.lfrs_group_4_oop.feature.shared.api.config;
 
 import org.springframework.cache.annotation.EnableCaching;
+import org.springframework.cache.CacheManager;
+import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableAsync;
@@ -15,6 +17,11 @@ import java.util.concurrent.Executor;
 @EnableCaching
 @EnableAsync
 public class BackendPerformanceConfig {
+
+    @Bean
+    public CacheManager cacheManager() {
+        return new ConcurrentMapCacheManager("items", "itemCounts", "itemMetrics", "itemTrends", "categories");
+    }
 
     @Bean(name = "backendReadExecutor")
     public Executor backendReadExecutor() {

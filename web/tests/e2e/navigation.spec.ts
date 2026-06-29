@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { AppShellPage } from '../pages/app-shell.po';
+import { AppShellPage } from '../support/pages/app-shell.po';
 
-test.describe('Angular shell', () => {
+test.describe('Angular shell acceptance and black-box flows', () => {
   test('renders the dashboard navigation and pages', async ({ page }) => {
     const shell = new AppShellPage(page);
 

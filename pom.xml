@@ -7,7 +7,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.5.14</version>
+        <version>4.1.0</version>
         <relativePath/> </parent>
 
     <groupId>org.example</groupId>
@@ -16,55 +16,30 @@
     <name>lfrs_group_4_oop</name>
 
     <properties>
-        <java.version>24</java.version>
-        <maven.compiler.source>24</maven.compiler.source>
-        <maven.compiler.target>24</maven.compiler.target>
+        <java.version>26</java.version>
+        <maven.compiler.source>26</maven.compiler.source>
+        <maven.compiler.target>26</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <junit.version>5.12.1</junit.version>
-        <tomcat.version>10.1.54</tomcat.version>
-        <json-smart.version>2.5.2</json-smart.version>
+        <junit.version>6.1.1</junit.version>
+        <javafx.version>26.0.1</javafx.version>
+        <mockito.version>5.23.0</mockito.version>
     </properties>
-
-    <dependencyManagement>
-        <dependencies>
-            <dependency>
-                <groupId>org.apache.tomcat.embed</groupId>
-                <artifactId>tomcat-embed-core</artifactId>
-                <version>${tomcat.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.apache.tomcat.embed</groupId>
-                <artifactId>tomcat-embed-el</artifactId>
-                <version>${tomcat.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.apache.tomcat.embed</groupId>
-                <artifactId>tomcat-embed-websocket</artifactId>
-                <version>${tomcat.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>net.minidev</groupId>
-                <artifactId>json-smart</artifactId>
-                <version>${json-smart.version}</version>
-            </dependency>
-        </dependencies>
-    </dependencyManagement>
 
     <dependencies>
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-controls</artifactId>
-            <version>21.0.6</version>
+            <version>${javafx.version}</version>
         </dependency>
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-fxml</artifactId>
-            <version>21.0.6</version>
+            <version>${javafx.version}</version>
         </dependency>
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-swing</artifactId>
-            <version>21.0.6</version>
+            <version>${javafx.version}</version>
         </dependency>
 
         <dependency>
@@ -177,14 +152,23 @@
         <dependency>
             <groupId>org.mockito</groupId>
             <artifactId>mockito-core</artifactId>
-            <version>5.11.0</version>
-            <scope>test</scope>
+            <version>${mockito.version}</version>
         </dependency>
         <dependency>
             <groupId>org.mockito</groupId>
             <artifactId>mockito-junit-jupiter</artifactId>
-            <version>5.11.0</version>
+            <version>${mockito.version}</version>
             <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-test</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-webmvc-test</artifactId>
+            <scope>provided</scope>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -204,19 +188,20 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
-                <version>3.5.2</version>
+                <version>3.5.6</version>
                 <configuration>
-                    <argLine>-Dnet.bytebuddy.experimental=true -Djdk.attach.allowAttachSelf=true</argLine>
+                    <argLine>-Dnet.bytebuddy.experimental=true -Djdk.attach.allowAttachSelf=true --add-opens org.example.lfrs_group_4_oop/org.example.lfrs_group_4_oop.integration=spring.core,spring.beans,spring.context --add-opens org.example.lfrs_group_4_oop/org.example.lfrs_group_4_oop.testing=spring.core,spring.beans,spring.context --add-opens org.example.lfrs_group_4_oop/org.example.lfrs_group_4_oop.feature.identity.api.dto=ALL-UNNAMED --add-opens org.example.lfrs_group_4_oop/org.example.lfrs_group_4_oop.feature.identity.api.domain=ALL-UNNAMED --add-opens org.example.lfrs_group_4_oop/org.example.lfrs_group_4_oop.feature.items.api.domain=ALL-UNNAMED --add-opens org.example.lfrs_group_4_oop/org.example.lfrs_group_4_oop.feature.items.api.dto=ALL-UNNAMED --add-opens org.example.lfrs_group_4_oop/org.example.lfrs_group_4_oop.feature.reporting.api.dto=ALL-UNNAMED --add-opens org.mockito/org.mockito.internal.session=ALL-UNNAMED --add-opens org.mockito/org.mockito.internal.configuration.plugins=ALL-UNNAMED</argLine>
                 </configuration>
             </plugin>
 
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
-                <version>3.13.0</version>
+                <version>3.15.0</version>
                 <configuration>
-                    <source>24</source>
-                    <target>24</target>
+                    <source>26</source>
+                    <target>26</target>
+                    <enablePreview>true</enablePreview>
                 </configuration>
             </plugin>
 
@@ -254,16 +239,6 @@
                         </goals>
                     </execution>
                 </executions>
-            </plugin>
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-compiler-plugin</artifactId>
-                <version>3.13.0</version>
-                <configuration>
-                    <source>24</source>
-                    <target>24</target>
-                    <enablePreview>true</enablePreview>
-                </configuration>
             </plugin>
         </plugins>
     </build>

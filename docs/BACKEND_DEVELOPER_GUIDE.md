@@ -85,5 +85,6 @@ If the API key is missing, Gemini calls return a service-unavailable response ra
 2.  **Data Tests:** Verification using live SQLite. Ensure referential integrity by disabling foreign keys during setup/cleanup.
 3.  **Controller API Mocking:** MockMvc controllers are verified across HTTP requests (`LoginControllerTest`, `ReportControllerTest`, `UserControllerTest`).
 4.  **Simulation:** Full lifecycle testing in `SystemEndToEndSimulationTest.java`.
+5.  **Backend Category Suites:** Dedicated backend testing tiers now live in [`docs/testing/backend-test-program.md`](/Users/randallgraida/Documents/lfrs_group_4_oop/docs/testing/backend-test-program.md) and cover `smoke`, `sanity`, `acceptance`, `security`, `performance`, `load`, `stress`, and `regression`.
 
-Run all tests: `./mvnw test` (All 117 tests pass successfully)
+Run all tests: `./mvnw test` (All 194 tests pass successfully)

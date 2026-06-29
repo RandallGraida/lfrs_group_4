@@ -12,9 +12,11 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.example.lfrs_group_4_oop.feature.items.api.persistence.ArchivedItemDao;
+import org.junit.jupiter.api.Tag;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@Tag("regression")
 public class DatabaseManagerTest {
 
     @Test

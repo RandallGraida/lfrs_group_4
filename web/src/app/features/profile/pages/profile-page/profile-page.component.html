@@ -1,0 +1,33 @@
+<section class="profile-page grid gap-6 px-4 py-8 md:px-8">
+  <header>
+    <p class="eyebrow mb-2 text-xs font-medium uppercase tracking-[0.18em] text-brand">Identity</p>
+    <h1 class="m-0 text-[clamp(1.8rem,2.6vw,2.8rem)] font-semibold text-text">Profile</h1>
+  </header>
+
+  <form class="profile-card grid gap-4 rounded-[24px] border border-border bg-panel p-6 shadow-card" [formGroup]="form" (ngSubmit)="submit()">
+    <label class="grid gap-2 text-sm font-semibold text-text">
+      Full name
+      <input type="text" class="rounded-2xl border border-border bg-white px-4 py-3 outline-none transition focus:border-brand" formControlName="name" />
+    </label>
+    <label class="grid gap-2 text-sm font-semibold text-text">
+      Email
+      <input type="email" class="rounded-2xl border border-border bg-white px-4 py-3 outline-none transition focus:border-brand" formControlName="email" />
+    </label>
+    <label class="grid gap-2 text-sm font-semibold text-text">
+      Student number
+      <input type="text" class="rounded-2xl border border-border bg-white px-4 py-3 outline-none transition focus:border-brand" formControlName="studentNo" />
+    </label>
+    <label class="grid gap-2 text-sm font-semibold text-text">
+      Program
+      <input type="text" class="rounded-2xl border border-border bg-white px-4 py-3 outline-none transition focus:border-brand" formControlName="program" />
+    </label>
+    <label class="grid gap-2 text-sm font-semibold text-text">
+      Section
+      <input type="text" class="rounded-2xl border border-border bg-white px-4 py-3 outline-none transition focus:border-brand" formControlName="section" />
+    </label>
+    <button type="submit" class="rounded-2xl bg-brand px-4 py-3 font-bold text-white transition hover:bg-brand-dark">Save profile</button>
+  </form>
+
+  <p class="success text-sm text-emerald-600" *ngIf="successMessage">{{ successMessage }}</p>
+  <p class="error text-sm text-brand-dark" *ngIf="errorMessage">{{ errorMessage }}</p>
+</section>
