@@ -1,13 +1,10 @@
-import { expect, test } from '@playwright/test';
-import { AppShellPage } from '../support/pages/app-shell.po';
-import { mockSuccessfulLogin } from '../support/mocks/auth-api';
+import { test, expect } from '../../shared/fixtures/test.fixture';
+import { mockSuccessfulLogin } from '../api/auth-api.mock';
 
 test.describe('Accessibility', () => {
-  test('keeps the login form and shell accessible', async ({ page }) => {
-    const shell = new AppShellPage(page);
-
-    await shell.goto('/dashboard');
-    await shell.expectShell();
+  test('keeps the login form and shell accessible', async ({ page, appShellPage }) => {
+    await appShellPage.goto('/dashboard');
+    await appShellPage.expectShell();
 
     await page.goto('/login');
     await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();

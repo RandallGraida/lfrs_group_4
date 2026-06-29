@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { test, expect } from '../../shared/fixtures/test.fixture';
 
 test.describe('Login integration', () => {
   test('posts the login payload and renders the dashboard', async ({ page }) => {

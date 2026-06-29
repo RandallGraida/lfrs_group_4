@@ -15,9 +15,24 @@ export async function mockSuccessfulLogin(page: Page, options: LoginOptions = {}
   const accessToken = options.accessToken ?? 'test-token';
 
   await page.route('**/api/auth/login', async (route) => {
+    if (route.request().method() === 'OPTIONS') {
+      await route.fulfill({
+        status: 200,
+        headers: {
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
+          'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+        },
+      });
+      return;
+    }
+
     await route.fulfill({
       status: options.status ?? 200,
       contentType: 'application/json',
+      headers: {
+        'Access-Control-Allow-Origin': '*',
+      },
       body: JSON.stringify({
         user: {
           id: 'user-1',
@@ -34,9 +49,24 @@ export async function mockSuccessfulLogin(page: Page, options: LoginOptions = {}
 
 export async function mockFailedLogin(page: Page, status = 401) {
   await page.route('**/api/auth/login', async (route) => {
+    if (route.request().method() === 'OPTIONS') {
+      await route.fulfill({
+        status: 200,
+        headers: {
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
+          'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+        },
+      });
+      return;
+    }
+
     await route.fulfill({
       status,
       contentType: 'application/json',
+      headers: {
+        'Access-Control-Allow-Origin': '*',
+      },
       body: JSON.stringify({
         message: 'Invalid credentials',
       }),
