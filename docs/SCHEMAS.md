@@ -2,6 +2,14 @@
 
 This document contains the database schema for the LFRS application, implemented using SQLite.
 
+## Deterministic Seed Data
+
+Fresh SQLite and PostgreSQL databases receive 9 users, 5 categories, 10 original
+items, 651 generated historical items, and 10 archived high-value record
+snapshots. Archived seeds use reserved `original_item_id` values `900001` through
+`900010`; initialization inserts missing snapshots but never overwrites an
+existing archive with the same original item ID.
+
 ## DBML (Database Markup Language)
 Use this code in [dbdiagram.io](https://dbdiagram.io) to generate a visual Entity-Relationship (ER) diagram.
 
@@ -31,6 +39,22 @@ Table items {
   location varchar // e.g., "Library", "Canteen"
   category_id integer
   reporter_id integer
+  is_high_value boolean // Required for newly registered lost items
+}
+
+Table archived_items {
+  id integer [primary key, increment]
+  original_item_id integer [unique]
+  title varchar
+  description text
+  image_path varchar
+  date_reported timestamp
+  status varchar
+  location varchar
+  category_name varchar
+  reporter_name varchar
+  is_high_value boolean
+  archived_at timestamp
 }
 
 Table claimants {
@@ -116,4 +140,3 @@ For production deployment on Railway, the system dynamically translates the data
 | **Default Timestamps** | `DATETIME DEFAULT CURRENT_TIMESTAMP` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
 | **Text Columns** | `TEXT` | `TEXT` / `VARCHAR` |
 | **Foreign Key Enforcement** | Requires `PRAGMA foreign_keys = ON` | Handled natively by PostgreSQL server |
-

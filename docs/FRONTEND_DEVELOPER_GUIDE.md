@@ -14,6 +14,9 @@ All frontend assets are located in the `src/main/resources` directory.
 ### Core Path
 `src/main/resources/org/example/lfrs_group_4_oop/`
 
+### Web Frontend
+Browser UI is implemented separately in `web/` as an Angular application. Keep JavaFX FXML and desktop assets under `src/main/resources`, and keep Angular routes, services, and components in the web workspace.
+
 ### Recommended Folder Structure
 For better organization, FXML files are grouped by domain within the `/fxml` folder:
 - `/fxml/auth`: `Login.fxml`, `Signup.fxml`
@@ -52,10 +55,10 @@ For better organization, FXML files are grouped by domain within the `/fxml` fol
         - 'Items per page' drop-down selector (10 (default), 25, 50, 100 choices).
         - Boundary-aware navigation controls (`<<`, `<`, `>`, `>>`) that automatically enable/disable based on page position.
         - Page descriptor (`Page X of Y`) and total records indicator (`Total Records: Z`).
-- **Asynchronous GUI & Caching (`FxAsync` & `ClientCacheService`):**
+- **Asynchronous GUI & Caching (`FxAsync` and owned cache services):**
     - All remote REST fetches, file uploads, and heavy database updates are dispatched using the `FxAsync` framework. This ensures that the primary JavaFX Application Thread remains fluid, completely preventing UI freezing or frame drops.
-    - Front-end views leverage a sophisticated memory caching layer (`ClientCacheService`). Loaded category lists, default images, and queried item pages are saved locally. 
-    - Dashboard metrics are decoupled from pages and cached using a filter-only key (`DashboardQueryState.toFilterCacheKey`). Thus, switching between pages under the same search filter uses cached metrics instantly without re-firing count requests to the server.
+    - Front-end views now use focused caches instead of a catch-all service: `CategoryCacheService` for category lists, `DashboardCacheService` for dashboard pages and metrics, and `ImageCacheService` for shared image reuse.
+    - Dashboard metrics remain decoupled from pages and cached using a filter-only key (`DashboardQueryState.toFilterCacheKey`). Thus, switching between pages under the same search filter uses cached metrics instantly without re-firing count requests to the server.
 - **Overview Statistics & MoM Trends:** The Dashboard metrics (Total, Lost, Found, Claimed, Unclaimed) are fetched efficiently in a single grouped database call via the `/api/items/dashboard-metrics` endpoint. They are supplemented by database-driven **Month-over-Month (MoM) Trend Labels** (`totalTrendLabel`, etc.) that show percentage differences vs the prior month. Trend styling is context-aware: `.trend-up` (green with ↑), `.trend-down` (red with ↓), and `.trend-neutral` (gray with —).
 - **Item Details:** The `ItemDetail.fxml` displays specific information. It dynamically renders contextual instructions ("How to claim" vs "If found") based on item status and conditionally renders status update controls for Administrators.
 - **ComboBox Customization:** Use `StringConverter` to ensure `ComboBox` elements display human-readable names (e.g., Category Name) instead of internal entity strings.

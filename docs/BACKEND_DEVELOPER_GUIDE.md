@@ -8,26 +8,38 @@ This guide provides an overview of the backend architecture, technologies, and d
 - **Framework:** Spring Boot 3.5.14 & JavaFX 21.0.6
 - **Persistence:** JDBC (Java Database Connectivity) with dynamic routing
 - **Build System:** Maven
-- **Architecture:** Layered (6-Layer) with dynamic HTTP client interception
+- **Architecture:** Package-based modular monolith with dynamic HTTP client interception
 
 ## Architecture Overview
-The project follows a **Layered Architecture** with dynamic interceptors supporting a dual-execution hybrid mode.
+The project follows a **feature-owned modular monolith** with dynamic interceptors supporting a dual-execution hybrid mode.
+
+### Feature Modules
+- `org.example.lfrs_group_4_oop.feature.identity`: User registration, authentication, and profile workflows.
+- `org.example.lfrs_group_4_oop.feature.items`: Item lifecycle, filtering, matching, gallery, and retention workflows.
+- `org.example.lfrs_group_4_oop.feature.claims`: Claim processing and archived-record workflows.
+- `org.example.lfrs_group_4_oop.feature.reporting`: Dashboard metrics and trend calculations.
+- `org.example.lfrs_group_4_oop.feature.ai`: Gemini-backed and local assistant workflows.
 
 ### Package Structure
-- `org.example.lfrs_group_4_oop.database`: Contains `DatabaseManager.java`. Manages multi-dialect table creation (SQLite compat and PostgreSQL SERIAL / dynamic dialect schema routing) and deterministic data seeding spanning 5 years.
-- `org.example.lfrs_group_4_oop.entity`: POJOs representing database tables. Includes expanded `User` entity with `studentNo`, `program`, `section`, and `avatarPath`. All entities must have documented constructors to satisfy static analysis requirements.
-- `org.example.lfrs_group_4_oop.dao`: SQL implementation for CRUD operations. **Strict Rule:** Use explicit column names in SELECT queries (No `SELECT *`). If `HttpClientUtils.isHttpMode()` is activated, the DAO queries are transparently intercepted and routed to the corresponding Spring REST API endpoints instead of SQLite.
-- `org.example.lfrs_group_4_oop.repository`: Interfaces defining DAO contracts.
-- `org.example.lfrs_group_4_oop.util`: Core system utilities, featuring `HttpClientUtils.java` for packaging and shipping JSON requests via HTTP REST.
-- `org.example.lfrs_group_4_oop.validator`: Stateless input validation. Utility classes must have private constructors.
-- `org.example.lfrs_group_4_oop.model`: Business logic and workflow coordination (e.g., `UserModel.registerUser`, `UserModel.updateProfile`, `UserModel.updatePassword`, `ItemModel.registerItem`). **Note:** Empty marker models (like `BaseModel`) are avoided to comply with static analysis.
-- `org.example.lfrs_group_4_oop.service`: High-level services implemented as **Java 24 Records** (e.g., `ItemMatcherService`, `ItemDataAggregator`, `ReportService`). Uses modern Java Streams (`.toList()`).
-- `org.example.lfrs_group_4_oop.controller`: Bridge logic between UI and models. Controllers also double as Spring `@RestController` JSON API endpoints, serving the `/api` route.
-- `org.example.lfrs_group_4_oop.dto`: Data Transfer Objects optimized for UI and REST exchanges. Includes `ItemDisplayDto` (implemented using the **Builder Pattern**), `MonthlyStatusCount`, `StatusTrend`, `TrendMetrics`, and `ClaimSubmissionDto` (wrapping claim & claimant REST bodies).
-- `org.example.lfrs_group_4_oop.exception`: Custom exceptions. Use `DatabaseException` to wrap low-level JDBC failures.
+- `org.example.lfrs_group_4_oop.feature.shared.ui`: Includes SceneManager for desktop scene composition and navigation.
+- `org.example.lfrs_group_4_oop.feature.identity`: Owns `ui`, `api`, `domain`, `persistence`, and `validation` for authentication and profile flows.
+- `org.example.lfrs_group_4_oop.feature.items`: Owns item lifecycle `ui`, `api`, `domain`, `dto`, `persistence`, and validation, including archived item retention.
+- `org.example.lfrs_group_4_oop.feature.claims`: Owns claim workflow `api`, `domain`, `dto`, `persistence`, and validation.
+- `org.example.lfrs_group_4_oop.feature.reporting`: Owns dashboard/reporting `ui`, `api`, and reporting DTOs.
+- `org.example.lfrs_group_4_oop.feature.ai`: Owns AI `ui`, `api`, and AI request/response DTOs.
+- `org.example.lfrs_group_4_oop.feature.shared.api.persistence.database`: Central database bootstrap, schema creation, and deterministic seeding.
+- `org.example.lfrs_group_4_oop.feature.shared.api.util`: True cross-feature utilities such as async, connection-mode, image, animation, and HTTP helpers.
+- `org.example.lfrs_group_4_oop.feature.items.api.support`: Item-owned support services such as category caching.
+- `org.example.lfrs_group_4_oop.feature.reporting.api.support`: Reporting-owned support services such as dashboard caching.
+- `org.example.lfrs_group_4_oop.feature.ai.api.support`: Local assistant engines and AI-specific matching helpers.
+- `org.example.lfrs_group_4_oop.feature.shared.ui.cache`: Shared UI infrastructure caches used by cross-feature helpers like `ImageUtils`.
+- `org.example.lfrs_group_4_oop.feature.shared.api.exception`: Shared exceptions. Use `DatabaseException` to wrap low-level JDBC failures.
+- `org.example.lfrs_group_4_oop.shared.persistence.support`: Shared DAO/repository base support classes.
+- `org.example.lfrs_group_4_oop.shared.primitives`: Small cross-feature primitives such as `BaseEntity`.
 
 ## Key Functional Capabilities
-- **Authentication:** Managed by `SignupController` (registration) and `LoginController` (credential verification) over both GUI and HTTP REST endpoints.
+- **Authentication:** Managed by feature-owned `ui` and `api` controllers for registration and credential verification.
+- **Web auth:** `/api/auth/login` and `/api/auth/signup` return a signed `AuthSessionResponse` for browser clients, while the desktop client can still fall back to the legacy role header during the transition.
 - **User Roles:** New users default to "Standard User". Manual administrative creation is disabled.
 - **Profile Management:** `UserModel.updateProfile` handles the validation and persistence of user/student details.
 - **Reporting:** `ItemModel.registerItem` handles the business logic for submitting lost/found reports, including category validation. All new submissions default to the 'Lost' status.
@@ -38,7 +50,7 @@ The project follows a **Layered Architecture** with dynamic interceptors support
     - **Trend Computations:** MoM trends continue to group reporting trends into single efficient queries using SQLite/PostgreSQL `strftime`/`to_char` formatters to eliminate N+1 loop fetches.
 - **Matching Engine:** `ItemMatcherService` identifies potential matches using keyword analysis and category filtering.
 - **Search Engine:** Keyword-based searching and multi-parameter filtering (including `reporterId` for "My Reports") via `ItemRepository`. Optimized using SQL `LEFT JOIN` on `users` table to retrieve `reporter_name` efficiently.
-- **Gemini AI Chatbot:** `AiController` exposes `/api/ai/chat`, and `AiService` proxies grounded chatbot requests to the Google Gemini API. The service extracts structured intent, loads candidate LFRS records, ranks matches locally, and prompts Gemini to answer only from ranked records plus LFRS policy. The frontend no longer exposes AI Search, but `/api/ai/parse-search` remains available as a backend endpoint for structured natural-language search parsing.
+- **Gemini AI Chatbot:** `feature.ai.api.AiController` exposes `/api/ai/chat`, and `AiService` proxies grounded chatbot requests to the Google Gemini API. The service extracts structured intent, loads candidate LFRS records, ranks matches locally, and prompts Gemini to answer only from ranked records plus LFRS policy. The frontend no longer exposes AI Search, but `/api/ai/parse-search` remains available as a backend endpoint for structured natural-language search parsing.
 - **AI Response Safety & Fallbacks:** Chatbot responses must not expose private reporter data, invent available items, approve claims, or return raw database rows. If Gemini quota/rate limits occur, `AiService` returns a deterministic database-grounded fallback using the same user-friendly record format (`Matching records:`, `Record`, `Status`, `Category`, `Where`, `Reported`, `Confidence`, `Details`). Chat output uses an expanded token budget to reduce incomplete answers.
 
 ## Database & Profile Management
@@ -56,11 +68,11 @@ Gemini-backed AI endpoints require Google Gemini API configuration through Sprin
 If the API key is missing, Gemini calls return a service-unavailable response rather than attempting a network call.
 
 ### Hybrid Execution Modes
--   **Standalone JDBC Mode:** Directly connects to local SQLite database: `src/main/java/org/example/lfrs_group_4_oop/database/lfrs.db`.
+ -   **Standalone JDBC Mode:** Directly connects to local SQLite database: `src/main/resources/org/example/lfrs_group_4_oop/database/lfrs.db`.
 -   **HTTP Client-Server Mode:** Triggered via `-DLFRS_CLIENT_MODE=true`. Intercepts all repository/DAO calls using `HttpClientUtils` and routes them to a running Spring Boot REST API server on `localhost:8080` (or Railway production host).
 
 ### Session Management
--   **SceneManager:** Maintains a static `currentUser` session object. Use `SceneManager.getCurrentUser()` to access the logged-in user across different controllers.
+-   **SceneManager:** Lives in `feature.shared.ui`, maintains a static `currentUser` session object, and composes feature-package facades for desktop navigation.
 
 ### Best Practices
 -   **Try-With-Resources:** Mandatory for all JDBC objects (Connection, Statement, ResultSet).

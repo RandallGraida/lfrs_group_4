@@ -1,4 +1,4 @@
-# Repository Guidelines
+//# Repository Guidelines
 
 ## Project Snapshot
 This repository is a Java 24 Maven project for a hybrid Lost and Found Reporting System. It combines:
@@ -25,7 +25,7 @@ If this file conflicts with the code or the architecture tests, follow the code 
 Main production code lives under `src/main/java/org/example/lfrs_group_4_oop/`.
 
 Top-level ownership:
-- `app/navigation` - scene orchestration and desktop navigation
+- `feature/shared/ui` - scene orchestration (`SceneManager`) and shared UI structures/caches
 - `feature/identity` - auth, signup, login, profile, user persistence, user validation
 - `feature/items` - item lifecycle, search, pagination, gallery, map, archived items, retention, matching
 - `feature/claims` - claim submission, claimant persistence, claim validation
@@ -68,9 +68,9 @@ Relevant guardrails already exist in:
 
 ## Boot And Runtime Modes
 Entrypoints:
-- `AppLauncher` chooses server mode in headless or Railway-like environments
-- `HelloApplication` starts the JavaFX client
-- `LfrsApplication` starts Spring Boot
+- `AppLauncher` (in `shared`) chooses server mode in headless or Railway-like environments
+- `HelloApplication` (in `shared`) starts the JavaFX client
+- `LfrsApplication` (in `shared`) starts Spring Boot
 
 Desktop mode details:
 - `ConnectionModeService` persists whether the client is online or offline

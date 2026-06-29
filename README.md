@@ -24,6 +24,17 @@ graph TD
 1. **Standalone Mode (Direct JDBC)**: Directly connects to a local, zero-config SQLite offline database (`src/main/java/org/example/lfrs_group_4_oop/database/lfrs.db`).
 2. **HTTP Client-Server Mode (Default)**: Launches the JavaFX client as a lightweight, zero-local-DB footprint REST client. It connects to your remote Spring Boot server hosted in the cloud over HTTP REST APIs.
 
+### Web Frontend
+The Angular web client lives in the separate `web/` workspace and talks to the same Spring Boot `/api` backend.
+
+```bash
+cd web
+npm install
+npm start
+```
+
+The browser app is deployed independently from the JavaFX jar so both clients can evolve without sharing UI code.
+
 ---
 
 ## 🛠️ Getting Started & Run Commands
