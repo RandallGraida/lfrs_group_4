@@ -40,28 +40,34 @@ public class DatabaseSeeder implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        if (isProdProfileActive()) {
-            LOGGER.info("Production environment detected. Verifying database seed data...");
-            try (Connection conn = dataSource.getConnection()) {
-                createPostgresTables(conn);
-                seedCategories(conn);
-                seedUsers(conn);
-                seedOriginalItems(conn);
-                seedOriginalClaim(conn);
-                seedHistoricalItems(conn);
-                migrateRetentionSchema(conn);
-                seedArchivedItems(conn);
-                resetSequences(conn);
+        if (!shouldSeedPostgresDatabase(environment.getActiveProfiles(),
+                environment.getProperty("spring.datasource.url", ""))) {
+            LOGGER.info("Skipping PostgreSQL seeding because the active datasource is not PostgreSQL or test profile is active.");
+            return;
+        }
 
-                LOGGER.info("Production database seed validation check finished successfully.");
-            } catch (SQLException e) {
-                LOGGER.log(Level.SEVERE, "Error verifying/seeding production database", e);
-            }
+        LOGGER.info("PostgreSQL environment detected. Verifying database seed data...");
+        try (Connection conn = dataSource.getConnection()) {
+            createPostgresTables(conn);
+            seedCategories(conn);
+            seedUsers(conn);
+            seedOriginalItems(conn);
+            seedOriginalClaim(conn);
+            seedHistoricalItems(conn);
+            migrateRetentionSchema(conn);
+            seedArchivedItems(conn);
+            resetSequences(conn);
+
+            LOGGER.info("PostgreSQL database seed validation check finished successfully.");
+        } catch (SQLException e) {
+            LOGGER.log(Level.SEVERE, "Error verifying/seeding PostgreSQL database", e);
         }
     }
 
-    private boolean isProdProfileActive() {
-        return Arrays.asList(environment.getActiveProfiles()).contains("prod");
+    static boolean shouldSeedPostgresDatabase(String[] activeProfiles, String datasourceUrl) {
+        return !Arrays.asList(activeProfiles).contains("test")
+                && datasourceUrl != null
+                && datasourceUrl.startsWith("jdbc:postgresql:");
     }
 
     private void createPostgresTables(Connection conn) throws SQLException {
