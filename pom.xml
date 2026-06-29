@@ -130,6 +130,14 @@
             <artifactId>spring-boot-starter-jdbc</artifactId>
         </dependency>
         <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.hibernate.orm</groupId>
+            <artifactId>hibernate-community-dialects</artifactId>
+        </dependency>
+        <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
         </dependency>
@@ -220,7 +228,7 @@
                     <execution>
                         <id>default-cli</id>
                         <configuration>
-                            <mainClass>org.example.lfrs_group_4_oop/org.example.lfrs_group_4_oop.HelloApplication</mainClass>
+                            <mainClass>org.example.lfrs_group_4_oop/org.example.lfrs_group_4_oop.shared.HelloApplication</mainClass>
                             <launcher>app</launcher>
                             <jlinkZipName>app</jlinkZipName>
                             <jlinkImageName>app</jlinkImageName>
@@ -236,7 +244,7 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
                 <configuration>
-                    <mainClass>org.example.lfrs_group_4_oop.AppLauncher</mainClass>
+                    <mainClass>org.example.lfrs_group_4_oop.shared.AppLauncher</mainClass>
                     <layout>JAR</layout>
                 </configuration>
                 <executions>

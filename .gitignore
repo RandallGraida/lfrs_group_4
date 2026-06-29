@@ -3,6 +3,10 @@ target/
 bin/
 build/
 out/
+/web/node_modules/
+/web/.angular/
+/web/dist/
+/web/coverage/
 
 # IntelliJ IDEA
 .idea/
@@ -46,3 +50,5 @@ Thumbs.db
 # AI Rules & Configuration
 cursor-codex-rules/
 GEMINI.md
+.agent/
+AGENTS.md
