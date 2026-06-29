@@ -1,5 +1,4 @@
 import { expect, Locator, Page } from '@playwright/test';
-import { mockSuccessfulLogin } from '../mocks/auth-api';
 
 export class AppShellPage {
   readonly page: Page;
@@ -19,16 +18,6 @@ export class AppShellPage {
   async goto(path = '/dashboard') {
     await this.page.goto(path);
     await this.page.waitForLoadState('networkidle');
-  }
-
-  async signIn(email: string, password: string) {
-    await mockSuccessfulLogin(this.page, { email, password });
-
-    await this.page.goto('/login');
-    await this.page.getByTestId('login-email').fill(email);
-    await this.page.getByTestId('login-password').fill(password);
-    await this.page.getByTestId('login-submit').click();
-    await this.page.waitForURL('**/dashboard');
   }
 
   async expectShell(state: 'guest' | 'authenticated' = 'guest') {
