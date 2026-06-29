@@ -1,0 +1,17 @@
+<div class="shell" data-testid="admin-layout">
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">Campus operations</p>
+      <h1>{{ brand }}</h1>
+    </div>
+    <nav>
+      <a routerLink="/dashboard" data-testid="nav-dashboard">Dashboard</a>
+      <a routerLink="/items" data-testid="nav-items">Items</a>
+      <a routerLink="/login" data-testid="nav-login">Sign in</a>
+    </nav>
+  </header>
+
+  <main class="content">
+    <router-outlet />
+  </main>
+</div>

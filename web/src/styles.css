@@ -1,0 +1,33 @@
+:root {
+  color-scheme: light;
+  --bg: #f5efe7;
+  --panel: #ffffff;
+  --panel-strong: #f1d6c1;
+  --text: #231816;
+  --muted: #66524b;
+  --brand: #a93226;
+  --brand-dark: #7f231a;
+  --border: rgba(35, 24, 22, 0.12);
+}
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  background:
+    radial-gradient(circle at top left, rgba(169, 50, 38, 0.14), transparent 36%),
+    linear-gradient(180deg, #fcf6ef 0%, #f7ece1 100%);
+  color: var(--text);
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+a {
+  color: inherit;
+}
+
+button, input, select, textarea {
+  font: inherit;
+}

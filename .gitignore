@@ -7,6 +7,9 @@ out/
 /web/.angular/
 /web/dist/
 /web/coverage/
+/web/playwright-report/
+/web/test-results/
+/web/playwright-results.xml
 
 # IntelliJ IDEA
 .idea/
