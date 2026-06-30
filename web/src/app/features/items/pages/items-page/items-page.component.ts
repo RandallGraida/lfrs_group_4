@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
 import { Category, Item, ClaimSubmission } from '../../../../core/models/models';
 import { ItemsService } from '../../services/items.service';
 import { AuthService } from '../../../auth/services/auth.service';
@@ -11,12 +12,30 @@ import { AiService } from '../../../../core/services/ai.service';
   selector: 'lfrs-items-page',
   imports: [CommonModule, FormsModule, ReactiveFormsModule],
   templateUrl: './items-page.component.html',
+  styles: [`
+    .zone-polygon {
+      fill: transparent;
+      stroke: transparent;
+    }
+    .zone-polygon:hover {
+      fill: rgba(169, 50, 38, 0.35);
+      stroke: #a93226;
+      stroke-width: 2px;
+    }
+    .zone-polygon.selected {
+      fill: rgba(169, 50, 38, 0.5);
+      stroke: #a93226;
+      stroke-width: 2px;
+    }
+  `],
 })
 export class ItemsPageComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   readonly authService = inject(AuthService);
   readonly itemsService = inject(ItemsService);
   readonly aiService = inject(AiService);
+  private readonly router = inject(Router);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   // Data lists
   items: Item[] = [];
@@ -46,6 +65,8 @@ export class ItemsPageComponent implements OnInit {
   reportSuccessMessage = '';
   reportErrorMessage = '';
   searchInterpretation = '';
+  selectedZone: string | null = null;
+  selectedFloor = '';
 
   // Report Form Group
   readonly reportForm = this.fb.nonNullable.group({
@@ -63,8 +84,14 @@ export class ItemsPageComponent implements OnInit {
 
   loadCategories(): void {
     this.itemsService.getCategories().subscribe({
-      next: (cats) => (this.categories = cats),
-      error: (e) => console.error('Failed to load categories', e),
+      next: (cats) => {
+        this.categories = cats;
+        this.cdr.detectChanges();
+      },
+      error: (e) => {
+        console.error('Failed to load categories', e);
+        this.cdr.detectChanges();
+      },
     });
   }
 
@@ -78,11 +105,16 @@ export class ItemsPageComponent implements OnInit {
 
     this.itemsService.list(this.currentPage, this.pageSize, criteria).subscribe({
       next: (res) => {
+        console.log('LOADITEMS NEXT CALLBACK:', res);
         this.items = res.items;
         this.totalElements = res.totalItems;
         this.totalPages = res.totalPages;
+        this.cdr.detectChanges();
       },
-      error: (e) => console.error('Failed to load items', e),
+      error: (e) => {
+        console.error('Failed to load items', e);
+        this.cdr.detectChanges();
+      },
     });
   }
 
@@ -101,10 +133,12 @@ export class ItemsPageComponent implements OnInit {
         this.searchLocation = criteria.location ?? '';
         this.searchInterpretation = 'Search refined using the Spring AI parser.';
         this.applyFilters();
+        this.cdr.detectChanges();
       },
       error: () => {
         this.searchInterpretation = 'AI parsing unavailable. Using direct text search.';
         this.applyFilters();
+        this.cdr.detectChanges();
       },
     });
   }
@@ -151,18 +185,22 @@ export class ItemsPageComponent implements OnInit {
     this.itemsService.getById(item.id).subscribe({
       next: (loadedItem) => {
         this.selectedItem = loadedItem;
+        this.cdr.detectChanges();
       },
       error: () => {
         this.selectedItem = item;
+        this.cdr.detectChanges();
       },
     });
 
     this.itemsService.getMatches(item.id).subscribe({
       next: (matches) => {
         this.matchedItems = matches;
+        this.cdr.detectChanges();
       },
       error: () => {
         this.matchedItems = [];
+        this.cdr.detectChanges();
       },
     });
   }
@@ -196,10 +234,12 @@ export class ItemsPageComponent implements OnInit {
         if (this.selectedItem) {
           this.selectedItem.status = 'Claimed';
         }
+        this.cdr.detectChanges();
       },
       error: (err) => {
         this.claimError = 'Failed to submit claim. Please try again.';
         this.claimMessage = '';
+        this.cdr.detectChanges();
       },
     });
   }
@@ -210,9 +250,79 @@ export class ItemsPageComponent implements OnInit {
     this.reportErrorMessage = '';
   }
 
+  selectMapZone(zone: string): void {
+    this.selectedZone = zone;
+    if (zone === 'Building (Main Complex)') {
+      this.selectedFloor = '1st Floor';
+      this.reportForm.controls.location.setValue('Building (Main Complex) - 1st Floor');
+    } else {
+      this.selectedFloor = '';
+      this.reportForm.controls.location.setValue(zone);
+    }
+  }
+
+  onFloorChange(floor: string): void {
+    this.selectedFloor = floor;
+    if (this.selectedZone === 'Building (Main Complex)') {
+      this.reportForm.controls.location.setValue(`Building (Main Complex) - ${floor}`);
+    }
+  }
+
+  onLocationInput(event: Event): void {
+    const val = (event.target as HTMLInputElement).value;
+    this.updateMapHighlightFromText(val);
+  }
+
+  updateMapHighlightFromText(text: string): void {
+    if (!text) {
+      this.selectedZone = null;
+      this.selectedFloor = '';
+      return;
+    }
+
+    const lower = text.toLowerCase();
+    if (lower.includes('kubos') || lower.includes('leon arcillas')) {
+      this.selectedZone = 'Kubos and Leon Arcillas';
+      this.selectedFloor = '';
+    } else if (lower.includes('canteen')) {
+      this.selectedZone = 'Canteen';
+      this.selectedFloor = '';
+    } else if (lower.includes('near court')) {
+      this.selectedZone = 'Near Court';
+      this.selectedFloor = '';
+    } else if (lower.includes('court')) {
+      this.selectedZone = 'Court';
+      this.selectedFloor = '';
+    } else if (lower.includes('parking') || lower.includes('gate')) {
+      this.selectedZone = 'Parking and Gate';
+      this.selectedFloor = '';
+    } else if (lower.includes('building') || lower.includes('main complex')) {
+      this.selectedZone = 'Building (Main Complex)';
+      if (lower.includes('1st')) {
+        this.selectedFloor = '1st Floor';
+      } else if (lower.includes('2nd')) {
+        this.selectedFloor = '2nd Floor';
+      } else if (lower.includes('3rd')) {
+        this.selectedFloor = '3rd Floor';
+      } else if (lower.includes('4th')) {
+        this.selectedFloor = '4th Floor';
+      } else {
+        this.selectedFloor = '';
+      }
+    } else {
+      this.selectedZone = null;
+      this.selectedFloor = '';
+    }
+  }
+
+  resetReportForm(): void {
+    this.reportForm.reset();
+    this.selectedZone = null;
+    this.selectedFloor = '';
+  }
+
   submitReport(): void {
-    if (this.reportType === 'Found') {
-      // Found items are surrendered to admin directly
+    if (this.reportType === 'Found' && !this.authService.isAdmin()) {
       this.reportSuccessMessage = 'Please surrender the item directly to the Campus Admin Office.';
       return;
     }
@@ -234,21 +344,25 @@ export class ItemsPageComponent implements OnInit {
       description: formVal.description,
       categoryId: formVal.categoryId,
       location: formVal.location,
-      status: 'Lost',
+      status: this.reportType,
       reporterId: user.id || 1,
       dateReported: new Date().toISOString(),
-      highValue: formVal.highValue || false,
+      highValue: this.reportType === 'Lost' ? (formVal.highValue || false) : false,
     };
 
     this.itemsService.registerItem(itemPayload).subscribe({
       next: () => {
-        this.reportSuccessMessage = 'Report registered successfully!';
+        this.reportSuccessMessage = this.reportType === 'Lost'
+          ? 'Report registered successfully!'
+          : 'Found item cataloged successfully!';
         this.reportErrorMessage = '';
-        this.reportForm.reset();
+        this.resetReportForm();
         this.loadItems();
+        this.cdr.detectChanges();
       },
       error: (err) => {
-        this.reportErrorMessage = err.error?.message || 'Failed to submit report. Ensure your account is allowed to submit Lost reports.';
+        this.reportErrorMessage = err.error?.message || 'Failed to submit report. Ensure your account is allowed to submit reports.';
+        this.cdr.detectChanges();
       },
     });
   }
@@ -257,6 +371,13 @@ export class ItemsPageComponent implements OnInit {
     this.reportFormOpen = !this.reportFormOpen;
     this.reportSuccessMessage = '';
     this.reportErrorMessage = '';
+    if (this.reportFormOpen) {
+      this.resetReportForm();
+    }
+  }
+
+  goToDashboard(): void {
+    this.router.navigate(['/dashboard']);
   }
 
   updateSelectedStatus(status: Item['status']): void {
@@ -268,9 +389,11 @@ export class ItemsPageComponent implements OnInit {
       next: (updatedItem) => {
         this.selectedItem = updatedItem;
         this.loadItems();
+        this.cdr.detectChanges();
       },
       error: () => {
         this.claimError = 'Failed to update item status.';
+        this.cdr.detectChanges();
       },
     });
   }
@@ -284,9 +407,11 @@ export class ItemsPageComponent implements OnInit {
       next: (updatedItem) => {
         this.selectedItem = updatedItem;
         this.loadItems();
+        this.cdr.detectChanges();
       },
       error: () => {
         this.claimError = 'Failed to update high-value classification.';
+        this.cdr.detectChanges();
       },
     });
   }

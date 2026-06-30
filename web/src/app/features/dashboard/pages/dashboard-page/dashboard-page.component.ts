@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DashboardMetrics, TrendMetrics, Item, StatusTrend } from '../../../../core/models/models';
 import { DashboardService } from '../../services/dashboard.service';
@@ -26,6 +26,7 @@ export class DashboardPageComponent implements OnInit {
     private readonly dashboardService: DashboardService,
     private readonly itemsService: ItemsService,
     private readonly aiService: AiService,
+    private readonly cdr: ChangeDetectorRef,
   ) {}
 
   ngOnInit(): void {
@@ -34,18 +35,37 @@ export class DashboardPageComponent implements OnInit {
 
   loadData(): void {
     this.dashboardService.getMetrics().subscribe({
-      next: (m) => (this.metrics = m),
-      error: (e) => console.error('Failed to load metrics', e),
+      next: (m) => {
+        console.log('GETMETRICS NEXT CALLBACK:', m);
+        this.metrics = m;
+        this.cdr.detectChanges();
+      },
+      error: (e) => {
+        console.error('Failed to load metrics', e);
+        this.cdr.detectChanges();
+      },
     });
 
     this.dashboardService.getTrends().subscribe({
-      next: (t) => (this.trends = t),
-      error: (e) => console.error('Failed to load trends', e),
+      next: (t) => {
+        this.trends = t;
+        this.cdr.detectChanges();
+      },
+      error: (e) => {
+        console.error('Failed to load trends', e);
+        this.cdr.detectChanges();
+      },
     });
 
     this.itemsService.list(1, 5).subscribe({
-      next: (res) => (this.recentItems = res.items),
-      error: (e) => console.error('Failed to load recent items', e),
+      next: (res) => {
+        this.recentItems = res.items;
+        this.cdr.detectChanges();
+      },
+      error: (e) => {
+        console.error('Failed to load recent items', e);
+        this.cdr.detectChanges();
+      },
     });
   }
 
@@ -68,12 +88,14 @@ export class DashboardPageComponent implements OnInit {
     this.chatHistory.push({ role: 'user', content: userText });
     this.chatMessage = '';
     this.chatLoading = true;
+    this.cdr.detectChanges();
 
     // Call chatbot endpoint
     this.aiService.chat(userText, this.chatHistory.slice(0, -1)).subscribe({
       next: (res) => {
         this.chatHistory.push({ role: 'model', content: res.reply });
         this.chatLoading = false;
+        this.cdr.detectChanges();
       },
       error: () => {
         this.chatHistory.push({
@@ -81,6 +103,7 @@ export class DashboardPageComponent implements OnInit {
           content: 'Sorry, I am currently offline or experiencing issues. Fallback: Please visit the admin office.',
         });
         this.chatLoading = false;
+        this.cdr.detectChanges();
       },
     });
   }
