@@ -21,4 +21,19 @@ class DatabaseSeederTest {
                 new String[] {"dev"},
                 "jdbc:sqlite:src/main/resources/org/example/lfrs_group_4_oop/database/lfrs.db"));
     }
+
+    @Test
+    void seedsSqliteOnlyWhenDatasourceIsSqliteAndTestProfileIsInactive() {
+        assertTrue(DatabaseSeeder.shouldSeedSqliteDatabase(
+                new String[] {"dev"},
+                "jdbc:sqlite:src/main/resources/org/example/lfrs_group_4_oop/database/lfrs.db"));
+
+        assertFalse(DatabaseSeeder.shouldSeedSqliteDatabase(
+                new String[] {"test"},
+                "jdbc:sqlite:src/main/resources/org/example/lfrs_group_4_oop/database/lfrs.db"));
+
+        assertFalse(DatabaseSeeder.shouldSeedSqliteDatabase(
+                new String[] {"dev"},
+                "jdbc:postgresql://localhost:5432/lfrs"));
+    }
 }

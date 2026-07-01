@@ -72,9 +72,22 @@ public final class ImageUtils {
 
         String normalizedPath = filePath.replace('\\', '/');
         if (normalizedPath.startsWith("uploads/")) {
-            File resourceImage = new File(RESOURCE_IMAGES_DIR, normalizedPath.substring("uploads/".length()));
+            String remainder = normalizedPath.substring("uploads/".length());
+            File resourceImage = new File(RESOURCE_IMAGES_DIR, remainder);
             if (resourceImage.exists()) {
                 return resourceImage;
+            }
+
+            File parentDir = new File(RESOURCE_IMAGES_DIR);
+            if (parentDir.exists() && parentDir.isDirectory()) {
+                File[] files = parentDir.listFiles();
+                if (files != null) {
+                    for (File f : files) {
+                        if (f.getName().equalsIgnoreCase(remainder)) {
+                            return f;
+                        }
+                    }
+                }
             }
         }
 

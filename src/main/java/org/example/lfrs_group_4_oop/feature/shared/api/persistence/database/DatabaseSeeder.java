@@ -40,8 +40,14 @@ public class DatabaseSeeder implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        if (!shouldSeedPostgresDatabase(environment.getActiveProfiles(),
-                environment.getProperty("spring.datasource.url", ""))) {
+        String datasourceUrl = environment.getProperty("spring.datasource.url", "");
+        if (shouldSeedSqliteDatabase(environment.getActiveProfiles(), datasourceUrl)) {
+            LOGGER.info("SQLite environment detected in Spring Boot. Initializing/seeding SQLite database...");
+            DatabaseManager.initializeDatabase();
+            return;
+        }
+
+        if (!shouldSeedPostgresDatabase(environment.getActiveProfiles(), datasourceUrl)) {
             LOGGER.info("Skipping PostgreSQL seeding because the active datasource is not PostgreSQL or test profile is active.");
             return;
         }
@@ -68,6 +74,12 @@ public class DatabaseSeeder implements CommandLineRunner {
         return !Arrays.asList(activeProfiles).contains("test")
                 && datasourceUrl != null
                 && datasourceUrl.startsWith("jdbc:postgresql:");
+    }
+
+    static boolean shouldSeedSqliteDatabase(String[] activeProfiles, String datasourceUrl) {
+        return !Arrays.asList(activeProfiles).contains("test")
+                && datasourceUrl != null
+                && datasourceUrl.startsWith("jdbc:sqlite:");
     }
 
     private void createPostgresTables(Connection conn) throws SQLException {
