@@ -37,34 +37,12 @@ export class ItemsPageComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly cdr = inject(ChangeDetectorRef);
 
-  // Data lists
-  items: Item[] = [];
   categories: Category[] = [];
 
-  // Pagination & Search
-  currentPage = 1;
-  pageSize = 10;
-  totalElements = 0;
-  totalPages = 1;
-
-  searchKeyword = '';
-  searchStatus = '';
-  searchCategory = '';
-  searchLocation = '';
-
-  // Modals & Panels State
-  selectedItem: Item | null = null;
-  matchedItems: Item[] = [];
-  claimantName = '';
-  claimantStudentNumber = '';
-  claimMessage = '';
-  claimError = '';
-
-  reportFormOpen = false;
+  reportFormOpen = true;
   reportType: 'Lost' | 'Found' = 'Lost';
   reportSuccessMessage = '';
   reportErrorMessage = '';
-  searchInterpretation = '';
   selectedZone: string | null = null;
   selectedFloor = '';
 
@@ -79,7 +57,6 @@ export class ItemsPageComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadCategories();
-    this.loadItems();
   }
 
   loadCategories(): void {
@@ -90,155 +67,6 @@ export class ItemsPageComponent implements OnInit {
       },
       error: (e) => {
         console.error('Failed to load categories', e);
-        this.cdr.detectChanges();
-      },
-    });
-  }
-
-  loadItems(): void {
-    const criteria: Record<string, string | number | undefined> = {
-      keyword: this.searchKeyword || undefined,
-      status: this.searchStatus || undefined,
-      categoryId: this.searchCategory ? parseInt(this.searchCategory, 10) : undefined,
-      location: this.searchLocation || undefined,
-    };
-
-    this.itemsService.list(this.currentPage, this.pageSize, criteria).subscribe({
-      next: (res) => {
-        console.log('LOADITEMS NEXT CALLBACK:', res);
-        this.items = res.items;
-        this.totalElements = res.totalItems;
-        this.totalPages = res.totalPages;
-        this.cdr.detectChanges();
-      },
-      error: (e) => {
-        console.error('Failed to load items', e);
-        this.cdr.detectChanges();
-      },
-    });
-  }
-
-  runAiSearch(): void {
-    if (!this.searchKeyword.trim()) {
-      this.searchInterpretation = '';
-      this.applyFilters();
-      return;
-    }
-
-    this.aiService.parseSearch(this.searchKeyword).subscribe({
-      next: (criteria) => {
-        this.searchKeyword = criteria.keyword ?? this.searchKeyword;
-        this.searchStatus = criteria.status ?? '';
-        this.searchCategory = criteria.categoryId ? String(criteria.categoryId) : '';
-        this.searchLocation = criteria.location ?? '';
-        this.searchInterpretation = 'Search refined using the Spring AI parser.';
-        this.applyFilters();
-        this.cdr.detectChanges();
-      },
-      error: () => {
-        this.searchInterpretation = 'AI parsing unavailable. Using direct text search.';
-        this.applyFilters();
-        this.cdr.detectChanges();
-      },
-    });
-  }
-
-  applyFilters(): void {
-    this.currentPage = 1;
-    this.loadItems();
-  }
-
-  resetFilters(): void {
-    this.searchKeyword = '';
-    this.searchStatus = '';
-    this.searchCategory = '';
-    this.searchLocation = '';
-    this.currentPage = 1;
-    this.loadItems();
-  }
-
-  onPageChange(page: number): void {
-    if (page >= 1 && page <= this.totalPages) {
-      this.currentPage = page;
-      this.loadItems();
-    }
-  }
-
-  onPageSizeChange(size: number): void {
-    this.pageSize = size;
-    this.currentPage = 1;
-    this.loadItems();
-  }
-
-  viewItem(item: Item): void {
-    this.claimantName = '';
-    this.claimantStudentNumber = '';
-    this.claimMessage = '';
-    this.claimError = '';
-    this.matchedItems = [];
-
-    if (!item.id) {
-      this.selectedItem = item;
-      return;
-    }
-
-    this.itemsService.getById(item.id).subscribe({
-      next: (loadedItem) => {
-        this.selectedItem = loadedItem;
-        this.cdr.detectChanges();
-      },
-      error: () => {
-        this.selectedItem = item;
-        this.cdr.detectChanges();
-      },
-    });
-
-    this.itemsService.getMatches(item.id).subscribe({
-      next: (matches) => {
-        this.matchedItems = matches;
-        this.cdr.detectChanges();
-      },
-      error: () => {
-        this.matchedItems = [];
-        this.cdr.detectChanges();
-      },
-    });
-  }
-
-  closeDetails(): void {
-    this.selectedItem = null;
-    this.matchedItems = [];
-  }
-
-  submitClaim(): void {
-    if (!this.selectedItem || !this.claimantName || !this.claimantStudentNumber) {
-      this.claimError = 'Please fill out all claimant details.';
-      return;
-    }
-
-    const payload: ClaimSubmission = {
-      claim: {
-        itemId: this.selectedItem.id!,
-      },
-      claimant: {
-        name: this.claimantName,
-        idNumber: this.claimantStudentNumber,
-      },
-    };
-
-    this.itemsService.submitClaim(payload).subscribe({
-      next: () => {
-        this.claimMessage = 'Claim submitted successfully!';
-        this.claimError = '';
-        this.loadItems(); // reload to reflect "Claimed" status
-        if (this.selectedItem) {
-          this.selectedItem.status = 'Claimed';
-        }
-        this.cdr.detectChanges();
-      },
-      error: (err) => {
-        this.claimError = 'Failed to submit claim. Please try again.';
-        this.claimMessage = '';
         this.cdr.detectChanges();
       },
     });
@@ -321,14 +149,32 @@ export class ItemsPageComponent implements OnInit {
     this.selectedFloor = '';
   }
 
+  getLocalISODateString(date: Date): string {
+    const pad = (num: number) => String(num).padStart(2, '0');
+    return date.getFullYear() +
+      '-' + pad(date.getMonth() + 1) +
+      '-' + pad(date.getDate()) +
+      'T' + pad(date.getHours()) +
+      ':' + pad(date.getMinutes()) +
+      ':' + pad(date.getSeconds()) +
+      '.' + String((date.getTime() % 1000)).padStart(3, '0');
+  }
+
   submitReport(): void {
-    if (this.reportType === 'Found' && !this.authService.isAdmin()) {
-      this.reportSuccessMessage = 'Please surrender the item directly to the Campus Admin Office.';
+    if (this.reportType === 'Found') {
+      this.reportSuccessMessage = 'Please surrender the item directly to the Campus Admin Office / Admin Room.';
       return;
     }
 
-    if (this.reportForm.invalid) {
-      this.reportErrorMessage = 'Please fill out all required fields.';
+    if (!this.selectedZone) {
+      this.reportErrorMessage = 'Please select a location on the map.';
+      this.cdr.detectChanges();
+      return;
+    }
+
+    if (this.reportForm.invalid || !this.reportForm.controls.location.value.trim()) {
+      this.reportErrorMessage = 'Please fill out all required fields, including a valid location.';
+      this.cdr.detectChanges();
       return;
     }
 
@@ -346,7 +192,7 @@ export class ItemsPageComponent implements OnInit {
       location: formVal.location,
       status: this.reportType,
       reporterId: user.id || 1,
-      dateReported: new Date().toISOString(),
+      dateReported: this.getLocalISODateString(new Date()),
       highValue: this.reportType === 'Lost' ? (formVal.highValue || false) : false,
     };
 
@@ -357,7 +203,6 @@ export class ItemsPageComponent implements OnInit {
           : 'Found item cataloged successfully!';
         this.reportErrorMessage = '';
         this.resetReportForm();
-        this.loadItems();
         this.cdr.detectChanges();
       },
       error: (err) => {
@@ -367,63 +212,7 @@ export class ItemsPageComponent implements OnInit {
     });
   }
 
-  toggleReportForm(): void {
-    this.reportFormOpen = !this.reportFormOpen;
-    this.reportSuccessMessage = '';
-    this.reportErrorMessage = '';
-    if (this.reportFormOpen) {
-      this.resetReportForm();
-    }
-  }
-
   goToDashboard(): void {
     this.router.navigate(['/dashboard']);
-  }
-
-  updateSelectedStatus(status: Item['status']): void {
-    if (!this.selectedItem?.id) {
-      return;
-    }
-
-    this.itemsService.updateStatus(this.selectedItem.id, status).subscribe({
-      next: (updatedItem) => {
-        this.selectedItem = updatedItem;
-        this.loadItems();
-        this.cdr.detectChanges();
-      },
-      error: () => {
-        this.claimError = 'Failed to update item status.';
-        this.cdr.detectChanges();
-      },
-    });
-  }
-
-  toggleClassification(): void {
-    if (!this.selectedItem?.id) {
-      return;
-    }
-
-    this.itemsService.updateClassification(this.selectedItem.id, !this.selectedItem.highValue).subscribe({
-      next: (updatedItem) => {
-        this.selectedItem = updatedItem;
-        this.loadItems();
-        this.cdr.detectChanges();
-      },
-      error: () => {
-        this.claimError = 'Failed to update high-value classification.';
-        this.cdr.detectChanges();
-      },
-    });
-  }
-
-  getStatusBadgeClass(status: Item['status']): string {
-    switch (status) {
-      case 'Lost':
-        return 'bg-[rgba(169,50,38,0.1)] text-brand';
-      case 'Found':
-        return 'bg-[rgba(39,174,96,0.1)] text-emerald-600';
-      case 'Claimed':
-        return 'bg-[rgba(102,82,75,0.1)] text-muted';
-    }
   }
 }

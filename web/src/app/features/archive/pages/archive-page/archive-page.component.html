@@ -12,14 +12,25 @@
           <th class="border-b border-border px-3 py-3 text-left text-xs font-semibold uppercase tracking-[0.05em] text-muted">Status</th>
           <th class="border-b border-border px-3 py-3 text-left text-xs font-semibold uppercase tracking-[0.05em] text-muted">Location</th>
           <th class="border-b border-border px-3 py-3 text-left text-xs font-semibold uppercase tracking-[0.05em] text-muted">Date reported</th>
+          <th class="border-b border-border px-3 py-3 text-left text-xs font-semibold uppercase tracking-[0.05em] text-muted">Actions</th>
         </tr>
       </thead>
       <tbody>
         <tr *ngFor="let item of items">
-          <td class="border-b border-border px-3 py-4">{{ item.title }}</td>
-          <td class="border-b border-border px-3 py-4">{{ item.status }}</td>
-          <td class="border-b border-border px-3 py-4">{{ item.location }}</td>
-          <td class="border-b border-border px-3 py-4">{{ item.dateReported | date:'mediumDate' }}</td>
+          <td class="border-b border-border px-3 py-4 align-middle">
+            <strong class="block text-sm font-semibold text-text">{{ item.title }}</strong>
+            <span class="mt-2 inline-flex rounded-full bg-[rgba(241,214,193,0.8)] px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-text" *ngIf="item.highValue">High Value</span>
+          </td>
+          <td class="border-b border-border px-3 py-4 align-middle">
+            <span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wide bg-[rgba(102,82,75,0.1)] text-muted">
+              {{ item.status }}
+            </span>
+          </td>
+          <td class="border-b border-border px-3 py-4 align-middle text-sm text-text">{{ item.location }}</td>
+          <td class="border-b border-border px-3 py-4 align-middle text-sm text-text">{{ item.dateReported | date:'mediumDate' }}</td>
+          <td class="border-b border-border px-3 py-4 align-middle">
+            <button type="button" class="rounded-2xl border border-brand px-4 py-2 text-sm font-semibold text-brand transition hover:bg-brand hover:text-white" (click)="viewItem(item)">View Details</button>
+          </td>
         </tr>
       </tbody>
     </table>
@@ -36,4 +47,59 @@
     <span class="text-sm font-semibold text-muted">Page {{ page }} of {{ totalPages }}</span>
     <button class="rounded-2xl border border-border bg-panel px-4 py-2 font-semibold transition hover:border-brand disabled:opacity-40" (click)="changePage(page + 1)" [disabled]="page === totalPages">Next</button>
   </footer>
+
+  <div class="modal-overlay fixed inset-0 z-[2000] flex items-center justify-center bg-[rgba(35,24,22,0.4)] p-4 backdrop-blur-sm" *ngIf="selectedItem" (click)="closeDetails()">
+    <div class="modal-card w-full max-w-[720px] overflow-hidden rounded-[24px] border border-border bg-panel shadow-pop" (click)="$event.stopPropagation()">
+      <header class="modal-header flex items-center justify-between gap-4 border-b border-border px-6 py-4">
+        <h2 class="m-0 text-lg font-semibold text-text">Archived Item Details</h2>
+        <button type="button" class="text-2xl leading-none text-muted transition hover:text-brand" (click)="closeDetails()">&times;</button>
+      </header>
+
+      <div class="modal-body grid gap-5 p-6">
+        <div class="detail-grid grid gap-4 md:grid-cols-2">
+          
+          <div class="detail-row flex justify-center py-2 md:col-span-2" *ngIf="selectedItem.imagePath">
+            <img [src]="getImgUrl(selectedItem.imagePath)" alt="Item Image" class="max-h-60 rounded-2xl object-contain shadow-card border border-border" />
+          </div>
+
+          <div class="detail-row grid gap-1">
+            <span class="detail-label text-xs font-semibold uppercase tracking-[0.05em] text-muted">Title</span>
+            <span class="detail-val text-sm text-text"><strong>{{ selectedItem.title }}</strong></span>
+          </div>
+
+          <div class="detail-row grid gap-1">
+            <span class="detail-label text-xs font-semibold uppercase tracking-[0.05em] text-muted">Status</span>
+            <span class="detail-val">
+              <span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wide bg-[rgba(102,82,75,0.1)] text-muted">{{ selectedItem.status }}</span>
+            </span>
+          </div>
+
+          <div class="detail-row grid gap-1" *ngIf="selectedItem.categoryName">
+            <span class="detail-label text-xs font-semibold uppercase tracking-[0.05em] text-muted">Category</span>
+            <span class="detail-val text-sm text-text">{{ selectedItem.categoryName }}</span>
+          </div>
+
+          <div class="detail-row grid gap-1">
+            <span class="detail-label text-xs font-semibold uppercase tracking-[0.05em] text-muted">Location</span>
+            <span class="detail-val text-sm text-text">{{ selectedItem.location }}</span>
+          </div>
+
+          <div class="detail-row grid gap-1">
+            <span class="detail-label text-xs font-semibold uppercase tracking-[0.05em] text-muted">Date Reported</span>
+            <span class="detail-val text-sm text-text">{{ selectedItem.dateReported | date:'medium' }}</span>
+          </div>
+
+          <div class="detail-row grid gap-1" *ngIf="selectedItem.reporterName">
+            <span class="detail-label text-xs font-semibold uppercase tracking-[0.05em] text-muted">Reporter</span>
+            <span class="detail-val text-sm text-text">{{ selectedItem.reporterName }}</span>
+          </div>
+
+          <div class="detail-row grid gap-1 md:col-span-2">
+            <span class="detail-label text-xs font-semibold uppercase tracking-[0.05em] text-muted">Description</span>
+            <span class="detail-val text-sm leading-6 text-text">{{ selectedItem.description }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 </section>

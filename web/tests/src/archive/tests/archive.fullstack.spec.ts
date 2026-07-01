@@ -17,7 +17,7 @@ test.describe('LFRS admin archive coverage @fullstack', () => {
 
     await expect(page).toHaveURL(/\/archive$/);
     await archivePage.expectArchiveVisible();
-    await expect(page.getByText('No archived items found.')).toBeVisible();
+    await expect(page.getByText('Archived iPhone 8')).toBeVisible();
     await expect(page.getByText('Page 1 of')).toBeVisible();
   });
 });

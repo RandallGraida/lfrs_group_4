@@ -94,7 +94,7 @@ async function main() {
   spawnProcess('java', [
     '-DLFRS_SERVER_MODE=true',
     '-Djava.awt.headless=true',
-    '-Dspring.datasource.url=jdbc:sqlite:src/main/resources/org/example/lfrs_group_4_oop/database/lfrs.db',
+    '-Dspring.datasource.url=jdbc:sqlite:src/main/resources/org/example/lfrs_group_4_oop/database/lfrs.db?date_class=TEXT&date_string_format=yyyy-MM-dd HH:mm:ss',
     '-Dspring.datasource.driver-class-name=org.sqlite.JDBC',
     '-Dspring.jpa.database-platform=org.hibernate.community.dialect.SQLiteDialect',
     '-jar',

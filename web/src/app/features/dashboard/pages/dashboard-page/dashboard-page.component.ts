@@ -1,10 +1,11 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { DashboardMetrics, TrendMetrics, Item, StatusTrend } from '../../../../core/models/models';
+import { DashboardMetrics, TrendMetrics, Item, StatusTrend, Category } from '../../../../core/models/models';
 import { DashboardService } from '../../services/dashboard.service';
 import { ItemsService } from '../../../items/services/items.service';
 import { AiService } from '../../../../core/services/ai.service';
+import { AuthService } from '../../../auth/services/auth.service';
 
 @Component({
   standalone: true,
@@ -13,9 +14,29 @@ import { AiService } from '../../../../core/services/ai.service';
   templateUrl: './dashboard-page.component.html',
 })
 export class DashboardPageComponent implements OnInit {
+  readonly authService = inject(AuthService);
+
   metrics: DashboardMetrics | null = null;
   trends: TrendMetrics | null = null;
-  recentItems: Item[] = [];
+
+  // Catalog State
+  items: Item[] = [];
+  categories: Category[] = [];
+  currentPage = 1;
+  pageSize = 10;
+  totalElements = 0;
+  totalPages = 1;
+
+  searchKeyword = '';
+  searchStatus = '';
+  searchCategory = '';
+  searchLocation = '';
+
+  selectedItem: Item | null = null;
+  matchedItems: Item[] = [];
+  searchInterpretation = '';
+  claimMessage = '';
+  claimError = '';
   
   chatOpen = false;
   chatMessage = '';
@@ -31,6 +52,8 @@ export class DashboardPageComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadData();
+    this.loadCategories();
+    this.loadItems();
   }
 
   loadData(): void {
@@ -57,16 +80,212 @@ export class DashboardPageComponent implements OnInit {
       },
     });
 
-    this.itemsService.list(1, 5).subscribe({
-      next: (res) => {
-        this.recentItems = res.items;
+  }
+
+  loadCategories(): void {
+    this.itemsService.getCategories().subscribe({
+      next: (cats) => {
+        this.categories = cats;
         this.cdr.detectChanges();
       },
       error: (e) => {
-        console.error('Failed to load recent items', e);
+        console.error('Failed to load categories', e);
         this.cdr.detectChanges();
       },
     });
+  }
+
+  loadItems(): void {
+    const criteria: Record<string, string | number | undefined> = {
+      keyword: this.searchKeyword || undefined,
+      status: this.searchStatus || undefined,
+      categoryId: this.searchCategory ? parseInt(this.searchCategory, 10) : undefined,
+      location: this.searchLocation || undefined,
+    };
+
+    this.itemsService.list(this.currentPage, this.pageSize, criteria).subscribe({
+      next: (res) => {
+        console.log('LOADITEMS NEXT CALLBACK:', res);
+        this.items = res.items;
+        this.totalElements = res.totalItems;
+        this.totalPages = res.totalPages;
+        this.cdr.detectChanges();
+      },
+      error: (e) => {
+        console.error('Failed to load items', e);
+        this.cdr.detectChanges();
+      },
+    });
+
+    this.dashboardService.getMetrics(criteria as any).subscribe({
+      next: (m) => {
+        this.metrics = m;
+        this.cdr.detectChanges();
+      },
+      error: (e) => {
+        console.error('Failed to reload live metrics', e);
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  runAiSearch(): void {
+    if (!this.searchKeyword.trim()) {
+      this.searchInterpretation = '';
+      this.applyFilters();
+      return;
+    }
+
+    this.aiService.parseSearch(this.searchKeyword).subscribe({
+      next: (criteria) => {
+        this.searchKeyword = criteria.keyword ?? this.searchKeyword;
+        this.searchStatus = criteria.status ?? '';
+        this.searchCategory = criteria.categoryId ? String(criteria.categoryId) : '';
+        this.searchLocation = criteria.location ?? '';
+        this.searchInterpretation = 'Search refined using the Spring AI parser.';
+        this.applyFilters();
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.searchInterpretation = 'AI parsing unavailable. Using direct text search.';
+        this.applyFilters();
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
+  applyFilters(): void {
+    this.currentPage = 1;
+    this.loadItems();
+  }
+
+  resetFilters(): void {
+    this.searchKeyword = '';
+    this.searchStatus = '';
+    this.searchCategory = '';
+    this.searchLocation = '';
+    this.currentPage = 1;
+    this.loadItems();
+  }
+
+  onPageChange(page: number): void {
+    if (page >= 1 && page <= this.totalPages) {
+      this.currentPage = page;
+      this.loadItems();
+    }
+  }
+
+  onPageSizeChange(size: number): void {
+    this.pageSize = size;
+    this.currentPage = 1;
+    this.loadItems();
+  }
+
+  viewItem(item: Item): void {
+    this.claimMessage = '';
+    this.claimError = '';
+    this.matchedItems = [];
+
+    if (!item.id) {
+      this.selectedItem = item;
+      return;
+    }
+
+    this.itemsService.getById(item.id).subscribe({
+      next: (loadedItem) => {
+        this.selectedItem = loadedItem;
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.selectedItem = item;
+        this.cdr.detectChanges();
+      },
+    });
+
+    if (!this.authService.isAdmin()) {
+      this.itemsService.getMatches(item.id).subscribe({
+        next: (matches) => {
+          this.matchedItems = matches;
+          this.cdr.detectChanges();
+        },
+        error: () => {
+          this.matchedItems = [];
+          this.cdr.detectChanges();
+        },
+      });
+    }
+  }
+
+  saveItemDetails(): void {
+    if (!this.selectedItem) return;
+
+    if (typeof this.selectedItem.categoryId === 'string') {
+      this.selectedItem.categoryId = parseInt(this.selectedItem.categoryId, 10);
+    }
+
+    this.itemsService.updateItem(this.selectedItem).subscribe({
+      next: (updatedItem) => {
+        this.selectedItem = updatedItem;
+        this.claimMessage = 'Item details saved successfully!';
+        this.claimError = '';
+        this.loadItems();
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        this.claimError = err.error?.message || 'Failed to save item details.';
+        this.claimMessage = '';
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  closeDetails(): void {
+    this.selectedItem = null;
+    this.matchedItems = [];
+  }
+
+  updateSelectedStatus(status: Item['status']): void {
+    if (!this.selectedItem?.id) {
+      return;
+    }
+
+    this.itemsService.updateStatus(this.selectedItem.id, status).subscribe({
+      next: (updatedItem) => {
+        this.selectedItem = updatedItem;
+        this.loadItems();
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.claimError = 'Failed to update item status.';
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
+  toggleClassification(): void {
+    if (!this.selectedItem?.id) {
+      return;
+    }
+
+    this.itemsService.updateClassification(this.selectedItem.id, !this.selectedItem.highValue).subscribe({
+      next: (updatedItem) => {
+        this.selectedItem = updatedItem;
+        this.loadItems();
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.claimError = 'Failed to update high-value classification.';
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
+  getImgUrl(path: string | undefined | null): string {
+    if (!path) return '';
+    if (path.startsWith('http') || path.startsWith('data:')) {
+      return path;
+    }
+    return `http://localhost:8080/${path}`;
   }
 
   toggleChat(): void {
