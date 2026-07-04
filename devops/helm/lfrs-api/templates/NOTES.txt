@@ -1,0 +1,12 @@
+LFRS API has been installed.
+
+Public API host:
+{{- if .Values.ingress.enabled }}
+  https://{{ .Values.ingress.host }}
+{{- else }}
+  Ingress is disabled. Use the Service {{ include "lfrs-api.fullname" . }} on port {{ .Values.service.port }}.
+{{- end }}
+
+Verify readiness:
+  kubectl rollout status deployment/{{ include "lfrs-api.fullname" . }}
+  kubectl get pods -l app.kubernetes.io/instance={{ .Release.Name }}

@@ -1,0 +1,18 @@
+k3s_version: "v1.32.2+k3s1"
+k3s_install_url: "https://get.k3s.io"
+kubeconfig_local_path: "../kubernetes/kubeconfig-lfrs"
+
+lfrs_namespace: "lfrs"
+lfrs_release_name: "lfrs-api"
+lfrs_chart_path: "../helm/lfrs-api"
+lfrs_values_file: "../helm/lfrs-api/values.prod.yaml"
+
+cert_manager_namespace: "cert-manager"
+cert_manager_version: "v1.16.2"
+cert_manager_cluster_issuer_name: "letsencrypt-prod"
+cert_manager_acme_email: "ops@example.com"
+cert_manager_acme_server: "https://acme-v02.api.letsencrypt.org/directory"
+
+monitoring_namespace: "monitoring"
+monitoring_release_name: "kube-prometheus-stack"
+monitoring_values_file: "../monitoring/kube-prometheus-stack-values.yaml"

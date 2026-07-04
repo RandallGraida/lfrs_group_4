@@ -65,13 +65,16 @@ Desktop UI assets live in `src/main/resources/org/example/lfrs_group_4_oop/`:
 - HTTP requests use `provideHttpClient(withInterceptors([authInterceptor]))`
 - API calls read from `environment.apiBaseUrl`
 - Session state is persisted in `localStorage` by `AuthService`
+- Production Angular builds generate `web/src/environments/environment.generated.ts` from `LFRS_API_BASE_URL` before compilation; the URL must be a non-localhost HTTPS origin with no path, such as `https://api.example.com`.
 
 ### Browser Testing
 Available scripts from `web/package.json`:
 - `npm start`
 - `npm run build`
+- `npm run configure:prod-env`
 - `npm run test`
 - `npm run test:unit`
+- `npm run test:config`
 - `npm run test:e2e`
 - `npm run test:e2e:mocked`
 - `npm run test:integration`
@@ -90,4 +93,3 @@ The full-stack path is `npm run test:e2e`; the mocked browser-only path is `npm 
 - The desktop client and Angular app talk to the same backend API surface.
 - Keep desktop FXML/CSS guidance here; keep Angular component and route details in `web/README.md`.
 - Do not treat generated browser artifacts such as `dist/`, `node_modules/`, `playwright-report/`, or `test-results/` as source documentation.
-

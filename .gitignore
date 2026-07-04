@@ -10,6 +10,7 @@ out/
 /web/playwright-report/
 /web/test-results/
 /web/playwright-results.xml
+/web/src/environments/environment.generated.ts
 
 # IntelliJ IDEA
 .idea/
@@ -49,6 +50,26 @@ Thumbs.db
 
 # Database
 *.db
+
+# Terraform and local infrastructure state
+.ansible/
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Local Kubernetes and Helm deployment inputs
+devops/ansible/inventory.ini
+devops/kubernetes/kubeconfig*
+devops/**/values.prod.yaml
+devops/**/secrets*.yaml
 
 # AI Rules & Configuration
 cursor-codex-rules/

@@ -1,0 +1,102 @@
+name: DevOps IaC CI
+
+on:
+  pull_request:
+    paths:
+      - "devops/**"
+      - ".github/workflows/devops-iac-ci.yml"
+  push:
+    branches:
+      - main
+      - master
+      - dev
+    paths:
+      - "devops/**"
+      - ".github/workflows/devops-iac-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate Terraform Helm Ansible
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.10.5"
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: "v3.16.4"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install Ansible and YAML tools
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ansible-core PyYAML
+          ansible-galaxy collection install -r devops/ansible/requirements.yml
+
+      - name: Validate YAML syntax
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import yaml
+
+          roots = [Path('.github/workflows'), Path('devops/ansible'), Path('devops/monitoring')]
+          files = []
+          for root in roots:
+              files.extend(root.rglob('*.yml'))
+              files.extend(root.rglob('*.yaml'))
+          files.extend([
+              Path('devops/helm/lfrs-api/Chart.yaml'),
+              Path('devops/helm/lfrs-api/values.yaml'),
+          ])
+
+          for file in sorted(set(files)):
+              with file.open() as handle:
+                  list(yaml.safe_load_all(handle))
+              print(f'OK {file}')
+          PY
+
+      - name: Check Terraform formatting
+        run: terraform fmt -check -recursive devops/terraform/oracle
+
+      - name: Initialize Terraform
+        run: terraform -chdir=devops/terraform/oracle init -backend=false
+
+      - name: Validate Terraform
+        run: terraform -chdir=devops/terraform/oracle validate
+
+      - name: Lint Helm chart
+        run: |
+          helm lint devops/helm/lfrs-api \
+            --set image.tag=sha-test \
+            --set secrets.create=false \
+            --set secrets.existingSecret=lfrs-api-secrets
+
+      - name: Render Helm chart
+        run: |
+          helm template lfrs-api devops/helm/lfrs-api \
+            --namespace lfrs \
+            --set image.tag=sha-test \
+            --set secrets.create=false \
+            --set secrets.existingSecret=lfrs-api-secrets \
+            --set metrics.serviceMonitor.enabled=true
+
+      - name: Check Ansible syntax
+        working-directory: devops/ansible
+        run: |
+          ansible-playbook --syntax-check -i inventory.example.ini playbooks/bootstrap-k3s.yml
+          ansible-playbook --syntax-check -i inventory.example.ini playbooks/deploy-lfrs-api.yml
+          ansible-playbook --syntax-check -i inventory.example.ini playbooks/deploy-monitoring.yml

@@ -1,5 +1,5 @@
-# Stage 1: Build the application fat JAR
-FROM eclipse-temurin:24-jdk AS builder
+# Stage 1: Build the Spring Boot fat JAR.
+FROM eclipse-temurin:26-jdk AS builder
 WORKDIR /app
 
 # Cache Maven dependencies by copying pom.xml and maven wrapper first
@@ -13,7 +13,7 @@ COPY src ./src
 RUN ./mvnw clean package -DskipTests
 
 # Stage 2: Create a lightweight runtime image
-FROM eclipse-temurin:24-jre
+FROM eclipse-temurin:26-jre
 WORKDIR /app
 
 # Copy the built jar from the builder stage
@@ -22,5 +22,9 @@ COPY --from=builder /app/target/lfrs_group_4_oop-1.0-SNAPSHOT.jar app.jar
 # Expose default port
 EXPOSE 8080
 
-# Run the Spring Boot application under the production profile
-ENTRYPOINT ["java", "-Dspring.profiles.active=prod", "-jar", "app.jar"]
+# Force the hybrid launcher into backend mode for cloud containers.
+ENV SPRING_PROFILES_ACTIVE=prod
+ENV LFRS_SERVER_MODE=true
+
+# Run the Spring Boot API under the production profile.
+ENTRYPOINT ["java", "--enable-preview", "-Djava.awt.headless=true", "-jar", "app.jar"]

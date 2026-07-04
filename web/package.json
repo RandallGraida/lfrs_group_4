@@ -5,8 +5,10 @@
   "scripts": {
     "start": "ng serve",
     "build": "ng build",
+    "configure:prod-env": "node scripts/configure-production-environment.mjs",
     "test": "ng test --watch=false",
     "test:unit": "ng test --watch=false",
+    "test:config": "node --test scripts/configure-production-environment.test.mjs",
     "serve:e2e": "node scripts/start-full-stack-e2e.mjs",
     "test:e2e": "playwright test --grep @fullstack",
     "test:e2e:mocked": "playwright test --grep-invert @fullstack",

@@ -1,0 +1,16 @@
+tenancy_ocid     = "ocid1.tenancy.oc1..example"
+user_ocid        = "ocid1.user.oc1..example"
+fingerprint      = "00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00"
+private_key_path = "~/.oci/oci_api_key.pem"
+region           = "ap-singapore-1"
+compartment_ocid = "ocid1.compartment.oc1..example"
+
+project_name   = "lfrs"
+ssh_public_key = "ssh-ed25519 AAAA... operator@example"
+
+ssh_allowed_cidr_blocks            = ["203.0.113.10/32"]
+kubernetes_api_allowed_cidr_blocks = ["203.0.113.10/32"]
+
+instance_shape      = "VM.Standard.A1.Flex"
+instance_ocpus      = 2
+instance_memory_gbs = 12

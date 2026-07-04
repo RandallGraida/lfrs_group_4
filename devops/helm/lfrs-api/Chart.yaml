@@ -1,0 +1,6 @@
+apiVersion: v2
+name: lfrs-api
+description: Spring Boot API for the Lost and Found Reporting System
+type: application
+version: 0.1.0
+appVersion: "1.0.0"

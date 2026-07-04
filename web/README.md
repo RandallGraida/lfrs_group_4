@@ -33,13 +33,23 @@ This directory contains the Angular browser frontend for LFRS.
 - `DashboardService` calls `/api/items/dashboard-metrics` and `/api/reports/trends`.
 - `AiService` calls `/api/ai/chat` and `/api/ai/parse-search`.
 
-`src/environments/environment.ts` and `environment.prod.ts` currently point at `http://localhost:8080`; adjust them only if the backend URL strategy changes.
+Local development uses `src/environments/environment.ts`, which points at `http://localhost:8080`.
+Production builds generate `src/environments/environment.generated.ts` from `LFRS_API_BASE_URL` before Angular compilation:
+
+```bash
+LFRS_API_BASE_URL=https://api.example.com npm run configure:prod-env
+npm run build -- --configuration production
+```
+
+`LFRS_API_BASE_URL` must be an absolute HTTPS API origin with no path or trailing slash and must not point to localhost. The generated file is ignored by Git so each deployment can inject the correct Cloudflare Pages/API pairing.
 
 ## Commands
 - `npm start`
 - `npm run build`
+- `npm run configure:prod-env`
 - `npm run test`
 - `npm run test:unit`
+- `npm run test:config`
 - `npm run test:e2e`
 - `npm run test:e2e:mocked`
 - `npm run test:integration`
@@ -57,4 +67,3 @@ The full-stack Playwright path is `npm run test:e2e`. The mocked browser-only pa
 ## Notes
 - Keep route changes and guard changes in sync with the backend auth/session behavior.
 - Treat `dist/`, `node_modules/`, `playwright-report/`, `test-results/`, and generated artifacts as build output, not source documentation.
-

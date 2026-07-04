@@ -1,0 +1,81 @@
+---
+- name: Bootstrap Oracle VM as a single-node K3s cluster
+  hosts: k3s
+  become: true
+  vars:
+    k3s_install_script_path: /tmp/install-k3s.sh
+
+  tasks:
+    - name: Install host packages
+      ansible.builtin.apt:
+        name:
+          - ca-certificates
+          - curl
+          - gnupg
+          - python3-kubernetes
+          - ufw
+        state: present
+        update_cache: true
+
+    - name: Allow SSH through host firewall
+      community.general.ufw:
+        rule: allow
+        port: "22"
+        proto: tcp
+
+    - name: Allow HTTP through host firewall
+      community.general.ufw:
+        rule: allow
+        port: "80"
+        proto: tcp
+
+    - name: Allow HTTPS through host firewall
+      community.general.ufw:
+        rule: allow
+        port: "443"
+        proto: tcp
+
+    - name: Enable host firewall
+      community.general.ufw:
+        state: enabled
+        policy: deny
+
+    - name: Download K3s installer
+      ansible.builtin.get_url:
+        url: "{{ k3s_install_url }}"
+        dest: "{{ k3s_install_script_path }}"
+        mode: "0755"
+
+    - name: Install K3s
+      ansible.builtin.command:
+        cmd: "{{ k3s_install_script_path }}"
+        creates: /usr/local/bin/k3s
+      environment:
+        INSTALL_K3S_VERSION: "{{ k3s_version }}"
+        INSTALL_K3S_EXEC: "--write-kubeconfig-mode=644"
+
+    - name: Wait for node readiness
+      ansible.builtin.command:
+        cmd: kubectl wait --for=condition=Ready node --all --timeout=180s
+      changed_when: false
+
+    - name: Read kubeconfig
+      ansible.builtin.slurp:
+        src: /etc/rancher/k3s/k3s.yaml
+      register: kubeconfig_raw
+
+    - name: Ensure local kubeconfig directory exists
+      ansible.builtin.file:
+        path: "{{ kubeconfig_local_path | dirname }}"
+        state: directory
+        mode: "0700"
+      delegate_to: localhost
+      become: false
+
+    - name: Write local kubeconfig with public API endpoint
+      ansible.builtin.copy:
+        content: "{{ kubeconfig_raw.content | b64decode | replace('https://127.0.0.1:6443', 'https://' ~ ansible_host ~ ':6443') }}"
+        dest: "{{ kubeconfig_local_path }}"
+        mode: "0600"
+      delegate_to: localhost
+      become: false
