@@ -47,7 +47,7 @@ secrets:
 resources:
   requests:
     cpu: 50m
-    memory: 192Mi
+    memory: 256Mi
   limits:
     cpu: 300m
-    memory: 320Mi
+    memory: 450Mi
