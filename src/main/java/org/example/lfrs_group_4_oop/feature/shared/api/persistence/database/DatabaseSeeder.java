@@ -215,6 +215,10 @@ public class DatabaseSeeder implements CommandLineRunner {
     }
 
     private void seedHistoricalItems(Connection conn) throws SQLException {
+        if (historicalDataExists(conn)) {
+            LOGGER.info("Historical database seed data already exists. Skipping historical item seeding.");
+            return;
+        }
         LOGGER.info("Seeding historical lost-and-found item data...");
         SeedData.GeneratedSeed seed = SeedData.generatedHistoricalItems();
         for (SeedData.SeedItem item : seed.items()) {

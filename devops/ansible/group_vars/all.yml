@@ -1,18 +1,39 @@
 k3s_version: "v1.32.2+k3s1"
 k3s_install_url: "https://get.k3s.io"
-kubeconfig_local_path: "../kubernetes/kubeconfig-lfrs"
+k3s_config_path: "/etc/rancher/k3s/config.yaml"
+k3s_disable_components:
+  - local-storage
+  - metrics-server
+  - servicelb
+  - traefik
+kubeconfig_local_path: "{{ playbook_dir }}/../../kubernetes/kubeconfig-lfrs"
+ansible_become_timeout: 60
+
+swap_file_path: "/swapfile"
+swap_size_mb: 2048
 
 lfrs_namespace: "lfrs"
-lfrs_release_name: "lfrs-api"
-lfrs_chart_path: "../helm/lfrs-api"
-lfrs_values_file: "../helm/lfrs-api/values.prod.yaml"
+lfrs_api_release_name: "lfrs-api"
+lfrs_api_chart_path: "{{ playbook_dir }}/../../helm/lfrs-api"
+lfrs_api_values_file: "{{ playbook_dir }}/../../helm/lfrs-api/values.prod.yaml"
+lfrs_web_release_name: "lfrs-web"
+lfrs_web_chart_path: "{{ playbook_dir }}/../../helm/lfrs-web"
+lfrs_web_values_file: "{{ playbook_dir }}/../../helm/lfrs-web/values.prod.yaml"
 
-cert_manager_namespace: "cert-manager"
-cert_manager_version: "v1.16.2"
-cert_manager_cluster_issuer_name: "letsencrypt-prod"
-cert_manager_acme_email: "ops@example.com"
-cert_manager_acme_server: "https://acme-v02.api.letsencrypt.org/directory"
+# Backward-compatible aliases for older local commands.
+lfrs_release_name: "{{ lfrs_api_release_name }}"
+lfrs_chart_path: "{{ lfrs_api_chart_path }}"
+lfrs_values_file: "{{ lfrs_api_values_file }}"
+
+cloudflare_tunnel_enabled: true
+cloudflare_tunnel_mode: "quick"
+cloudflare_tunnel_token: ""
+cloudflare_tunnel_origin_url: "http://127.0.0.1:30080"
+cloudflared_deb_url: "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb"
+cloudflared_log_dir: "/var/log/cloudflared"
+cloudflared_token_file: "/etc/cloudflared/token"
 
 monitoring_namespace: "monitoring"
 monitoring_release_name: "kube-prometheus-stack"
-monitoring_values_file: "../monitoring/kube-prometheus-stack-values.yaml"
+monitoring_values_file: "{{ playbook_dir }}/../../monitoring/kube-prometheus-stack-values.yaml"
+monitoring_enabled: false
