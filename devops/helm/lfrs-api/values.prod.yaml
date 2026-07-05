@@ -1,0 +1,53 @@
+replicaCount: 1
+
+image:
+  repository: ghcr.io/randallgraida/lfrs_group_4/lfrs-api
+  tag: main
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8080
+  nodePort: null
+
+ingress:
+  enabled: false
+  className: traefik
+  annotations: {}
+  # The free e2-micro path keeps the API internal. The lfrs-web chart owns
+  # NodePort 30080 and proxies /api plus /uploads to this service.
+  host: ""
+  path: /
+  pathType: Prefix
+  tls:
+    enabled: false
+    secretName: lfrs-api-tls
+
+metrics:
+  enabled: true
+  serviceMonitor:
+    enabled: false
+
+env:
+  geminiModel: gemini-3.5-flash
+  geminiApiBaseUrl: https://generativelanguage.googleapis.com/v1beta/models
+  lfrsRetentionEnabled: "false"
+  lfrsRetentionBatchSize: "100"
+  lfrsRetentionCron: "0 15 2 * * *"
+  lfrsWebAllowedOrigins: http://localhost:4200
+  javaToolOptions: "-Xmx192m -XX:MaxMetaspaceSize=64m -XX:+ExitOnOutOfMemoryError"
+
+secrets:
+  existingSecret: lfrs-api-secrets
+  create: false
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 192Mi
+  limits:
+    cpu: 300m
+    memory: 320Mi
