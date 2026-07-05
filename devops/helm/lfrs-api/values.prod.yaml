@@ -38,7 +38,7 @@ env:
   lfrsRetentionBatchSize: "100"
   lfrsRetentionCron: "0 15 2 * * *"
   lfrsWebAllowedOrigins: http://localhost:4200
-  javaToolOptions: "-Xmx192m -XX:MaxMetaspaceSize=64m -XX:+ExitOnOutOfMemoryError"
+  javaToolOptions: "-Xmx192m -XX:+ExitOnOutOfMemoryError"
 
 secrets:
   existingSecret: lfrs-api-secrets
