@@ -1,0 +1,158 @@
+---
+- name: Deploy the LFRS API and web containers with Docker Compose
+  hosts: lfrs
+  become: true
+
+  tasks:
+    - name: Verify the local Compose configuration exists
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      register: local_compose_files
+      delegate_to: localhost
+      become: false
+      loop:
+        - "{{ lfrs_local_compose_file }}"
+        - "{{ lfrs_local_env_file }}"
+        - "{{ lfrs_local_prometheus_config }}"
+
+    - name: Require the local production Compose configuration
+      ansible.builtin.assert:
+        that:
+          - local_compose_files.results | map(attribute='stat.exists') | min
+        fail_msg: Copy devops/compose/.env.production.example to devops/compose/.env.production and set every required secret and image tag before deploying.
+
+    - name: Copy the Compose definition
+      ansible.builtin.copy:
+        src: "{{ lfrs_local_compose_file }}"
+        dest: "{{ lfrs_remote_compose_file }}"
+        owner: root
+        group: root
+        mode: "0640"
+
+    - name: Create monitoring configuration directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0750"
+      loop:
+        - "{{ lfrs_remote_dir }}/prometheus"
+        - "{{ lfrs_remote_dir }}/grafana/provisioning"
+
+    - name: Copy the production environment file
+      ansible.builtin.copy:
+        src: "{{ lfrs_local_env_file }}"
+        dest: "{{ lfrs_remote_env_file }}"
+        owner: root
+        group: root
+        mode: "0600"
+      no_log: true
+
+    - name: Copy the Prometheus configuration
+      ansible.builtin.copy:
+        src: "{{ lfrs_local_prometheus_config }}"
+        dest: "{{ lfrs_remote_dir }}/prometheus/prometheus.yml"
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Copy Grafana provisioning files
+      ansible.builtin.copy:
+        src: "{{ lfrs_local_grafana_provisioning_dir }}/"
+        dest: "{{ lfrs_remote_dir }}/grafana/provisioning/"
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Validate the Compose configuration without printing secrets
+      ansible.builtin.command:
+        argv:
+          - docker
+          - compose
+          - --project-directory
+          - "{{ lfrs_remote_dir }}"
+          - --env-file
+          - "{{ lfrs_remote_env_file }}"
+          - -f
+          - "{{ lfrs_remote_compose_file }}"
+          - config
+          - --quiet
+      changed_when: false
+      no_log: true
+
+    - name: Copy compressed local API image to VM
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../../compose/lfrs-api-go-live.tar.gz"
+        dest: "/tmp/lfrs-api-go-live.tar.gz"
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Copy compressed local Web image to VM
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../../compose/lfrs-web-go-live.tar.gz"
+        dest: "/tmp/lfrs-web-go-live.tar.gz"
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Load local API image into VM Docker
+      ansible.builtin.command:
+        cmd: "docker load -i /tmp/lfrs-api-go-live.tar.gz"
+      changed_when: true
+
+    - name: Load local Web image into VM Docker
+      ansible.builtin.command:
+        cmd: "docker load -i /tmp/lfrs-web-go-live.tar.gz"
+      changed_when: true
+
+    - name: Remove temporary image tar files
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - "/tmp/lfrs-api-go-live.tar.gz"
+        - "/tmp/lfrs-web-go-live.tar.gz"
+
+
+
+    - name: Start the API and web containers
+      ansible.builtin.command:
+        argv:
+          - docker
+          - compose
+          - --project-directory
+          - "{{ lfrs_remote_dir }}"
+          - --env-file
+          - "{{ lfrs_remote_env_file }}"
+          - -f
+          - "{{ lfrs_remote_compose_file }}"
+          - up
+          - --detach
+          - --remove-orphans
+          - api
+          - web
+      register: compose_up
+      changed_when: "'Started' in compose_up.stderr or 'Recreated' in compose_up.stderr or 'Created' in compose_up.stderr"
+
+    - name: Wait for the loopback web origin
+      ansible.builtin.uri:
+        url: "{{ lfrs_web_origin_url }}/"
+        status_code: 200
+      register: web_origin
+      retries: 30
+      delay: 5
+      until: web_origin.status == 200
+
+    - name: Check whether a legacy K3s uninstall script exists
+      ansible.builtin.stat:
+        path: /usr/local/bin/k3s-uninstall.sh
+      register: legacy_k3s_uninstall
+
+    - name: Remove the legacy K3s runtime after Compose is serving traffic
+      ansible.builtin.command:
+        cmd: /usr/local/bin/k3s-uninstall.sh
+      when:
+        - remove_legacy_k3s | bool
+        - legacy_k3s_uninstall.stat.exists

@@ -1,5 +1,6 @@
 package org.example.lfrs_group_4_oop.feature.shared.api.persistence.database;
 
+import org.example.lfrs_group_4_oop.feature.identity.api.support.PasswordService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.env.Environment;
@@ -22,15 +23,15 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
- * Production-ready PostgreSQL database seeder.
- * Runs automatically on startup to seed Admin credentials and default demo data.
+ * PostgreSQL demo-data seeder. Production data is seeded only when explicitly enabled.
  */
 @Component
 public class DatabaseSeeder implements CommandLineRunner {
 
     private static final Logger LOGGER = Logger.getLogger(DatabaseSeeder.class.getName());
-    private static final String ADMIN_EMAIL_DEFAULT = "randall.graida@gmail.com";
+    private static final String ADMIN_EMAIL_DEFAULT = "admin@lfrs.test";
     private static final String ADMIN_AVATAR_DEFAULT = "uploads/placeholder-avatar.png";
+    private final PasswordService passwordService = new PasswordService();
 
     @Autowired
     private DataSource dataSource;
@@ -47,16 +48,19 @@ public class DatabaseSeeder implements CommandLineRunner {
             return;
         }
 
-        if (!shouldSeedPostgresDatabase(environment.getActiveProfiles(), datasourceUrl)) {
-            LOGGER.info("Skipping PostgreSQL seeding because the active datasource is not PostgreSQL or test profile is active.");
+        boolean seedDemoData = Boolean.parseBoolean(environment.getProperty("LFRS_SEED_DEMO_DATA", "false"));
+        if (!shouldSeedPostgresDatabase(environment.getActiveProfiles(), datasourceUrl, seedDemoData)) {
+            LOGGER.info("Skipping PostgreSQL demo seeding. Set LFRS_SEED_DEMO_DATA=true for an explicit, one-time seed.");
             return;
         }
+
+        String seedPassword = requiredSeedPassword();
 
         LOGGER.info("PostgreSQL environment detected. Verifying database seed data...");
         try (Connection conn = dataSource.getConnection()) {
             createPostgresTables(conn);
             seedCategories(conn);
-            seedUsers(conn);
+            seedUsers(conn, seedPassword);
             seedOriginalItems(conn);
             seedOriginalClaim(conn);
             seedHistoricalItems(conn);
@@ -70,10 +74,11 @@ public class DatabaseSeeder implements CommandLineRunner {
         }
     }
 
-    static boolean shouldSeedPostgresDatabase(String[] activeProfiles, String datasourceUrl) {
+    static boolean shouldSeedPostgresDatabase(String[] activeProfiles, String datasourceUrl, boolean seedDemoData) {
         return !Arrays.asList(activeProfiles).contains("test")
                 && datasourceUrl != null
-                && datasourceUrl.startsWith("jdbc:postgresql:");
+                && datasourceUrl.startsWith("jdbc:postgresql:")
+                && seedDemoData;
     }
 
     static boolean shouldSeedSqliteDatabase(String[] activeProfiles, String datasourceUrl) {
@@ -185,14 +190,21 @@ public class DatabaseSeeder implements CommandLineRunner {
         }
     }
 
-    private void seedUsers(Connection conn) throws SQLException {
+    private String requiredSeedPassword() {
+        String password = environment.getProperty("LFRS_SEED_PASSWORD", "");
+        if (password.length() < 8) {
+            throw new IllegalStateException("LFRS_SEED_PASSWORD must be at least 8 characters when demo seeding is enabled.");
+        }
+        return password;
+    }
+
+    private void seedUsers(Connection conn, String seedPassword) throws SQLException {
         LOGGER.info("Verifying default users and Administrator account...");
-        String adminName = environment.getProperty("LFRS_ADMIN_NAME", "Randall Graida");
+        String adminName = environment.getProperty("LFRS_ADMIN_NAME", "LFRS Test Administrator");
         String adminEmail = environment.getProperty("LFRS_ADMIN_EMAIL", ADMIN_EMAIL_DEFAULT);
-        String adminPassword = environment.getProperty("LFRS_ADMIN_PASSWORD", "randall123");
         String adminAvatar = environment.getProperty("LFRS_ADMIN_AVATAR_PATH", ADMIN_AVATAR_DEFAULT);
 
-        for (SeedData.SeedUser user : SeedData.users(adminName, adminEmail, adminPassword, adminAvatar)) {
+        for (SeedData.SeedUser user : SeedData.users(adminName, adminEmail, seedPassword, adminAvatar)) {
             if (reservedIdOwnedBy(conn, "users", user.id(), "email", user.email())) {
                 upsertUserById(conn, user);
             } else {
@@ -286,7 +298,7 @@ public class DatabaseSeeder implements CommandLineRunner {
                 "INSERT INTO users (id, name, email, password, role, student_no, program, section, avatar_path) " +
                         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) " +
                         "ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, email = EXCLUDED.email, " +
-                        "password = EXCLUDED.password, role = EXCLUDED.role, student_no = EXCLUDED.student_no, " +
+                                "password = EXCLUDED.password, role = EXCLUDED.role, student_no = EXCLUDED.student_no, " +
                         "program = EXCLUDED.program, section = EXCLUDED.section, avatar_path = EXCLUDED.avatar_path")) {
             bindUser(stmt, user, true);
             stmt.executeUpdate();
@@ -297,7 +309,7 @@ public class DatabaseSeeder implements CommandLineRunner {
         try (PreparedStatement stmt = conn.prepareStatement(
                 "INSERT INTO users (name, email, password, role, student_no, program, section, avatar_path) " +
                         "VALUES (?, ?, ?, ?, ?, ?, ?, ?) " +
-                        "ON CONFLICT (email) DO UPDATE SET name = EXCLUDED.name, password = EXCLUDED.password, " +
+                "ON CONFLICT (email) DO UPDATE SET name = EXCLUDED.name, password = EXCLUDED.password, " +
                         "role = EXCLUDED.role, student_no = EXCLUDED.student_no, program = EXCLUDED.program, " +
                         "section = EXCLUDED.section, avatar_path = EXCLUDED.avatar_path")) {
             bindUser(stmt, user, false);
@@ -312,7 +324,7 @@ public class DatabaseSeeder implements CommandLineRunner {
         }
         stmt.setString(index++, user.name());
         stmt.setString(index++, user.email());
-        stmt.setString(index++, user.password());
+        stmt.setString(index++, passwordService.encode(user.password()));
         stmt.setString(index++, user.role());
         stmt.setString(index++, user.studentNo());
         stmt.setString(index++, user.program());
