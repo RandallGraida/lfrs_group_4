@@ -20,12 +20,18 @@ class AuthTokenServiceTest {
     }
 
     @Test
-    void resolveRoleFallsBackToLegacyHeaderForDesktopClient() {
-        assertEquals("Standard User", authTokenService.resolveRole(null, "Standard User").orElseThrow());
+    void resolveRoleRejectsLegacyRoleHeader() {
+        assertTrue(authTokenService.resolveRole(null, "Administrator").isEmpty());
     }
 
     @Test
     void resolveRoleRejectsTamperedToken() {
         assertTrue(authTokenService.resolveRole("Bearer fake.token.value", null).isEmpty());
+    }
+
+    @Test
+    void productionTokensRequireALongConfiguredSecret() {
+        assertThrows(IllegalStateException.class, () -> new AuthTokenService("too-short", true));
+        assertDoesNotThrow(() -> new AuthTokenService("0123456789abcdef0123456789abcdef", true));
     }
 }

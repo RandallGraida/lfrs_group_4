@@ -123,11 +123,7 @@ public class UserModel {
     public void registerUser(User user) {
         validateEmail(user.getEmail());
 
-        if (user.getRole() == null || user.getRole().trim().isEmpty()) {
-            user.setRole(ROLE_USER);
-        } else {
-            validateRole(user.getRole());
-        }
+        user.setRole(ROLE_USER);
 
         if (userRepository.findByEmail(user.getEmail()) != null) {
             throw new ValidationException("A user with this email already exists.");

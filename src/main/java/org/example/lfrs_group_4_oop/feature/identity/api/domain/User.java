@@ -4,6 +4,7 @@ import org.example.lfrs_group_4_oop.shared.primitives.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 /**
  * Represents a system user.
@@ -52,6 +53,7 @@ public class User extends BaseEntity {
         this.email = email;
     }
 
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     public String getPassword() {
         return password;
     }
@@ -106,7 +108,6 @@ public class User extends BaseEntity {
                 "id=" + id +
                 ", name='" + name + '\'' +
                 ", email='" + email + '\'' +
-                ", password='" + password + '\'' +
                 ", role='" + role + '\'' +
                 ", studentNo='" + studentNo + '\'' +
                 ", program='" + program + '\'' +

@@ -13,20 +13,24 @@ import java.util.Optional;
 
 /**
  * Issues and validates lightweight signed access tokens for browser clients.
- * The legacy role header is still accepted as a transitional fallback for the desktop jar.
  */
 public final class AuthTokenService {
 
     private static final String HMAC_ALGORITHM = "HmacSHA256";
     private static final String TOKEN_PREFIX = "Bearer ";
     private static final Duration TOKEN_TTL = Duration.ofHours(12);
-    private static final String DEFAULT_SECRET = "lfrs-dev-auth-secret-change-me";
+    private static final String NON_PRODUCTION_SECRET = "local-development-token-secret-not-for-production";
 
     private final SecretKeySpec keySpec;
 
     public AuthTokenService() {
-        String secret = System.getProperty("LFRS_AUTH_SECRET",
-                System.getenv().getOrDefault("LFRS_AUTH_SECRET", DEFAULT_SECRET));
+        this(resolveConfiguredSecret(), isProductionRuntime());
+    }
+
+    AuthTokenService(String secret, boolean production) {
+        if (production && (secret == null || secret.length() < 32 || NON_PRODUCTION_SECRET.equals(secret))) {
+            throw new IllegalStateException("LFRS_AUTH_SECRET must be a unique value of at least 32 characters in production.");
+        }
         this.keySpec = new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), HMAC_ALGORITHM);
     }
 
@@ -41,10 +45,19 @@ public final class AuthTokenService {
         if (bearerToken != null) {
             return validateToken(bearerToken).map(TokenClaims::role);
         }
-        if (legacyRoleHeader != null && !legacyRoleHeader.isBlank()) {
-            return Optional.of(legacyRoleHeader.trim());
-        }
         return Optional.empty();
+    }
+
+    private static String resolveConfiguredSecret() {
+        String secret = System.getProperty("LFRS_AUTH_SECRET", System.getenv("LFRS_AUTH_SECRET"));
+        return secret == null || secret.isBlank() ? NON_PRODUCTION_SECRET : secret;
+    }
+
+    private static boolean isProductionRuntime() {
+        String profiles = System.getProperty("SPRING_PROFILES_ACTIVE", System.getenv("SPRING_PROFILES_ACTIVE"));
+        return profiles != null && java.util.Arrays.stream(profiles.split(","))
+                .map(String::trim)
+                .anyMatch("prod"::equalsIgnoreCase);
     }
 
     private Optional<TokenClaims> validateToken(String token) {
