@@ -69,6 +69,7 @@ override.tf.json
 devops/ansible/inventory.ini
 devops/compose/.env.production
 devops/**/secrets*.yaml
+devops/compose/environments/**/*.env
 
 # AI Rules & Configuration
 cursor-codex-rules/

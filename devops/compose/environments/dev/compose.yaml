@@ -32,14 +32,14 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: dev
       LFRS_SERVER_MODE: "true"
-      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/lfrs
-      SPRING_DATASOURCE_USERNAME: lfrs_user
-      SPRING_DATASOURCE_PASSWORD: lfrs_password
-      LFRS_SEED_DEMO_DATA: "true"
-      LFRS_SEED_PASSWORD: randall123
-      LFRS_ADMIN_EMAIL: randall.graida@gmail.com
-      LFRS_ADMIN_NAME: Randall Graida
-      LFRS_WEB_ALLOWED_ORIGINS: "*"
+      SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL:-jdbc:postgresql://db:5432/lfrs}
+      SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME:-lfrs_user}
+      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:-lfrs_password}
+      LFRS_SEED_DEMO_DATA: ${LFRS_SEED_DEMO_DATA:-true}
+      LFRS_SEED_PASSWORD: ${LFRS_SEED_PASSWORD:-randall123}
+      LFRS_ADMIN_EMAIL: ${LFRS_ADMIN_EMAIL:-randall.graida@gmail.com}
+      LFRS_ADMIN_NAME: ${LFRS_ADMIN_NAME:-Randall Graida}
+      LFRS_WEB_ALLOWED_ORIGINS: ${LFRS_WEB_ALLOWED_ORIGINS:-*}
     ports:
       - "8081:8080"
     networks:
