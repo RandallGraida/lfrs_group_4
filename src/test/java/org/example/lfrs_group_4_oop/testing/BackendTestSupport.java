@@ -16,7 +16,7 @@ import java.util.concurrent.TimeUnit;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 
-public abstract class BackendTestSupport {
+public abstract class BackendTestSupport extends AbstractPostgresTest {
 
     protected static final String ADMIN_EMAIL = "randall.graida@gmail.com";
     protected static final String ADMIN_PASSWORD = "randall123";

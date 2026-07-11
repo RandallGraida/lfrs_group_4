@@ -14,12 +14,11 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * rehabilitated LoginIntegrationTest focusing on backend authentication workflows.
  */
-@org.springframework.boot.test.context.SpringBootTest(classes = org.example.lfrs_group_4_oop.shared.LfrsApplication.class, properties = {
-    "spring.datasource.url=jdbc:sqlite:src/main/resources/org/example/lfrs_group_4_oop/database/lfrs.db",
-    "spring.datasource.driver-class-name=org.sqlite.JDBC"
-})
+import org.example.lfrs_group_4_oop.testing.AbstractPostgresTest;
+
+@org.springframework.boot.test.context.SpringBootTest(classes = org.example.lfrs_group_4_oop.shared.LfrsApplication.class)
 @Tag("regression")
-class LoginIntegrationTest {
+class LoginIntegrationTest extends AbstractPostgresTest {
 
     @org.springframework.beans.factory.annotation.Autowired
     private UserRepository userRepository;

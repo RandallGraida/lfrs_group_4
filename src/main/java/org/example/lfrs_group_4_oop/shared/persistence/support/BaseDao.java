@@ -27,10 +27,19 @@ public abstract class BaseDao {
      * @throws SQLException on database error.
      */
     protected Connection getConnection() throws SQLException {
-        if (dataSource != null && isProdProfileActive()) {
+        if (dataSource != null && (isProdProfileActive() || isPostgreSql(dataSource))) {
             return dataSource.getConnection();
         }
         return DatabaseManager.getConnection();
+    }
+
+    private boolean isPostgreSql(javax.sql.DataSource ds) {
+        try (Connection conn = ds.getConnection()) {
+            String url = conn.getMetaData().getURL();
+            return url != null && url.startsWith("jdbc:postgresql:");
+        } catch (SQLException e) {
+            return false;
+        }
     }
 
     private boolean isProdProfileActive() {

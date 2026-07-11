@@ -189,6 +189,23 @@
                 </exclusion>
             </exclusions>
         </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-testcontainers</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>postgresql</artifactId>
+            <version>1.20.1</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>1.20.1</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
@@ -198,7 +215,7 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.5.6</version>
                 <configuration>
-                    <argLine>-Dnet.bytebuddy.experimental=true -Djdk.attach.allowAttachSelf=true --add-reads org.mockito=org.example.lfrs_group_4_oop --add-opens org.example.lfrs_group_4_oop/org.example.lfrs_group_4_oop.integration=spring.core,spring.beans,spring.context --add-opens org.example.lfrs_group_4_oop/org.example.lfrs_group_4_oop.testing=spring.core,spring.beans,spring.context --add-opens org.example.lfrs_group_4_oop/org.example.lfrs_group_4_oop.feature.identity.api.dto=ALL-UNNAMED --add-opens org.example.lfrs_group_4_oop/org.example.lfrs_group_4_oop.feature.identity.api.domain=ALL-UNNAMED --add-opens org.example.lfrs_group_4_oop/org.example.lfrs_group_4_oop.feature.items.api.domain=ALL-UNNAMED --add-opens org.example.lfrs_group_4_oop/org.example.lfrs_group_4_oop.feature.items.api.dto=ALL-UNNAMED --add-opens org.example.lfrs_group_4_oop/org.example.lfrs_group_4_oop.feature.reporting.api.dto=ALL-UNNAMED --add-opens org.mockito/org.mockito.internal.session=ALL-UNNAMED --add-opens org.mockito/org.mockito.internal.configuration.plugins=ALL-UNNAMED</argLine>
+                    <argLine>-Dnet.bytebuddy.experimental=true -Djdk.attach.allowAttachSelf=true --add-reads org.mockito=org.example.lfrs_group_4_oop --add-opens org.example.lfrs_group_4_oop/org.example.lfrs_group_4_oop.integration=spring.core,spring.beans,spring.context --add-opens org.example.lfrs_group_4_oop/org.example.lfrs_group_4_oop.integration=ALL-UNNAMED --add-opens org.example.lfrs_group_4_oop/org.example.lfrs_group_4_oop.testing=spring.core,spring.beans,spring.context --add-opens org.example.lfrs_group_4_oop/org.example.lfrs_group_4_oop.testing=ALL-UNNAMED --add-opens org.example.lfrs_group_4_oop/org.example.lfrs_group_4_oop.feature.identity.api.dto=ALL-UNNAMED --add-opens org.example.lfrs_group_4_oop/org.example.lfrs_group_4_oop.feature.identity.api.domain=ALL-UNNAMED --add-opens org.example.lfrs_group_4_oop/org.example.lfrs_group_4_oop.feature.items.api.domain=ALL-UNNAMED --add-opens org.example.lfrs_group_4_oop/org.example.lfrs_group_4_oop.feature.items.api.dto=ALL-UNNAMED --add-opens org.example.lfrs_group_4_oop/org.example.lfrs_group_4_oop.feature.reporting.api.dto=ALL-UNNAMED --add-opens org.mockito/org.mockito.internal.session=ALL-UNNAMED --add-opens org.mockito/org.mockito.internal.configuration.plugins=ALL-UNNAMED</argLine>
                 </configuration>
             </plugin>
 

@@ -28,12 +28,11 @@ import static org.junit.jupiter.api.Assertions.*;
  * Simulated End-to-End Test for the Lost and Found Reporting System.
  * Exercises all backend layers from Persistence to Service logic.
  */
-@org.springframework.boot.test.context.SpringBootTest(classes = org.example.lfrs_group_4_oop.shared.LfrsApplication.class, properties = {
-    "spring.datasource.url=jdbc:sqlite:src/main/resources/org/example/lfrs_group_4_oop/database/lfrs.db",
-    "spring.datasource.driver-class-name=org.sqlite.JDBC"
-})
+import org.example.lfrs_group_4_oop.testing.AbstractPostgresTest;
+
+@org.springframework.boot.test.context.SpringBootTest(classes = org.example.lfrs_group_4_oop.shared.LfrsApplication.class)
 @Tag("regression")
-public class SystemEndToEndSimulationTest {
+public class SystemEndToEndSimulationTest extends AbstractPostgresTest {
 
     @org.springframework.beans.factory.annotation.Autowired
     private UserRepository userRepository;

@@ -13,6 +13,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 @Table(name = "users")
 public class User extends BaseEntity {
     private String name;
+    @Column(unique = true)
     private String email;
     private String password;
     private String role;

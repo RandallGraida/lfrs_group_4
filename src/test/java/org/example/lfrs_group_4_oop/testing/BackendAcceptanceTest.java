@@ -27,10 +27,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(classes = org.example.lfrs_group_4_oop.shared.LfrsApplication.class, properties = {
-        "spring.datasource.url=jdbc:sqlite:src/main/resources/org/example/lfrs_group_4_oop/database/lfrs.db",
-        "spring.datasource.driver-class-name=org.sqlite.JDBC"
-})
+@SpringBootTest(classes = org.example.lfrs_group_4_oop.shared.LfrsApplication.class)
 @AutoConfigureMockMvc
 @Tag("acceptance")
 @Tag("functional")

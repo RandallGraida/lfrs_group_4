@@ -24,10 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(classes = org.example.lfrs_group_4_oop.shared.LfrsApplication.class, properties = {
-        "spring.datasource.url=jdbc:sqlite:src/main/resources/org/example/lfrs_group_4_oop/database/lfrs.db",
-        "spring.datasource.driver-class-name=org.sqlite.JDBC"
-})
+@SpringBootTest(classes = org.example.lfrs_group_4_oop.shared.LfrsApplication.class)
 @AutoConfigureMockMvc
 @Tag("load")
 @Tag("regression")
