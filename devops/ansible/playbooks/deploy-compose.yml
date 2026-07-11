@@ -2,6 +2,8 @@
 - name: Deploy the LFRS API and web containers with Docker Compose
   hosts: lfrs
   become: true
+  vars_files:
+    - "{{ playbook_dir }}/../group_vars/all.yml"
 
   tasks:
     - name: Verify the local Compose configuration exists

@@ -2,6 +2,8 @@
 - name: Bootstrap the private GCP VM for the LFRS Compose stack
   hosts: lfrs
   become: true
+  vars_files:
+    - "{{ playbook_dir }}/../group_vars/all.yml"
 
   tasks:
     - name: Validate the loopback-only web origin

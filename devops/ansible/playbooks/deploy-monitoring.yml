@@ -2,6 +2,8 @@
 - name: Run optional Prometheus and Grafana with Docker Compose
   hosts: lfrs
   become: true
+  vars_files:
+    - "{{ playbook_dir }}/../group_vars/all.yml"
 
   tasks:
     - name: Skip optional monitoring on this host
