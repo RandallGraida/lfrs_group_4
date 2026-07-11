@@ -2,6 +2,9 @@ package org.example.lfrs_group_4_oop.feature.items.api.controller;
 import org.example.lfrs_group_4_oop.feature.items.api.model.ItemModel;
 import org.example.lfrs_group_4_oop.feature.items.api.service.ItemDataAggregator;
 import org.example.lfrs_group_4_oop.feature.items.api.service.ItemMatcherService;
+import org.example.lfrs_group_4_oop.feature.identity.api.domain.User;
+import org.example.lfrs_group_4_oop.feature.identity.api.model.UserModel;
+import org.example.lfrs_group_4_oop.feature.identity.api.support.AuthTokenService;
 
 import org.example.lfrs_group_4_oop.feature.items.api.dto.ItemSearchCriteria;
 import org.example.lfrs_group_4_oop.feature.reporting.api.dto.DashboardMetrics;
@@ -139,7 +142,9 @@ class ItemControllerApiTest {
         reloaded.setTitle("Updated Report");
         when(itemRepository.findById(15)).thenReturn(reloaded);
 
-        ResponseEntity<Item> response = controller.updateItem(request);
+        String token = new AuthTokenService().issueToken(
+                new User(1, "Admin", "admin@example.com", "not-used", UserModel.ROLE_ADMIN));
+        ResponseEntity<Item> response = controller.updateItem(request, "Bearer " + token, null);
 
         assertTrue(response.getStatusCode().is2xxSuccessful());
         assertSame(reloaded, response.getBody());

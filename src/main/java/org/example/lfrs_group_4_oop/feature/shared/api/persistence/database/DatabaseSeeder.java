@@ -252,7 +252,17 @@ public class DatabaseSeeder implements CommandLineRunner {
                 (original_item_id, title, description, image_path, date_reported, status, location,
                  category_name, reporter_name, is_high_value, archived_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT (original_item_id) DO NOTHING
+                ON CONFLICT (original_item_id) DO UPDATE SET
+                    title = EXCLUDED.title,
+                    description = EXCLUDED.description,
+                    image_path = EXCLUDED.image_path,
+                    date_reported = EXCLUDED.date_reported,
+                    status = EXCLUDED.status,
+                    location = EXCLUDED.location,
+                    category_name = EXCLUDED.category_name,
+                    reporter_name = EXCLUDED.reporter_name,
+                    is_high_value = EXCLUDED.is_high_value,
+                    archived_at = EXCLUDED.archived_at
                 """;
         try (PreparedStatement stmt = conn.prepareStatement(sql)) {
             for (SeedData.SeedArchivedItem item : SeedData.archivedItems()) {

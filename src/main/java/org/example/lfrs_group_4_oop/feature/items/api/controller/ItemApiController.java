@@ -120,6 +120,9 @@ public class ItemApiController {
                                           @RequestHeader(value = "X-LFRS-Role", required = false) String legacyRole) {
         try {
             String role = authTokenService.resolveRole(authorization, legacyRole).orElse(null);
+            if (role == null) {
+                return ResponseEntity.status(403).build();
+            }
             if (ItemModel.STATUS_LOST.equalsIgnoreCase(item.getStatus())) {
                 if (!UserModel.ROLE_ADMIN.equalsIgnoreCase(role)) {
                     return ResponseEntity.status(403).build();
@@ -136,7 +139,13 @@ public class ItemApiController {
     }
 
     @PutMapping("/items/{id}/status")
-    public ResponseEntity<Item> updateStatus(@PathVariable Integer id, @RequestBody Map<String, String> body) {
+    public ResponseEntity<Item> updateStatus(@PathVariable Integer id,
+                                             @RequestBody Map<String, String> body,
+                                             @RequestHeader(value = "Authorization", required = false) String authorization,
+                                             @RequestHeader(value = "X-LFRS-Role", required = false) String legacyRole) {
+        if (!UserModel.ROLE_ADMIN.equalsIgnoreCase(authTokenService.resolveRole(authorization, legacyRole).orElse(null))) {
+            return ResponseEntity.status(403).build();
+        }
         try {
             itemRepository.updateStatus(id, body.get("status"));
             Item updated = itemRepository.findById(id);
@@ -147,7 +156,12 @@ public class ItemApiController {
     }
 
     @PutMapping("/items")
-    public ResponseEntity<Item> updateItem(@RequestBody Item item) {
+    public ResponseEntity<Item> updateItem(@RequestBody Item item,
+                                           @RequestHeader(value = "Authorization", required = false) String authorization,
+                                           @RequestHeader(value = "X-LFRS-Role", required = false) String legacyRole) {
+        if (!UserModel.ROLE_ADMIN.equalsIgnoreCase(authTokenService.resolveRole(authorization, legacyRole).orElse(null))) {
+            return ResponseEntity.status(403).build();
+        }
         try {
             if (item == null || item.getId() == null) {
                 return ResponseEntity.badRequest().build();

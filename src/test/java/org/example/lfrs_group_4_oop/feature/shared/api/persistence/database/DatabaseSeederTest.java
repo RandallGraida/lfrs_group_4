@@ -8,18 +8,26 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class DatabaseSeederTest {
 
     @Test
-    void seedsOnlyWhenDatasourceIsPostgresqlAndTestProfileIsInactive() {
+    void seedsPostgresOnlyWhenExplicitlyEnabledOutsideTheTestProfile() {
         assertTrue(DatabaseSeeder.shouldSeedPostgresDatabase(
                 new String[] {"dev"},
-                "jdbc:postgresql://localhost:5432/lfrs"));
+                "jdbc:postgresql://localhost:5432/lfrs",
+                true));
+
+        assertFalse(DatabaseSeeder.shouldSeedPostgresDatabase(
+                new String[] {"prod"},
+                "jdbc:postgresql://localhost:5432/lfrs",
+                false));
 
         assertFalse(DatabaseSeeder.shouldSeedPostgresDatabase(
                 new String[] {"test"},
-                "jdbc:postgresql://localhost:5432/lfrs"));
+                "jdbc:postgresql://localhost:5432/lfrs",
+                true));
 
         assertFalse(DatabaseSeeder.shouldSeedPostgresDatabase(
                 new String[] {"dev"},
-                "jdbc:sqlite:src/main/resources/org/example/lfrs_group_4_oop/database/lfrs.db"));
+                "jdbc:sqlite:src/main/resources/org/example/lfrs_group_4_oop/database/lfrs.db",
+                true));
     }
 
     @Test

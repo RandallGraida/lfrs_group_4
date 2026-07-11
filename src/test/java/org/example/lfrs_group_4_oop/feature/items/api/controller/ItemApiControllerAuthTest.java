@@ -81,4 +81,26 @@ class ItemApiControllerAuthTest {
 
         assertEquals(403, response.getStatusCode().value());
     }
+
+    @Test
+    void updateStatusRejectsMissingAuth() {
+        ItemApiController controller = new ItemApiController(
+                mock(ItemRepository.class),
+                mock(CategoryRepository.class),
+                new ItemModel(null, null) {
+                },
+                new ItemMatcherService(null) {
+                    @Override
+                    public List<Item> findMatches(Item lostItem) {
+                        return List.of();
+                    }
+                },
+                new ItemDataAggregator(null) {
+                },
+                Runnable::run);
+
+        ResponseEntity<Item> response = controller.updateStatus(4, Map.of("status", "Claimed"), null, null);
+
+        assertEquals(403, response.getStatusCode().value());
+    }
 }
