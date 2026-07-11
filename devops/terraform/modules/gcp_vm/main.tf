@@ -22,7 +22,7 @@ resource "google_compute_network" "main" {
   auto_create_subnetworks = false
   routing_mode            = "REGIONAL"
   # Preserve the legacy description so this migration cannot replace the live VPC.
-  description             = "${var.project_name} VPC for the K3s backend VM"
+  description = "${var.project_name} VPC for the K3s backend VM"
 }
 
 resource "google_compute_subnetwork" "private" {
@@ -32,7 +32,7 @@ resource "google_compute_subnetwork" "private" {
   ip_cidr_range            = var.private_subnet_cidr_block
   private_ip_google_access = true
   # Preserve the legacy description so this migration cannot replace the live subnet.
-  description              = "${var.project_name} private subnet for the K3s backend VM"
+  description = "${var.project_name} private subnet for the K3s backend VM"
 }
 
 resource "google_compute_firewall" "ssh" {
