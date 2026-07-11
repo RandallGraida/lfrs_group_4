@@ -78,6 +78,15 @@ jobs:
           LFRS_WEB_PORT=8080
           LFRS_API_MEMORY_LIMIT=450m
           LFRS_WEB_MEMORY_LIMIT=96m
+          
+          # Monitoring configuration
+          PROMETHEUS_RETENTION=2d
+          PROMETHEUS_PORT=9090
+          PROMETHEUS_MEMORY_LIMIT=160m
+          GRAFANA_PORT=3000
+          GRAFANA_MEMORY_LIMIT=128m
+          GRAFANA_ADMIN_USER=admin
+          GRAFANA_ADMIN_PASSWORD=${{ secrets.GRAFANA_ADMIN_PASSWORD || 'GrafanaAdminSecurePassword2026!' }}
           EOF
 
       # 3. Run the Deployment natively using standard SSH over IAP tunnel (Bypasses metadata modification)
