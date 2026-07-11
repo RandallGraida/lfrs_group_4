@@ -1,0 +1,92 @@
+name: lfrs
+
+services:
+  api:
+    image: ${LFRS_API_IMAGE:?Set LFRS_API_IMAGE in .env.production}
+    restart: unless-stopped
+    env_file:
+      - ${LFRS_RUNTIME_ENV_FILE:-.env}
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      LFRS_SERVER_MODE: "true"
+      JAVA_TOOL_OPTIONS: -XX:InitialRAMPercentage=25.0 -XX:MaxRAMPercentage=65.0
+    expose:
+      - "8080"
+    mem_limit: ${LFRS_API_MEMORY_LIMIT:-450m}
+    cpus: ${LFRS_API_CPU_LIMIT:-0.70}
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - lfrs
+
+  web:
+    image: ${LFRS_WEB_IMAGE:?Set LFRS_WEB_IMAGE in .env.production}
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${LFRS_WEB_PORT:-8080}:8080"
+    mem_limit: ${LFRS_WEB_MEMORY_LIMIT:-96m}
+    cpus: ${LFRS_WEB_CPU_LIMIT:-0.20}
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - lfrs
+
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    restart: unless-stopped
+    profiles:
+      - monitoring
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=${PROMETHEUS_RETENTION:-2d}
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+    mem_limit: ${PROMETHEUS_MEMORY_LIMIT:-160m}
+    cpus: ${PROMETHEUS_CPU_LIMIT:-0.20}
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - lfrs
+
+  grafana:
+    image: grafana/grafana-oss:11.4.0
+    restart: unless-stopped
+    profiles:
+      - monitoring
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env.production}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      prometheus:
+        condition: service_started
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    mem_limit: ${GRAFANA_MEMORY_LIMIT:-128m}
+    cpus: ${GRAFANA_CPU_LIMIT:-0.20}
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - lfrs
+
+networks:
+  lfrs:
+    driver: bridge
+
+volumes:
+  prometheus_data:
+  grafana_data:
