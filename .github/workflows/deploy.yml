@@ -93,30 +93,34 @@ jobs:
           echo "${{ secrets.SSH_PRIVATE_KEY }}" > /tmp/deploy_key
           chmod 600 /tmp/deploy_key
 
-          # Define the reusable SSH & SCP base commands using IAP ProxyCommand
-          SSH_CMD="ssh -i /tmp/deploy_key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ProxyCommand=\"gcloud compute start-iap-tunnel $VM_NAME 22 --listen-on-stdin --project $PROJECT_ID --zone $ZONE\" ubuntu@$VM_NAME"
-          SCP_CMD="scp -i /tmp/deploy_key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ProxyCommand=\"gcloud compute start-iap-tunnel $VM_NAME 22 --listen-on-stdin --project $PROJECT_ID --zone $ZONE\""
+          # Define bash functions to handle SSH and SCP safely without quoting bugs
+          run_ssh() {
+            ssh -i /tmp/deploy_key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ProxyCommand="gcloud compute start-iap-tunnel $VM_NAME 22 --listen-on-stdin --project $PROJECT_ID --zone $ZONE" ubuntu@$VM_NAME "$@"
+          }
+          run_scp() {
+            scp -i /tmp/deploy_key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ProxyCommand="gcloud compute start-iap-tunnel $VM_NAME 22 --listen-on-stdin --project $PROJECT_ID --zone $ZONE" "$@"
+          }
 
           # 3. Ensure remote directories exist and have write permissions for the ubuntu user
-          $SSH_CMD "sudo mkdir -p /opt/lfrs/prometheus /opt/lfrs/grafana/provisioning && sudo chown -R ubuntu:ubuntu /opt/lfrs"
+          run_ssh "sudo mkdir -p /opt/lfrs/prometheus /opt/lfrs/grafana/provisioning && sudo chown -R ubuntu:ubuntu /opt/lfrs"
 
           # 4. Copy compose and environment config files
-          $SCP_CMD devops/compose/environments/${{ needs.setup.outputs.target_env }}/compose.yaml ubuntu@$VM_NAME:/opt/lfrs/compose.yaml
-          $SCP_CMD devops/compose/environments/${{ needs.setup.outputs.target_env }}/.env ubuntu@$VM_NAME:/opt/lfrs/.env
+          run_scp devops/compose/environments/${{ needs.setup.outputs.target_env }}/compose.yaml ubuntu@$VM_NAME:/opt/lfrs/compose.yaml
+          run_scp devops/compose/environments/${{ needs.setup.outputs.target_env }}/.env ubuntu@$VM_NAME:/opt/lfrs/.env
 
           # 5. Copy Prometheus and Grafana configs if they exist
           if [ -f devops/compose/environments/${{ needs.setup.outputs.target_env }}/prometheus/prometheus.yml ]; then
-            $SCP_CMD devops/compose/environments/${{ needs.setup.outputs.target_env }}/prometheus/prometheus.yml ubuntu@$VM_NAME:/opt/lfrs/prometheus/prometheus.yml
+            run_scp devops/compose/environments/${{ needs.setup.outputs.target_env }}/prometheus/prometheus.yml ubuntu@$VM_NAME:/opt/lfrs/prometheus/prometheus.yml
           fi
           if [ -d devops/compose/environments/${{ needs.setup.outputs.target_env }}/grafana/provisioning ] && [ "$(ls -A devops/compose/environments/${{ needs.setup.outputs.target_env }}/grafana/provisioning/ 2>/dev/null)" ]; then
-            $SCP_CMD -r devops/compose/environments/${{ needs.setup.outputs.target_env }}/grafana/provisioning/* ubuntu@$VM_NAME:/opt/lfrs/grafana/provisioning/
+            run_scp -r devops/compose/environments/${{ needs.setup.outputs.target_env }}/grafana/provisioning/* ubuntu@$VM_NAME:/opt/lfrs/grafana/provisioning/
           fi
 
           # 6. Run docker compose up
-          $SSH_CMD "sudo docker compose -f /opt/lfrs/compose.yaml --env-file /opt/lfrs/.env up -d --remove-orphans"
+          run_ssh "sudo docker compose -f /opt/lfrs/compose.yaml --env-file /opt/lfrs/.env up -d --remove-orphans"
 
           # 7. Change owner back to root for security
-          $SSH_CMD "sudo chown -R root:root /opt/lfrs && sudo chmod 600 /opt/lfrs/.env"
+          run_ssh "sudo chown -R root:root /opt/lfrs && sudo chmod 600 /opt/lfrs/.env"
           
           # Clean up key from runner
           rm -f /tmp/deploy_key
@@ -132,10 +136,12 @@ jobs:
           echo "${{ secrets.SSH_PRIVATE_KEY }}" > /tmp/deploy_key
           chmod 600 /tmp/deploy_key
           
-          SSH_CMD="ssh -i /tmp/deploy_key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ProxyCommand=\"gcloud compute start-iap-tunnel $VM_NAME 22 --listen-on-stdin --project $PROJECT_ID --zone $ZONE\" ubuntu@$VM_NAME"
+          run_ssh() {
+            ssh -i /tmp/deploy_key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ProxyCommand="gcloud compute start-iap-tunnel $VM_NAME 22 --listen-on-stdin --project $PROJECT_ID --zone $ZONE" ubuntu@$VM_NAME "$@"
+          }
           
           # Read active Cloudflare Quick Tunnel URL from the VM
-          URL=$($SSH_CMD "sudo journalctl -u cloudflared --no-pager -n 300 | grep -oE 'https://[-a-z0-9]+\.trycloudflare\.com' | tail -n 1" || echo "https://trycloudflare.com")
+          URL=$(run_ssh "sudo journalctl -u cloudflared --no-pager -n 300 | grep -oE 'https://[-a-z0-9]+\.trycloudflare\.com' | tail -n 1" || echo "https://trycloudflare.com")
           echo "DEPLOY_URL=$URL" >> $GITHUB_OUTPUT
           
           rm -f /tmp/deploy_key
