@@ -12,36 +12,38 @@ on:
       - stage
 
 jobs:
-  deploy:
-    name: Deploy to GCP VM
+  setup:
+    name: Determine Environment
     runs-on: ubuntu-latest
     if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    outputs:
+      target_env: ${{ steps.set-env.outputs.target_env }}
+      image_tag: ${{ steps.set-env.outputs.image_tag }}
+    steps:
+      - id: set-env
+        run: |
+          BRANCH="${{ github.event.workflow_run.head_branch }}"
+          echo "Head branch is: $BRANCH"
+          if [ "$BRANCH" = "main" ] || [ "$BRANCH" = "master" ]; then
+            echo "target_env=prod" >> $GITHUB_OUTPUT
+            echo "image_tag=latest" >> $GITHUB_OUTPUT
+          elif [ "$BRANCH" = "stage" ]; then
+            echo "target_env=staging" >> $GITHUB_OUTPUT
+            echo "image_tag=stage" >> $GITHUB_OUTPUT
+          else
+            echo "target_env=dev" >> $GITHUB_OUTPUT
+            echo "image_tag=dev" >> $GITHUB_OUTPUT
+          fi
 
-    # Map the branch to the correct GitHub Environment
-    environment: >-
-      ${{ 
-        github.event.workflow_run.head_branch == 'main' || github.event.workflow_run.head_branch == 'master' && 'prod' 
-        || github.event.workflow_run.head_branch == 'stage' && 'staging' 
-        || 'dev' 
-      }}
+  deploy:
+    name: Deploy to GCP VM
+    needs: setup
+    runs-on: ubuntu-latest
+    environment: ${{ needs.setup.outputs.target_env }}
 
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
-
-      - name: Set Environment Variables
-        run: |
-          BRANCH="${{ github.event.workflow_run.head_branch }}"
-          if [ "$BRANCH" = "main" ] || [ "$BRANCH" = "master" ]; then
-            echo "TARGET_ENV=prod" >> $GITHUB_ENV
-            echo "IMAGE_TAG=latest" >> $GITHUB_ENV
-          elif [ "$BRANCH" = "stage" ]; then
-            echo "TARGET_ENV=staging" >> $GITHUB_ENV
-            echo "IMAGE_TAG=stage" >> $GITHUB_ENV
-          else
-            echo "TARGET_ENV=dev" >> $GITHUB_ENV
-            echo "IMAGE_TAG=dev" >> $GITHUB_ENV
-          fi
 
       # 1. Start GitHub Deployment tracking
       - name: Start GitHub Deployment
@@ -49,7 +51,7 @@ jobs:
         id: deployment
         with:
           token: ${{ github.token }}
-          environment: ${{ env.TARGET_ENV }}
+          environment: ${{ needs.setup.outputs.target_env }}
           initial-status: in_progress
 
       # 2. Authenticate with Google Cloud
@@ -70,10 +72,10 @@ jobs:
       # 4. Generate the git-ignored .env file dynamically from GitHub Secrets
       - name: Generate Environment Config File
         run: |
-          mkdir -p devops/compose/environments/${{ env.TARGET_ENV }}
-          cat <<EOF > devops/compose/environments/${{ env.TARGET_ENV }}/.env
-          LFRS_API_IMAGE=ghcr.io/${{ github.repository }}/lfrs-api:${{ env.IMAGE_TAG }}
-          LFRS_WEB_IMAGE=ghcr.io/${{ github.repository }}/lfrs-web:${{ env.IMAGE_TAG }}
+          mkdir -p devops/compose/environments/${{ needs.setup.outputs.target_env }}
+          cat <<EOF > devops/compose/environments/${{ needs.setup.outputs.target_env }}/.env
+          LFRS_API_IMAGE=ghcr.io/${{ github.repository }}/lfrs-api:${{ needs.setup.outputs.image_tag }}
+          LFRS_WEB_IMAGE=ghcr.io/${{ github.repository }}/lfrs-web:${{ needs.setup.outputs.image_tag }}
           SPRING_DATASOURCE_URL=${{ secrets.SPRING_DATASOURCE_URL }}
           SPRING_DATASOURCE_USERNAME=${{ secrets.SPRING_DATASOURCE_USERNAME }}
           SPRING_DATASOURCE_PASSWORD=${{ secrets.SPRING_DATASOURCE_PASSWORD }}
@@ -105,17 +107,17 @@ jobs:
         run: |
           # Replace placeholder project ID in inventory if set as a secret
           if [ -n "${{ secrets.GCP_PROJECT_ID }}" ]; then
-            sed -i "s/YOUR_PROJECT_ID/${{ secrets.GCP_PROJECT_ID }}/g" devops/ansible/inventories/${{ env.TARGET_ENV }}/hosts.ini
+            sed -i "s/YOUR_PROJECT_ID/${{ secrets.GCP_PROJECT_ID }}/g" devops/ansible/inventories/${{ needs.setup.outputs.target_env }}/hosts.ini
           fi
           
           # Run the deploy script
-          bash devops/scripts/deploy-compose-stack.sh ${{ env.TARGET_ENV }}
+          bash devops/scripts/deploy-compose-stack.sh ${{ needs.setup.outputs.target_env }}
 
       # 7. Get the Cloudflare Quick Tunnel URL to attach to the deployment log
       - name: Get Deployment URL
         id: get-url
         run: |
-          URL=$(bash devops/scripts/get-quick-tunnel-url.sh ${{ env.TARGET_ENV }} || echo "https://trycloudflare.com")
+          URL=$(bash devops/scripts/get-quick-tunnel-url.sh ${{ needs.setup.outputs.target_env }} || echo "https://trycloudflare.com")
           echo "DEPLOY_URL=$URL" >> $GITHUB_OUTPUT
 
       # 8. Update GitHub Deployment status to Success
