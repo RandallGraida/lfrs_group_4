@@ -47,7 +47,7 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      # 1. Authenticate with Google Cloud
+      # 1. Authenticate with Google Cloud (Keep Compute Viewer role!)
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2
         with:
@@ -80,43 +80,62 @@ jobs:
           LFRS_WEB_MEMORY_LIMIT=96m
           EOF
 
-      # 3. Run the Deployment natively using Google Cloud IAP Tunnel (Fast & Robust)
+      # 3. Run the Deployment natively using standard SSH over IAP tunnel (Bypasses metadata modification)
       - name: Deploy Stack to VM
         run: |
-          # 1. Resolve VM Name and Zone from the Ansible inventory configuration
+          # 1. Resolve VM Name and Zone
           VM_NAME=$(grep -oE "ansible_host=[a-zA-Z0-9-]+" devops/ansible/inventories/${{ needs.setup.outputs.target_env }}/hosts.ini | cut -d'=' -f2 || echo "lfrs-k3s")
           ZONE=$(grep -oE "zone [a-zA-Z0-9-]+" devops/ansible/inventories/${{ needs.setup.outputs.target_env }}/hosts.ini | cut -d' ' -f2 || echo "us-central1-a")
+          PROJECT_ID="${{ secrets.GCP_PROJECT_ID }}"
           echo "Deploying to VM: $VM_NAME in Zone: $ZONE"
 
-          # 2. Ensure remote directories exist and have write permissions for the ubuntu user
-          gcloud compute ssh "$VM_NAME" --zone "$ZONE" --command "sudo mkdir -p /opt/lfrs/prometheus /opt/lfrs/grafana/provisioning && sudo chown -R ubuntu:ubuntu /opt/lfrs"
+          # 2. Setup the SSH Private Key file on the runner
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > /tmp/deploy_key
+          chmod 600 /tmp/deploy_key
 
-          # 3. Copy compose and environment config files
-          gcloud compute scp devops/compose/environments/${{ needs.setup.outputs.target_env }}/compose.yaml "$VM_NAME":/opt/lfrs/compose.yaml --zone "$ZONE"
-          gcloud compute scp devops/compose/environments/${{ needs.setup.outputs.target_env }}/.env "$VM_NAME":/opt/lfrs/.env --zone "$ZONE"
+          # Define the reusable SSH & SCP base commands using IAP ProxyCommand
+          SSH_CMD="ssh -i /tmp/deploy_key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ProxyCommand=\"gcloud compute start-iap-tunnel $VM_NAME 22 --listen-on-stdin --project $PROJECT_ID --zone $ZONE\" ubuntu@$VM_NAME"
+          SCP_CMD="scp -i /tmp/deploy_key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ProxyCommand=\"gcloud compute start-iap-tunnel $VM_NAME 22 --listen-on-stdin --project $PROJECT_ID --zone $ZONE\""
 
-          # 4. Copy Prometheus and Grafana configs if they exist in the env folder
+          # 3. Ensure remote directories exist and have write permissions for the ubuntu user
+          $SSH_CMD "sudo mkdir -p /opt/lfrs/prometheus /opt/lfrs/grafana/provisioning && sudo chown -R ubuntu:ubuntu /opt/lfrs"
+
+          # 4. Copy compose and environment config files
+          $SCP_CMD devops/compose/environments/${{ needs.setup.outputs.target_env }}/compose.yaml ubuntu@$VM_NAME:/opt/lfrs/compose.yaml
+          $SCP_CMD devops/compose/environments/${{ needs.setup.outputs.target_env }}/.env ubuntu@$VM_NAME:/opt/lfrs/.env
+
+          # 5. Copy Prometheus and Grafana configs if they exist
           if [ -f devops/compose/environments/${{ needs.setup.outputs.target_env }}/prometheus/prometheus.yml ]; then
-            gcloud compute scp devops/compose/environments/${{ needs.setup.outputs.target_env }}/prometheus/prometheus.yml "$VM_NAME":/opt/lfrs/prometheus/prometheus.yml --zone "$ZONE"
+            $SCP_CMD devops/compose/environments/${{ needs.setup.outputs.target_env }}/prometheus/prometheus.yml ubuntu@$VM_NAME:/opt/lfrs/prometheus/prometheus.yml
           fi
           if [ -d devops/compose/environments/${{ needs.setup.outputs.target_env }}/grafana/provisioning ] && [ "$(ls -A devops/compose/environments/${{ needs.setup.outputs.target_env }}/grafana/provisioning/ 2>/dev/null)" ]; then
-            gcloud compute scp -r devops/compose/environments/${{ needs.setup.outputs.target_env }}/grafana/provisioning/* "$VM_NAME":/opt/lfrs/grafana/provisioning/ --zone "$ZONE"
+            $SCP_CMD -r devops/compose/environments/${{ needs.setup.outputs.target_env }}/grafana/provisioning/* ubuntu@$VM_NAME:/opt/lfrs/grafana/provisioning/
           fi
 
-          # 5. Run docker compose up
-          gcloud compute ssh "$VM_NAME" --zone "$ZONE" --command "sudo docker compose -f /opt/lfrs/compose.yaml --env-file /opt/lfrs/.env up -d --remove-orphans"
+          # 6. Run docker compose up
+          $SSH_CMD "sudo docker compose -f /opt/lfrs/compose.yaml --env-file /opt/lfrs/.env up -d --remove-orphans"
 
-          # 6. Change owner back to root for security
-          gcloud compute ssh "$VM_NAME" --zone "$ZONE" --command "sudo chown -R root:root /opt/lfrs && sudo chmod 600 /opt/lfrs/.env"
+          # 7. Change owner back to root for security
+          $SSH_CMD "sudo chown -R root:root /opt/lfrs && sudo chmod 600 /opt/lfrs/.env"
+          
+          # Clean up key from runner
+          rm -f /tmp/deploy_key
 
       # 4. Get the Cloudflare Quick Tunnel URL to attach to the deployment log
       - name: Get Deployment URL
         id: get-url
         run: |
-          # Resolve VM Name and Zone
           VM_NAME=$(grep -oE "ansible_host=[a-zA-Z0-9-]+" devops/ansible/inventories/${{ needs.setup.outputs.target_env }}/hosts.ini | cut -d'=' -f2 || echo "lfrs-k3s")
           ZONE=$(grep -oE "zone [a-zA-Z0-9-]+" devops/ansible/inventories/${{ needs.setup.outputs.target_env }}/hosts.ini | cut -d' ' -f2 || echo "us-central1-a")
+          PROJECT_ID="${{ secrets.GCP_PROJECT_ID }}"
+          
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > /tmp/deploy_key
+          chmod 600 /tmp/deploy_key
+          
+          SSH_CMD="ssh -i /tmp/deploy_key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ProxyCommand=\"gcloud compute start-iap-tunnel $VM_NAME 22 --listen-on-stdin --project $PROJECT_ID --zone $ZONE\" ubuntu@$VM_NAME"
           
           # Read active Cloudflare Quick Tunnel URL from the VM
-          URL=$(gcloud compute ssh "$VM_NAME" --zone "$ZONE" --command "sudo journalctl -u cloudflared --no-pager -n 300 | grep -oE 'https://[-a-z0-9]+\.trycloudflare\.com' | tail -n 1" || echo "https://trycloudflare.com")
+          URL=$($SSH_CMD "sudo journalctl -u cloudflared --no-pager -n 300 | grep -oE 'https://[-a-z0-9]+\.trycloudflare\.com' | tail -n 1" || echo "https://trycloudflare.com")
           echo "DEPLOY_URL=$URL" >> $GITHUB_OUTPUT
+          
+          rm -f /tmp/deploy_key
