@@ -34,7 +34,7 @@ public class UserTest {
     @Test
     public void testToString() {
         User user = new User(1, "John", "john@mail.com", "password123", "Admin");
-        String expected = "User{id=1, name='John', email='john@mail.com', password='password123', role='Admin', studentNo='null', program='null', section='null', avatarPath='null'}";
+        String expected = "User{id=1, name='John', email='john@mail.com', role='Admin', studentNo='null', program='null', section='null', avatarPath='null'}";
         assertEquals(expected, user.toString());
     }
 }

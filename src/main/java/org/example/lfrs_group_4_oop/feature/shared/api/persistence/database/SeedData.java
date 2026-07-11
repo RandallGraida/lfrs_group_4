@@ -30,14 +30,14 @@ public final class SeedData {
     public static List<SeedUser> users(String adminName, String adminEmail, String adminPassword, String adminAvatar) {
         return List.of(
                 new SeedUser(1, adminName, adminEmail, adminPassword, "Administrator", "ADMIN-001", "ADMIN", "001", adminAvatar),
-                new SeedUser(2, "John Doe", "john.doe@example.com", adminPassword, "Standard User", "2023-00001", "BSIT", "3A", null),
-                new SeedUser(3, "Jane Smith", "jane.smith@example.com", adminPassword, "Standard User", "2023-00002", "BSCS", "2B", null),
-                new SeedUser(4, "Carlos Reyes", "carlos.reyes@example.com", adminPassword, "Standard User", "2022-00010", "BSIT", "4A", null),
-                new SeedUser(5, "Maria Santos", "maria.santos@example.com", adminPassword, "Standard User", "2023-00015", "BSCS", "1A", null),
-                new SeedUser(6, "Ahmed Khan", "ahmed.khan@example.com", adminPassword, "Standard User", "2022-00022", "BSBA", "2C", null),
-                new SeedUser(7, "Sofia Cruz", "sofia.cruz@example.com", adminPassword, "Standard User", "2024-00003", "BSA", "1B", null),
-                new SeedUser(8, "David Park", "david.park@example.com", adminPassword, "Standard User", "2023-00030", "BSIT", "2A", null),
-                new SeedUser(9, "Elena Rivera", "elena.rivera@example.com", adminPassword, "Standard User", "2024-00008", "BSCS", "3B", null)
+                new SeedUser(2, "John Doe", "john.doe@example.com", "john123", "Standard User", "2023-00001", "BSIT", "3A", null),
+                new SeedUser(3, "Jane Smith", "jane.smith@example.com", "john123", "Standard User", "2023-00002", "BSCS", "2B", null),
+                new SeedUser(4, "Carlos Reyes", "carlos.reyes@example.com", "john123", "Standard User", "2022-00010", "BSIT", "4A", null),
+                new SeedUser(5, "Maria Santos", "maria.santos@example.com", "john123", "Standard User", "2023-00015", "BSCS", "1A", null),
+                new SeedUser(6, "Ahmed Khan", "ahmed.khan@example.com", "john123", "Standard User", "2022-00022", "BSBA", "2C", null),
+                new SeedUser(7, "Sofia Cruz", "sofia.cruz@example.com", "john123", "Standard User", "2024-00003", "BSA", "1B", null),
+                new SeedUser(8, "David Park", "david.park@example.com", "john123", "Standard User", "2023-00030", "BSIT", "2A", null),
+                new SeedUser(9, "Elena Rivera", "elena.rivera@example.com", "john123", "Standard User", "2024-00008", "BSCS", "3B", null)
         );
     }
 
