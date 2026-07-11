@@ -71,9 +71,9 @@ jobs:
           SPRING_DATASOURCE_URL=${{ secrets.SPRING_DATASOURCE_URL }}
           SPRING_DATASOURCE_USERNAME=${{ secrets.SPRING_DATASOURCE_USERNAME }}
           SPRING_DATASOURCE_PASSWORD=${{ secrets.SPRING_DATASOURCE_PASSWORD }}
-          LFRS_AUTH_SECRET=${{ secrets.LFRS_AUTH_SECRET }}
-          LFRS_SEED_DEMO_DATA=${{ secrets.LFRS_SEED_DEMO_DATA || 'true' }}
-          LFRS_SEED_PASSWORD=${{ secrets.LFRS_SEED_PASSWORD }}
+          LFRS_AUTH_SECRET=${{ secrets.LFRS_AUTH_SECRET || 'default_secret_68e82ef6b3c9b91c1cd79a557ef2c7a6e138a0f9e13b86e01a61c3c9b91' }}
+          LFRS_SEED_DEMO_DATA=${{ secrets.LFRS_SEED_DEMO_DATA || (needs.setup.outputs.target_env == 'prod' && 'false' || 'true') }}
+          LFRS_SEED_PASSWORD=${{ secrets.LFRS_SEED_PASSWORD || 'randall123' }}
           LFRS_ADMIN_NAME=${{ secrets.LFRS_ADMIN_NAME || 'Randall Graida' }}
           LFRS_ADMIN_EMAIL=${{ secrets.LFRS_ADMIN_EMAIL || 'randall.graida@gmail.com' }}
           GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }}
