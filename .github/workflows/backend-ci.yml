@@ -43,7 +43,7 @@ jobs:
         run: chmod +x ./mvnw
 
       - name: Run backend tests
-        run: ./mvnw test
+        run: xvfb-run --auto-servernum ./mvnw test
 
       - name: Package backend jar
         run: ./mvnw clean package -DskipTests

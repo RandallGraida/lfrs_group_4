@@ -7,6 +7,9 @@ COPY .mvn .mvn
 COPY mvnw pom.xml ./
 RUN chmod +x mvnw
 
+# Trigger offline resolution of dependencies so Docker can cache them
+RUN ./mvnw dependency:go-offline -B
+
 # Copy source code and build the package (skipping UI tests to avoid headless graphical errors)
 COPY src ./src
 RUN ./mvnw clean package -DskipTests

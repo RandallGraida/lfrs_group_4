@@ -43,7 +43,7 @@ jobs:
         run: chmod +x ./mvnw
 
       - name: Run backend tests
-        run: ./mvnw test
+        run: xvfb-run --auto-servernum ./mvnw test
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
