@@ -9,7 +9,7 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: prod
       LFRS_SERVER_MODE: "true"
-      JAVA_TOOL_OPTIONS: -XX:InitialRAMPercentage=25.0 -XX:MaxRAMPercentage=65.0
+      JAVA_TOOL_OPTIONS: -XX:InitialRAMPercentage=25.0 -XX:MaxRAMPercentage=65.0 -XX:TieredStopAtLevel=1 -Dspring.main.lazy-initialization=true
     expose:
       - "8080"
     mem_limit: ${LFRS_API_MEMORY_LIMIT:-450m}
