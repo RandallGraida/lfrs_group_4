@@ -39,22 +39,15 @@ jobs:
     name: Deploy to GCP VM
     needs: setup
     runs-on: ubuntu-latest
-    environment: ${{ needs.setup.outputs.target_env }}
+    environment:
+      name: ${{ needs.setup.outputs.target_env }}
+      url: ${{ steps.get-url.outputs.DEPLOY_URL }}
 
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      # 1. Start GitHub Deployment tracking
-      - name: Start GitHub Deployment
-        uses: chrnorm/deployment-action@v2
-        id: deployment
-        with:
-          token: ${{ github.token }}
-          environment: ${{ needs.setup.outputs.target_env }}
-          initial-status: in_progress
-
-      # 2. Authenticate with Google Cloud
+      # 1. Authenticate with Google Cloud
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2
         with:
@@ -63,13 +56,13 @@ jobs:
       - name: Set up Cloud SDK
         uses: google-github-actions/setup-gcloud@v2
 
-      # 3. Load SSH Key for Ansible
+      # 2. Load SSH Key for Ansible
       - name: Set up SSH Key
         uses: webfactory/ssh-agent@v0.9.0
         with:
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
 
-      # 4. Generate the git-ignored .env file dynamically from GitHub Secrets
+      # 3. Generate the git-ignored .env file dynamically from GitHub Secrets
       - name: Generate Environment Config File
         run: |
           mkdir -p devops/compose/environments/${{ needs.setup.outputs.target_env }}
@@ -93,7 +86,7 @@ jobs:
           LFRS_WEB_MEMORY_LIMIT=96m
           EOF
 
-      # 5. Set up Python & Ansible
+      # 4. Set up Python & Ansible
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -102,7 +95,7 @@ jobs:
       - name: Install Ansible
         run: pip install ansible-core PyYAML
 
-      # 6. Run the Deployment
+      # 5. Run the Deployment
       - name: Run Deployment Playbook
         run: |
           # Replace placeholder project ID in inventory if set as a secret
@@ -113,28 +106,9 @@ jobs:
           # Run the deploy script
           bash devops/scripts/deploy-compose-stack.sh ${{ needs.setup.outputs.target_env }}
 
-      # 7. Get the Cloudflare Quick Tunnel URL to attach to the deployment log
+      # 6. Get the Cloudflare Quick Tunnel URL to attach to the deployment log
       - name: Get Deployment URL
         id: get-url
         run: |
           URL=$(bash devops/scripts/get-quick-tunnel-url.sh ${{ needs.setup.outputs.target_env }} || echo "https://trycloudflare.com")
           echo "DEPLOY_URL=$URL" >> $GITHUB_OUTPUT
-
-      # 8. Update GitHub Deployment status to Success
-      - name: Update Deployment Status (Success)
-        if: success()
-        uses: chrnorm/deployment-action@v2
-        with:
-          token: ${{ github.token }}
-          environment-url: ${{ steps.get-url.outputs.DEPLOY_URL }}
-          deployment-id: ${{ steps.deployment.outputs.deployment_id }}
-          status: success
-
-      # 9. Update GitHub Deployment status to Failure
-      - name: Update Deployment Status (Failure)
-        if: failure()
-        uses: chrnorm/deployment-action@v2
-        with:
-          token: ${{ github.token }}
-          deployment-id: ${{ steps.deployment.outputs.deployment_id }}
-          status: failure
