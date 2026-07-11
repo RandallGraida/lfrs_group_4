@@ -78,7 +78,7 @@ Relevant guardrails already exist in:
 
 ## Boot And Runtime Modes
 Entrypoints:
-- `AppLauncher` (in `shared`) chooses server mode in headless or Railway-like environments
+- `AppLauncher` (in `shared`) chooses server mode in headless or cloud/server environments
 - `HelloApplication` (in `shared`) starts the JavaFX client
 - `LfrsApplication` (in `shared`) starts Spring Boot
 

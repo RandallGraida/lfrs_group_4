@@ -16,8 +16,8 @@ The LFRS application operates in two distinct operational configurations dependi
 
 ```mermaid
 graph TD
-    A[JavaFX Desktop Client] -- "HTTP REST (Default/Client Mode)" --> B[Railway Spring Boot REST API]
-    B -- "JDBC (PostgreSQL)" --> C[(Railway PostgreSQL DB)]
+    A[JavaFX Desktop Client] -- "HTTP REST (Default/Client Mode)" --> B[GCP Docker Compose Spring Boot REST API]
+    B -- "JDBC (PostgreSQL)" --> C[(Neon PostgreSQL DB)]
     A -- "Direct JDBC (Standalone Mode)" --> D[(Local SQLite DB)]
 ```
 
@@ -55,7 +55,7 @@ That command launches the backend and frontend together and runs the live full-s
 ### 1. Running the Desktop Application
 
 #### **A. Instant Client Mode (Default)**
-By default, the application is pre-configured to connect directly to your live production cloud database on Railway. Simply run:
+By default, the application is pre-configured to connect directly to your live production cloud backend. Simply run:
 ```bash
 ./mvnw clean javafx:run
 ```
@@ -117,7 +117,7 @@ Backend behavior:
 
 ### Gemini Environment Variables
 
-Configure these in local shell, `.env` tooling, or Railway service variables:
+Configure these in local shell or the untracked Compose production environment file:
 
 | Variable Key | Required | Default | Description |
 | :--- | :--- | :--- | :--- |
@@ -127,34 +127,30 @@ Configure these in local shell, `.env` tooling, or Railway service variables:
 
 ---
 
-## 🚀 Cloud Deployment Configuration (Railway + PostgreSQL)
+## 🚀 Cloud Deployment Configuration (GCP Compute Engine + Docker Compose + Quick Tunnel + Neon PostgreSQL)
 
-The Spring Boot backend is optimized to deploy seamlessly as a Docker container on [Railway](https://railway.app). 
+The Spring Boot backend and Angular web client run through Docker Compose on a private GCP Compute Engine VM. Neon provides PostgreSQL, and a Cloudflare Quick Tunnel forwards a temporary public URL to the loopback-only Angular/Nginx origin. The Spring API remains internal to the Docker network.
 
-### Required Railway Environment Variables
-When linking your GitHub repository to Railway, configure these variables in your Spring Boot service card under **Variables**:
+### Required Runtime Variables
+
+Set these in the untracked `devops/compose/.env.production` file:
 
 | Variable Key | Value | Description |
 | :--- | :--- | :--- |
-| `SPRING_PROFILES_ACTIVE` | `prod` | Tells Spring Boot to load production settings. |
-| `SPRING_DATASOURCE_URL` | `jdbc:postgresql://${{Postgres.PGHOST}}:${{Postgres.PGPORT}}/${{Postgres.PGDATABASE}}` | Dynamically maps your Railway PostgreSQL host. |
-| `SPRING_DATASOURCE_USERNAME` | `${{Postgres.PGUSER}}` | Maps the database username. |
-| `SPRING_DATASOURCE_PASSWORD` | `${{Postgres.PGPASSWORD}}` | Maps the database password. |
+| `SPRING_DATASOURCE_URL` | `jdbc:postgresql://<neon-host>:5432/<database>` | JDBC URL for the external Neon PostgreSQL database. |
+| `SPRING_DATASOURCE_USERNAME` | `<neon-username>` | Database username. |
+| `SPRING_DATASOURCE_PASSWORD` | `<neon-password>` | Database password. |
 | `GEMINI_API_KEY` | Your Gemini key | Enables live Gemini chatbot responses. |
 | `GEMINI_MODEL` | `gemini-3.5-flash` | Optional Gemini model override. |
 | `GEMINI_API_BASE_URL` | `https://generativelanguage.googleapis.com/v1beta/models` | Optional Gemini API base URL override. |
+| `LFRS_AUTH_SECRET` | long random value | Required signing secret for authenticated production sessions. |
+| `LFRS_ADMIN_PASSWORD` | unique random value | Initial administrator password; do not use a documented default. |
+| `GRAFANA_ADMIN_PASSWORD` | unique random value | Required only when optional monitoring is enabled. |
+
+Compose sets `SPRING_PROFILES_ACTIVE=prod` and `LFRS_SERVER_MODE=true`. Nginx binds to `127.0.0.1:8080`, proxies `/api` and `/uploads` to the API service, and the Quick Tunnel forwards only to that loopback origin. Its `trycloudflare.com` URL is temporary and changes when the tunnel restarts. See [devops/README.md](devops/README.md) for the deployment and safety checklist.
 
 ---
 
-## 🔑 Default Seed Credentials & Roles
+## 🔑 Development seed data
 
-The Spring backend automatically initializes and seeds PostgreSQL with high-fidelity test records and admin credentials on startup. The JavaFX standalone client continues to initialize and seed its local SQLite database separately.
-
-### 👤 Admin User (Full Access)
-* **Email**: `randall.graida@gmail.com`
-* **Password**: `randall123`
-* **Role**: `Administrator`
-
-### 👥 Standard Users (Default Access)
-* **Email**: `john.doe@example.com` | **Password**: `john123`
-* **Email**: `jane.smith@example.com` | **Password**: `jane123`
+Seed accounts are for isolated local development only. Do not publish, deploy, or share default credentials. Before any public exposure, disable automatic production seeding and create a unique administrator account through a controlled setup process.

@@ -1,99 +1,79 @@
 # LFRS DevOps
 
-This folder contains the go-live DevOps plan and infrastructure workspace for the LFRS Spring Boot API and Angular web client.
+The deployed web stack is deliberately small: Docker Compose runs the Spring API and Angular/Nginx frontend on one private GCP VM. The API has no host port; only Nginx listens on `127.0.0.1:8080`. A host-managed Cloudflare Quick Tunnel forwards its temporary public URL to that loopback origin.
 
-JavaFX remains a local desktop client and is not deployed through this cloud workflow.
+```text
+temporary trycloudflare.com URL
+        |
+cloudflared systemd service
+        |
+127.0.0.1:8080 -> Angular/Nginx -> Spring API -> managed PostgreSQL
+```
 
-## Target Architecture
+This removes Kubernetes, Helm, `kubectl`, ingress controllers, and K3s control-plane resource use. Ansible remains responsible for VM setup and deployments; Terraform keeps the private VM, IAP-only SSH, and required outbound NAT.
 
-The free-tier deployment target is:
+## Important limits
 
-- Oracle Always Free VM for backend compute.
-- K3s as the lightweight single-node Kubernetes runtime.
-- Spring Boot API deployed to K3s with Docker and Helm.
-- Managed PostgreSQL through Neon Free as the preferred database, with Supabase Free as an alternative.
-- Cloudflare Pages for the Angular web client.
-- Prometheus and Grafana OSS for in-cluster monitoring.
-- GitHub Actions for CI/CD.
-- Terraform for Oracle infrastructure provisioning.
-- Ansible or repeatable shell automation for VM and K3s bootstrap.
+- Cloudflare Quick Tunnels do not require a Cloudflare account or a domain, but their URL can change whenever `cloudflared` restarts. Treat the URL as temporary demo/beta access, not a stable public address.
+- The GCP VM remains private. Do not add an external IP or firewall rule for ports `8080`, `9090`, or `3000`.
+- Cloud NAT is still required for a private VM to pull images, reach managed PostgreSQL/Gemini, and maintain the outbound Quick Tunnel connection. It is a billable GCP service.
+- Prometheus and Grafana are included but disabled by default. An `e2-micro` has about 1 GiB of memory; enabling both can cause the application to be killed for memory pressure.
 
-GCP free-tier VM can be used as a fallback compute provider, but Oracle Always Free is the default because it is the strongest persistent free compute option for this project.
+## First deployment
 
-## Free-Tier Reality
+1. Provision the private VM with [Terraform](terraform/environments/prod/README.md).
+2. Copy the rendered `ansible_inventory` Terraform output into `ansible/inventories/prod/hosts.ini`.
+3. Bootstrap Docker Compose and the Quick Tunnel.
 
-The DevOps tools are free to use:
+   ```bash
+   cd devops/ansible
+   ansible-playbook -i inventories/prod/hosts.ini playbooks/bootstrap-compose.yml
+   ```
 
-- Terraform CLI
-- Docker Engine
-- K3s and Kubernetes
-- Helm
-- Prometheus
-- Grafana OSS
+4. Create the untracked deployment environment file.
 
-The hosted services are free only within their plan limits:
+   ```bash
+   cp devops/compose/environments/prod/.env.example devops/compose/environments/prod/.env
+   ```
 
-- Oracle Always Free compute, networking, and storage must stay within Always Free limits.
-- Neon Free or Supabase Free PostgreSQL must stay within storage, compute, and usage limits.
-- Cloudflare Pages must stay within the free static hosting limits.
-- GitHub Actions is free for public repositories and limited for private repositories.
+   Set immutable GHCR image tags and all database, authentication, admin, Gemini, and Grafana values. Make the two GHCR packages public or authenticate Docker on the VM before deploying private images.
 
-Use billing alerts and resource limits before exposing the system publicly.
+5. Deploy the API and web services.
 
-## Deployment Flow
+   ```bash
+   bash devops/scripts/deploy-compose-stack.sh prod
+   ```
 
-1. Provision Oracle infrastructure with Terraform.
-2. Bootstrap the VM with Ansible or documented shell commands.
-3. Install K3s on the Oracle VM.
-4. Build the Spring Boot backend Docker image from the existing root `Dockerfile`.
-5. Push the image to a container registry.
-6. Deploy the backend to K3s with the `helm/lfrs-api` chart.
-7. Store PostgreSQL and Gemini credentials as Kubernetes secrets.
-8. Deploy Prometheus and Grafana OSS for monitoring.
-9. Build and deploy the Angular app to Cloudflare Pages.
-10. Run public API, frontend, and monitoring smoke checks.
+   The deploy playbook starts Compose, confirms that the loopback web origin responds, then removes an existing K3s installation when `remove_legacy_k3s=true`.
 
-## Required Runtime Secrets
+6. Read the current public URL without restarting the tunnel.
 
-Do not commit these values to the repository:
+   ```bash
+   bash devops/scripts/get-quick-tunnel-url.sh prod
+   ```
 
-- `SPRING_DATASOURCE_URL`
-- `SPRING_DATASOURCE_USERNAME`
-- `SPRING_DATASOURCE_PASSWORD`
-- `GEMINI_API_KEY`
-- `GEMINI_MODEL`
-- `GEMINI_API_BASE_URL`
-- Container registry username/token
-- Oracle SSH private key
-- Cloudflare API token
-- Cloudflare account/project identifiers
+See [the complete runbook](runbooks/gcp-compose-bootstrap.md) for migration, validation, rollback, and private monitoring access.
 
-The backend production profile already reads PostgreSQL settings from `src/main/resources/application-prod.properties`.
+## Optional monitoring
 
-## Go-Live Checklist
+After confirming enough memory headroom, start Prometheus and Grafana with:
 
-- Domain points the Angular frontend to Cloudflare Pages.
-- API domain points to the Oracle VM public endpoint.
-- HTTPS is enabled for frontend and backend.
-- Oracle firewall/security rules expose only required ports.
-- K3s node is healthy.
-- Backend pod readiness and liveness probes pass.
-- Spring Boot connects to PostgreSQL using production secrets.
-- Docker images are tagged with immutable commit SHAs.
-- Helm rollback is verified.
-- Prometheus scrapes backend and node metrics.
-- Grafana dashboards show live API and node health.
-- Public smoke tests pass for authentication, item search/reporting, and AI chatbot fallback.
-- Billing alerts are enabled for Oracle, PostgreSQL hosting, Cloudflare, and GitHub Actions.
+```bash
+cd devops/ansible
+ansible-playbook -i inventories/prod/hosts.ini playbooks/deploy-monitoring.yml -e monitoring_enabled=true
+```
 
-## Folder Map
+Both services bind to loopback only. Reach them through IAP SSH port forwarding; never route them through the Quick Tunnel. Their configuration lives in `compose/environments/prod/prometheus` and `compose/environments/prod/grafana`.
 
-- `terraform/oracle` - Oracle Cloud infrastructure definitions.
-- `ansible` - VM bootstrap and K3s installation automation.
-- `docker` - Container build notes and image publishing conventions.
-- `helm/lfrs-api` - Spring Boot API Kubernetes release chart.
-- `kubernetes` - Cluster-level manifests and operational notes.
-- `monitoring/prometheus` - Prometheus scrape configuration and install notes.
-- `monitoring/grafana` - Grafana dashboard and datasource notes.
-- `ci-cd` - GitHub Actions release flow notes.
-- `runbooks` - Operator checklists for deploy, rollback, incidents, and restore.
+## Public-launch gate
+
+The simplified infrastructure does not make the application safe to expose by itself. Before sharing even a temporary URL outside the team, complete the application security fixes already identified in the production review: remove default credentials and automatic production seeding, require a strong authentication signing secret, hash passwords, and enforce server-side authorization on every mutation. Rotate any values that were ever committed in deployment files.
+
+## Folder map
+
+- `terraform/environments/` — environment directories (dev, staging, prod) instantiating modules.
+- `terraform/modules/` — reusable infrastructure blueprints.
+- `ansible/inventories/` — host mapping and environment variables (dev, staging, prod).
+- `compose/environments/` — runtime compose configurations (dev, staging, prod) with environment variables.
+- `scripts` — deploy and temporary URL helpers.
+- `runbooks` — first-time deployment, migration, rollback, and incident steps.

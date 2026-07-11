@@ -65,10 +65,9 @@ override.tf.json
 *_override.tf
 *_override.tf.json
 
-# Local Kubernetes and Helm deployment inputs
+# Local deployment inputs
 devops/ansible/inventory.ini
-devops/kubernetes/kubeconfig*
-devops/**/values.prod.yaml
+devops/compose/.env.production
 devops/**/secrets*.yaml
 
 # AI Rules & Configuration

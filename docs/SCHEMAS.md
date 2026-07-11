@@ -132,9 +132,9 @@ CREATE TABLE IF NOT EXISTS claims (
 
 ## 🔀 PostgreSQL Dialect Compatibility
 
-For production deployment on Railway, the system dynamically translates the database schema using compatible DDL structures. The core difference lies in key generation and auto-increment mechanisms:
+For production deployment against PostgreSQL, the system dynamically translates the database schema using compatible DDL structures. The core difference lies in key generation and auto-increment mechanisms:
 
-| Data Type / Constraint | SQLite Syntax | PostgreSQL Syntax (Railway) |
+| Data Type / Constraint | SQLite Syntax | PostgreSQL Syntax |
 | :--- | :--- | :--- |
 | **Auto-Incrementing Key** | `INTEGER PRIMARY KEY AUTOINCREMENT` | `SERIAL PRIMARY KEY` |
 | **Default Timestamps** | `DATETIME DEFAULT CURRENT_TIMESTAMP` | `TIMESTAMP DEFAULT CURRENT_TIMESTAMP` |
