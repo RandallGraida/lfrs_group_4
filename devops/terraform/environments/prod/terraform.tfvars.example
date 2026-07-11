@@ -1,0 +1,15 @@
+project_id = "your-gcp-project-id"
+
+project_name       = "lfrs"
+region             = "us-central1"
+zone               = "us-central1-a"
+machine_type       = "e2-micro"
+boot_disk_type     = "pd-standard"
+boot_disk_size_gb = 30
+
+network_name          = "lfrs-vpc"
+subnetwork_name       = "lfrs-private-subnet"
+instance_name         = "lfrs-compose"
+instance_network_tag  = "lfrs-compose"
+ssh_username        = "ubuntu"
+ssh_public_key      = "ssh-ed25519 AAAA... operator@example"
