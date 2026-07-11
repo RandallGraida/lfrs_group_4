@@ -26,6 +26,12 @@ public class DatabaseManager {
      * @throws SQLException if a database access error occurs.
      */
     public static Connection getConnection() throws SQLException {
+        // Ensure the parent directory for the database file exists
+        String path = "src/main/resources/org/example/lfrs_group_4_oop/database";
+        java.io.File dir = new java.io.File(path);
+        if (!dir.exists()) {
+            dir.mkdirs();
+        }
         Connection conn = DriverManager.getConnection(DATABASE_URL);
         // Enable Foreign Key enforcement for this connection
         try (Statement stmt = conn.createStatement()) {
