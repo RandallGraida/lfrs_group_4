@@ -10,12 +10,21 @@ on:
       - master
       - dev
       - stage
+  push:
+    branches:
+      - main
+      - master
+      - dev
+      - stage
+    paths:
+      - "devops/**"
+      - ".github/workflows/deploy.yml"
 
 jobs:
   setup:
     name: Determine Environment
     runs-on: ubuntu-latest
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ github.event_name == 'push' || github.event.workflow_run.conclusion == 'success' }}
     outputs:
       target_env: ${{ steps.set-env.outputs.target_env }}
       image_tag: ${{ steps.set-env.outputs.image_tag }}
@@ -23,8 +32,13 @@ jobs:
     steps:
       - id: set-env
         run: |
-          BRANCH="${{ github.event.workflow_run.head_branch }}"
-          echo "Head branch is: $BRANCH"
+          if [ "${{ github.event_name }}" = "workflow_run" ]; then
+            BRANCH="${{ github.event.workflow_run.head_branch }}"
+          else
+            BRANCH="${{ github.ref_name }}"
+          fi
+          echo "Determined active branch: $BRANCH"
+          
           if [ "$BRANCH" = "main" ] || [ "$BRANCH" = "master" ]; then
             echo "target_env=prod" >> $GITHUB_OUTPUT
             echo "image_tag=latest" >> $GITHUB_OUTPUT
