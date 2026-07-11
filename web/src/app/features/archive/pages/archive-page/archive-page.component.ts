@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { Item } from '../../../../core/models/models';
 import { ItemsService } from '../../../items/services/items.service';
+import { environment } from '../../../../../environments/environment';
 
 @Component({
   standalone: true,
@@ -34,7 +35,8 @@ export class ArchivePageComponent implements OnInit {
     if (path.startsWith('http') || path.startsWith('data:')) {
       return path;
     }
-    return `http://localhost:8080/${path}`;
+    const backendOrigin = environment.apiBaseUrl.startsWith('http') ? environment.apiBaseUrl : '';
+    return `${backendOrigin}/${path.replace(/^\/+/, '')}`;
   }
 
   ngOnInit(): void {

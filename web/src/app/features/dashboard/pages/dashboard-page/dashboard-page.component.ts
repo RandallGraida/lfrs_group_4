@@ -6,6 +6,7 @@ import { DashboardService } from '../../services/dashboard.service';
 import { ItemsService } from '../../../items/services/items.service';
 import { AiService } from '../../../../core/services/ai.service';
 import { AuthService } from '../../../auth/services/auth.service';
+import { environment } from '../../../../../environments/environment';
 
 @Component({
   standalone: true,
@@ -285,7 +286,8 @@ export class DashboardPageComponent implements OnInit {
     if (path.startsWith('http') || path.startsWith('data:')) {
       return path;
     }
-    return `http://localhost:8080/${path}`;
+    const backendOrigin = environment.apiBaseUrl.startsWith('http') ? environment.apiBaseUrl : '';
+    return `${backendOrigin}/${path.replace(/^\/+/, '')}`;
   }
 
   toggleChat(): void {

@@ -7,14 +7,22 @@ const GENERATED_ENVIRONMENT_PATH = resolve(process.cwd(), 'src/environments/envi
 export function normalizeApiBaseUrl(rawValue) {
   const value = (rawValue ?? '').trim();
   if (!value) {
-    throw new Error('LFRS_API_BASE_URL is required for production frontend builds.');
+    return '';
+  }
+
+  if (value.startsWith('/')) {
+    if (value.startsWith('//')) {
+      throw new Error('LFRS_API_BASE_URL must not be a protocol-relative URL.');
+    }
+
+    return value.replace(/\/+$/, '') || '';
   }
 
   let url;
   try {
     url = new URL(value);
   } catch {
-    throw new Error('LFRS_API_BASE_URL must be an absolute URL.');
+    throw new Error('LFRS_API_BASE_URL must be an absolute URL or same-origin path.');
   }
 
   if (url.protocol !== 'https:') {

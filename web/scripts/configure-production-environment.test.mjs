@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import { buildProductionEnvironmentSource, normalizeApiBaseUrl } from './configure-production-environment.mjs';
 
 describe('production API base URL configuration', () => {
-  it('requires an API URL', () => {
-    assert.throws(() => normalizeApiBaseUrl(''), /LFRS_API_BASE_URL is required/);
+  it('allows an empty API URL for same-origin relative pathing', () => {
+    assert.equal(normalizeApiBaseUrl(''), '');
   });
 
   it('requires HTTPS for production', () => {
@@ -18,6 +18,14 @@ describe('production API base URL configuration', () => {
 
   it('rejects path-based API URLs', () => {
     assert.throws(() => normalizeApiBaseUrl('https://api.example.com/backend'), /must be an origin only/);
+  });
+
+  it('allows a same-origin API path for reverse-proxied deployments', () => {
+    assert.equal(normalizeApiBaseUrl('/api/'), '/api');
+  });
+
+  it('rejects protocol-relative same-origin values', () => {
+    assert.throws(() => normalizeApiBaseUrl('//api.example.com'), /must not be a protocol-relative URL/);
   });
 
   it('normalizes a valid API URL by removing the trailing slash', () => {
