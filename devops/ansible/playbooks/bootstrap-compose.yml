@@ -1,0 +1,132 @@
+---
+- name: Bootstrap the private GCP VM for the LFRS Compose stack
+  hosts: lfrs
+  become: true
+
+  tasks:
+    - name: Validate the loopback-only web origin
+      ansible.builtin.assert:
+        that:
+          - lfrs_web_origin_url is match('^http://127\\.0\\.0\\.1:[0-9]+$')
+        fail_msg: The Quick Tunnel origin must stay bound to a loopback HTTP port.
+
+    - name: Check swap state
+      ansible.builtin.command:
+        cmd: swapon --show=NAME --noheadings
+      register: active_swap
+      changed_when: false
+
+    - name: Create the swap file
+      ansible.builtin.command:
+        cmd: "fallocate -l {{ swap_size_mb }}M {{ swap_file_path }}"
+        creates: "{{ swap_file_path }}"
+
+    - name: Secure the swap file
+      ansible.builtin.file:
+        path: "{{ swap_file_path }}"
+        owner: root
+        group: root
+        mode: "0600"
+
+    - name: Format the swap file
+      ansible.builtin.command:
+        cmd: "mkswap {{ swap_file_path }}"
+      when: swap_file_path not in active_swap.stdout_lines
+      changed_when: true
+
+    - name: Enable the swap file
+      ansible.builtin.command:
+        cmd: "swapon {{ swap_file_path }}"
+      when: swap_file_path not in active_swap.stdout_lines
+      changed_when: true
+
+    - name: Persist the swap file
+      ansible.builtin.lineinfile:
+        path: /etc/fstab
+        regexp: "^{{ swap_file_path | regex_escape }}\\s+"
+        line: "{{ swap_file_path }} none swap sw 0 0"
+        state: present
+
+    - name: Install Docker, Docker Compose, and Cloudflare Tunnel prerequisites
+      ansible.builtin.apt:
+        name:
+          - ca-certificates
+          - curl
+          - docker.io
+          - docker-compose-v2
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Enable Docker
+      ansible.builtin.systemd:
+        name: docker
+        enabled: true
+        state: started
+
+    - name: Create the LFRS deployment directory
+      ansible.builtin.file:
+        path: "{{ lfrs_remote_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0750"
+
+    - name: Download cloudflared
+      ansible.builtin.get_url:
+        url: "{{ cloudflared_deb_url }}"
+        dest: /tmp/cloudflared.deb
+        mode: "0644"
+        checksum: "{{ cloudflared_deb_checksum }}"
+
+    - name: Install cloudflared
+      ansible.builtin.apt:
+        deb: /tmp/cloudflared.deb
+        state: present
+
+    - name: Ensure the cloudflared binary is present
+      ansible.builtin.stat:
+        path: "{{ cloudflared_binary_path }}"
+      register: cloudflared_binary
+
+    - name: Require the expected cloudflared binary path
+      ansible.builtin.assert:
+        that:
+          - cloudflared_binary.stat.exists
+        fail_msg: cloudflared was installed but not found at {{ cloudflared_binary_path }}.
+
+    - name: Create the cloudflared log directory
+      ansible.builtin.file:
+        path: "{{ cloudflared_log_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0750"
+
+    - name: Install the temporary Cloudflare Quick Tunnel service
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/cloudflared.service
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=LFRS temporary Cloudflare Quick Tunnel
+          After=network-online.target docker.service
+          Wants=network-online.target
+
+          [Service]
+          Type=simple
+          ExecStart={{ cloudflared_binary_path }} tunnel --no-autoupdate --protocol http2 --url {{ lfrs_web_origin_url }} --loglevel info --logfile {{ cloudflared_log_dir }}/cloudflared.log
+          Restart=always
+          RestartSec=5s
+
+          [Install]
+          WantedBy=multi-user.target
+
+    - name: Enable the Cloudflare Quick Tunnel service
+      ansible.builtin.systemd:
+        name: cloudflared
+        enabled: true
+        state: started
+        daemon_reload: true

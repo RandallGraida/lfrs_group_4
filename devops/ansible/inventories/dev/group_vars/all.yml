@@ -1,0 +1,3 @@
+---
+lfrs_local_compose_file: "{{ playbook_dir }}/../../compose/environments/dev/compose.yaml"
+lfrs_local_env_file: "{{ playbook_dir }}/../../compose/environments/dev/.env"

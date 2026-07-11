@@ -1,40 +1,38 @@
 ---
-- name: Deploy Prometheus and Grafana after the LFRS API is ready
-  hosts: localhost
-  connection: local
-  gather_facts: false
-  vars:
-    kubeconfig: "{{ kubeconfig_local_path }}"
+- name: Run optional Prometheus and Grafana with Docker Compose
+  hosts: lfrs
+  become: true
 
   tasks:
-    - name: Wait for LFRS API rollout
-      kubernetes.core.k8s_info:
-        kubeconfig: "{{ kubeconfig }}"
-        api_version: apps/v1
-        kind: Deployment
-        namespace: "{{ lfrs_namespace }}"
-        label_selectors:
-          - app.kubernetes.io/instance={{ lfrs_release_name }}
-      register: lfrs_deployments
-      until: >
-        lfrs_deployments.resources | length > 0 and
-        lfrs_deployments.resources[0].status.readyReplicas | default(0) >= 1
-      retries: 30
-      delay: 10
+    - name: Skip optional monitoring on this host
+      ansible.builtin.meta: end_play
+      when: not (monitoring_enabled | bool)
 
-    - name: Add prometheus-community Helm repository
-      kubernetes.core.helm_repository:
-        name: prometheus-community
-        repo_url: https://prometheus-community.github.io/helm-charts
+    - name: Start Prometheus and Grafana
+      ansible.builtin.command:
+        argv:
+          - docker
+          - compose
+          - --project-directory
+          - "{{ lfrs_remote_dir }}"
+          - --env-file
+          - "{{ lfrs_remote_env_file }}"
+          - -f
+          - "{{ lfrs_remote_compose_file }}"
+          - --profile
+          - monitoring
+          - up
+          - --detach
+          - prometheus
+          - grafana
+      register: monitoring_up
+      changed_when: "'Started' in monitoring_up.stderr or 'Recreated' in monitoring_up.stderr or 'Created' in monitoring_up.stderr"
 
-    - name: Install kube-prometheus-stack
-      kubernetes.core.helm:
-        kubeconfig: "{{ kubeconfig }}"
-        name: "{{ monitoring_release_name }}"
-        chart_ref: prometheus-community/kube-prometheus-stack
-        release_namespace: "{{ monitoring_namespace }}"
-        create_namespace: true
-        values_files:
-          - "{{ monitoring_values_file }}"
-        wait: true
-        atomic: true
+    - name: Wait for the private Grafana origin
+      ansible.builtin.uri:
+        url: http://127.0.0.1:3000/api/health
+        status_code: 200
+      register: grafana_health
+      retries: 24
+      delay: 5
+      until: grafana_health.status == 200

@@ -1,0 +1,5 @@
+---
+lfrs_local_compose_file: "{{ playbook_dir }}/../../compose/environments/prod/compose.yaml"
+lfrs_local_env_file: "{{ playbook_dir }}/../../compose/environments/prod/.env"
+lfrs_local_prometheus_config: "{{ playbook_dir }}/../../compose/environments/prod/prometheus/prometheus.yml"
+lfrs_local_grafana_provisioning_dir: "{{ playbook_dir }}/../../compose/environments/prod/grafana/provisioning"
