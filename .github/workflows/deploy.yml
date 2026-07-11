@@ -19,6 +19,7 @@ jobs:
     outputs:
       target_env: ${{ steps.set-env.outputs.target_env }}
       image_tag: ${{ steps.set-env.outputs.image_tag }}
+      repo_lower: ${{ steps.set-env.outputs.repo_lower }}
     steps:
       - id: set-env
         run: |
@@ -34,6 +35,10 @@ jobs:
             echo "target_env=dev" >> $GITHUB_OUTPUT
             echo "image_tag=dev" >> $GITHUB_OUTPUT
           fi
+          
+          # Convert repository name to lowercase for Docker compatibility
+          REPO_LOWER=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          echo "repo_lower=$REPO_LOWER" >> $GITHUB_OUTPUT
 
   deploy:
     name: Deploy to GCP VM
@@ -61,8 +66,8 @@ jobs:
         run: |
           mkdir -p devops/compose/environments/${{ needs.setup.outputs.target_env }}
           cat <<EOF > devops/compose/environments/${{ needs.setup.outputs.target_env }}/.env
-          LFRS_API_IMAGE=ghcr.io/${{ github.repository }}/lfrs-api:${{ needs.setup.outputs.image_tag }}
-          LFRS_WEB_IMAGE=ghcr.io/${{ github.repository }}/lfrs-web:${{ needs.setup.outputs.image_tag }}
+          LFRS_API_IMAGE=ghcr.io/${{ needs.setup.outputs.repo_lower }}/lfrs-api:${{ needs.setup.outputs.image_tag }}
+          LFRS_WEB_IMAGE=ghcr.io/${{ needs.setup.outputs.repo_lower }}/lfrs-web:${{ needs.setup.outputs.image_tag }}
           SPRING_DATASOURCE_URL=${{ secrets.SPRING_DATASOURCE_URL }}
           SPRING_DATASOURCE_USERNAME=${{ secrets.SPRING_DATASOURCE_USERNAME }}
           SPRING_DATASOURCE_PASSWORD=${{ secrets.SPRING_DATASOURCE_PASSWORD }}
