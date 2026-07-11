@@ -1,4 +1,4 @@
-# LFRS DevOps Guide
+# LFRS DevOps
 
 The deployed web stack is deliberately small: Docker Compose runs the Spring API and Angular/Nginx frontend on one private GCP VM. The API has no host port; only Nginx listens on `127.0.0.1:8080`. A host-managed Cloudflare Quick Tunnel forwards its temporary public URL to that loopback origin.
 
