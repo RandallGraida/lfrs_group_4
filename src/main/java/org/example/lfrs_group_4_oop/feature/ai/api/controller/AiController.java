@@ -4,6 +4,7 @@ import org.example.lfrs_group_4_oop.feature.ai.api.service.AiService;
 import org.example.lfrs_group_4_oop.feature.ai.api.dto.AiChatRequest;
 import org.example.lfrs_group_4_oop.feature.ai.api.dto.AiChatResponse;
 import org.example.lfrs_group_4_oop.feature.ai.api.dto.AiParseSearchRequest;
+import org.example.lfrs_group_4_oop.feature.ai.api.dto.RecentMessageDto;
 import org.example.lfrs_group_4_oop.feature.items.api.dto.ItemSearchCriteria;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -30,7 +31,18 @@ public class AiController {
         if (request == null || request.message() == null || request.message().isBlank()) {
             return ResponseEntity.badRequest().build();
         }
-        return ResponseEntity.ok(new AiChatResponse(aiService.chat(request.message(), request.recentMessages())));
+        java.util.List<String> stringMessages = request.recentMessages() == null ? java.util.List.of() :
+            request.recentMessages().stream()
+                .map(m -> {
+                    String content = m.content() == null ? "" : m.content();
+                    if (m.role() == null) {
+                        return content;
+                    }
+                    String roleLabel = "user".equalsIgnoreCase(m.role()) ? "User" : "Assistant";
+                    return roleLabel + ": " + content;
+                })
+                .toList();
+        return ResponseEntity.ok(new AiChatResponse(aiService.chat(request.message(), stringMessages)));
     }
 
     @PostMapping("/parse-search")

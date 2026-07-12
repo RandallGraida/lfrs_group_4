@@ -31,8 +31,15 @@ if [[ ! -f "$environment_file" ]]; then
   exit 1
 fi
 
-echo "Deploying to environment: $env"
-ansible-playbook -i "$inventory" "$ansible_dir/playbooks/deploy-compose.yml"
+service="${2:-all}"
+
+if [[ "$service" != "all" && "$service" != "api" && "$service" != "web" ]]; then
+  echo "Unsupported service target: $service (valid options: all, api, web)" >&2
+  exit 1
+fi
+
+echo "Deploying service '$service' to environment: $env"
+ansible-playbook -i "$inventory" -e "deploy_service=$service" "$ansible_dir/playbooks/deploy-compose.yml"
 
 echo "The Compose API and web services for '$env' are running on the VM."
 echo "Run devops/scripts/get-quick-tunnel-url.sh $env to print the current temporary public URL."

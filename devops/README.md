@@ -36,17 +36,41 @@ This removes Kubernetes, Helm, `kubectl`, ingress controllers, and K3s control-p
    cp devops/compose/environments/prod/.env.example devops/compose/environments/prod/.env
    ```
 
-   Set immutable GHCR image tags and all database, authentication, admin, Gemini, and Grafana values. Make the two GHCR packages public or authenticate Docker on the VM before deploying private images.
+   Set database, authentication, admin, Gemini, and Grafana values. Keep the image names as `lfrs-api:go-live` and `lfrs-web:go-live` for local tarball deployments, or set registry tags if using a private container registry.
 
-5. Deploy the API and web services.
+5. Compile and build the Docker images locally (replaces slow inside-Docker builds with ~18s local compilation):
 
    ```bash
-   bash devops/scripts/deploy-compose-stack.sh prod
+   # Build both API and Web images
+   ./devops/scripts/build-local-images.sh
+   
+   # Or build only one component (api / web)
+   ./devops/scripts/build-local-images.sh api
    ```
 
-   The deploy playbook starts Compose, confirms that the loopback web origin responds, then removes an existing K3s installation when `remove_legacy_k3s=true`.
+6. Export the built images to tarballs:
 
-6. Read the current public URL without restarting the tunnel.
+   ```bash
+   docker save lfrs-api:go-live | gzip > devops/compose/lfrs-api-go-live.tar.gz
+   docker save lfrs-web:go-live | gzip > devops/compose/lfrs-web-go-live.tar.gz
+   ```
+
+7. Deploy the API and web services to the VM (supports selective service targets for fast updates):
+
+   ```bash
+   # Deploy both services
+   bash devops/scripts/deploy-compose-stack.sh prod all
+   
+   # Deploy ONLY the API service (saves copy/load time for backend changes)
+   bash devops/scripts/deploy-compose-stack.sh prod api
+   
+   # Deploy ONLY the Web frontend
+   bash devops/scripts/deploy-compose-stack.sh prod web
+   ```
+
+   The deploy playbook starts Compose, confirms that the loopback web origin responds, then removes an existing K3s installation when `remove_legacy_k3s=true`. If `use_registry: true` is configured in group variables, it skips transferring the local tarballs and pulls the latest images directly from the registry.
+
+8. Read the current public URL without restarting the tunnel.
 
    ```bash
    bash devops/scripts/get-quick-tunnel-url.sh prod
