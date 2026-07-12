@@ -21,7 +21,10 @@ services:
       - lfrs
 
   api:
-    image: ${LFRS_API_IMAGE:?Set LFRS_API_IMAGE in dev .env}
+    image: lfrs-api:local
+    build:
+      context: ../../../../
+      dockerfile: Dockerfile
     restart: unless-stopped
     depends_on:
       db:
@@ -31,24 +34,27 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: dev
       LFRS_SERVER_MODE: "true"
-      JAVA_TOOL_OPTIONS: -XX:InitialRAMPercentage=25.0 -XX:MaxRAMPercentage=65.0 -XX:TieredStopAtLevel=1 -Dspring.main.lazy-initialization=true
-    expose:
-      - "8080"
-    mem_limit: ${LFRS_API_MEMORY_LIMIT:-450m}
-    cpus: ${LFRS_API_CPU_LIMIT:-0.70}
-    security_opt:
-      - no-new-privileges:true
-    healthcheck:
-      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/actuator/health/readiness"]
-      interval: 15s
-      timeout: 10s
-      retries: 10
-      start_period: 240s
+      SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL:-jdbc:postgresql://db:5432/lfrs}
+      SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME:-lfrs_user}
+      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:-lfrs_password}
+      LFRS_SEED_DEMO_DATA: ${LFRS_SEED_DEMO_DATA:-true}
+      LFRS_SEED_PASSWORD: ${LFRS_SEED_PASSWORD:-randall123}
+      LFRS_ADMIN_EMAIL: ${LFRS_ADMIN_EMAIL:-randall.graida@gmail.com}
+      LFRS_ADMIN_NAME: ${LFRS_ADMIN_NAME:-Randall Graida}
+      LFRS_WEB_ALLOWED_ORIGINS: ${LFRS_WEB_ALLOWED_ORIGINS:-*}
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash}
+      GEMINI_API_BASE_URL: ${GEMINI_API_BASE_URL:-https://generativelanguage.googleapis.com/v1beta/models}
+    ports:
+      - "8081:8080"
     networks:
       - lfrs
 
   web:
-    image: ${LFRS_WEB_IMAGE:?Set LFRS_WEB_IMAGE in dev .env}
+    image: lfrs-web:local
+    build:
+      context: ../../../../web
+      dockerfile: Dockerfile
     restart: unless-stopped
     depends_on:
       api:
