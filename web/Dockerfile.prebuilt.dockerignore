@@ -1,0 +1,7 @@
+node_modules
+.angular
+coverage
+playwright-report
+test-results
+playwright-results.xml
+npm-debug.log*

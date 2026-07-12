@@ -1,0 +1,22 @@
+FROM eclipse-temurin:24-jre
+WORKDIR /app
+
+# Install curl for compose health check
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy pre-built fat JAR from the host target directory
+COPY target/lfrs_group_4_oop-1.0-SNAPSHOT.jar app.jar
+
+# Expose default port
+EXPOSE 8080
+
+# Production environment configurations
+ENV SPRING_PROFILES_ACTIVE=prod
+ENV LFRS_SERVER_MODE=true
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --retries=3 \
+  CMD curl --fail --silent http://127.0.0.1:8080/actuator/health/readiness || exit 1
+
+ENTRYPOINT ["java", "--enable-preview", "-Djava.awt.headless=true", "-jar", "app.jar"]
