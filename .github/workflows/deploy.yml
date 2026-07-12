@@ -90,6 +90,7 @@ jobs:
           LFRS_SEED_PASSWORD=${{ secrets.LFRS_SEED_PASSWORD || 'randall123' }}
           LFRS_ADMIN_NAME=${{ secrets.LFRS_ADMIN_NAME || 'Randall Graida' }}
           LFRS_ADMIN_EMAIL=${{ secrets.LFRS_ADMIN_EMAIL || 'randall.graida@gmail.com' }}
+          LFRS_WEB_ALLOWED_ORIGINS=*
           GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL=gemini-3.5-flash
           GEMINI_API_BASE_URL=https://generativelanguage.googleapis.com/v1beta/models
