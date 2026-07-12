@@ -95,15 +95,15 @@ jobs:
           GEMINI_MODEL=gemini-3.5-flash
           GEMINI_API_BASE_URL=https://generativelanguage.googleapis.com/v1beta/models
           LFRS_RETENTION_ENABLED=true
-          LFRS_WEB_PORT=8080
+          LFRS_WEB_PORT=${{ needs.setup.outputs.target_env == 'prod' && '8080' || needs.setup.outputs.target_env == 'staging' && '8084' || '8082' }}
           LFRS_API_MEMORY_LIMIT=450m
           LFRS_WEB_MEMORY_LIMIT=96m
           
           # Monitoring configuration
           PROMETHEUS_RETENTION=2d
-          PROMETHEUS_PORT=9090
+          PROMETHEUS_PORT=${{ needs.setup.outputs.target_env == 'prod' && '9090' || needs.setup.outputs.target_env == 'staging' && '9092' || '9091' }}
           PROMETHEUS_MEMORY_LIMIT=160m
-          GRAFANA_PORT=3000
+          GRAFANA_PORT=${{ needs.setup.outputs.target_env == 'prod' && '3000' || needs.setup.outputs.target_env == 'staging' && '3002' || '3001' }}
           GRAFANA_MEMORY_LIMIT=128m
           GRAFANA_ADMIN_USER=admin
           GRAFANA_ADMIN_PASSWORD=${{ secrets.GRAFANA_ADMIN_PASSWORD || 'GrafanaAdminSecurePassword2026!' }}
@@ -130,26 +130,28 @@ jobs:
             scp -i /tmp/deploy_key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ProxyCommand="gcloud compute start-iap-tunnel $VM_NAME 22 --listen-on-stdin --project $PROJECT_ID --zone $ZONE" "$@"
           }
 
+          DEPLOY_DIR="/opt/lfrs-${{ needs.setup.outputs.target_env }}"
+
           # 3. Ensure remote directories exist and have write permissions for the ubuntu user
-          run_ssh "sudo mkdir -p /opt/lfrs/prometheus /opt/lfrs/grafana/provisioning && sudo chown -R ubuntu:ubuntu /opt/lfrs"
+          run_ssh "sudo mkdir -p $DEPLOY_DIR/prometheus $DEPLOY_DIR/grafana/provisioning && sudo chown -R ubuntu:ubuntu $DEPLOY_DIR"
 
           # 4. Copy compose and environment config files
-          run_scp devops/compose/environments/${{ needs.setup.outputs.target_env }}/compose.yaml ubuntu@$VM_NAME:/opt/lfrs/compose.yaml
-          run_scp devops/compose/environments/${{ needs.setup.outputs.target_env }}/.env ubuntu@$VM_NAME:/opt/lfrs/.env
+          run_scp devops/compose/environments/${{ needs.setup.outputs.target_env }}/compose.yaml ubuntu@$VM_NAME:$DEPLOY_DIR/compose.yaml
+          run_scp devops/compose/environments/${{ needs.setup.outputs.target_env }}/.env ubuntu@$VM_NAME:$DEPLOY_DIR/.env
 
           # 5. Copy Prometheus and Grafana configs if they exist
           if [ -f devops/compose/environments/${{ needs.setup.outputs.target_env }}/prometheus/prometheus.yml ]; then
-            run_scp devops/compose/environments/${{ needs.setup.outputs.target_env }}/prometheus/prometheus.yml ubuntu@$VM_NAME:/opt/lfrs/prometheus/prometheus.yml
+            run_scp devops/compose/environments/${{ needs.setup.outputs.target_env }}/prometheus/prometheus.yml ubuntu@$VM_NAME:$DEPLOY_DIR/prometheus/prometheus.yml
           fi
           if [ -d devops/compose/environments/${{ needs.setup.outputs.target_env }}/grafana/provisioning ] && [ "$(ls -A devops/compose/environments/${{ needs.setup.outputs.target_env }}/grafana/provisioning/ 2>/dev/null)" ]; then
-            run_scp -r devops/compose/environments/${{ needs.setup.outputs.target_env }}/grafana/provisioning/* ubuntu@$VM_NAME:/opt/lfrs/grafana/provisioning/
+            run_scp -r devops/compose/environments/${{ needs.setup.outputs.target_env }}/grafana/provisioning/* ubuntu@$VM_NAME:$DEPLOY_DIR/grafana/provisioning/
           fi
 
           # 6. Run docker compose up
-          run_ssh "sudo docker compose -f /opt/lfrs/compose.yaml --env-file /opt/lfrs/.env up -d --remove-orphans"
+          run_ssh "sudo docker compose -f $DEPLOY_DIR/compose.yaml --env-file $DEPLOY_DIR/.env up -d --remove-orphans"
 
           # 7. Change owner back to root for security
-          run_ssh "sudo chown -R root:root /opt/lfrs && sudo chmod 600 /opt/lfrs/.env"
+          run_ssh "sudo chown -R root:root $DEPLOY_DIR && sudo chmod 600 $DEPLOY_DIR/.env"
           
           # Clean up key from runner
           rm -f /tmp/deploy_key

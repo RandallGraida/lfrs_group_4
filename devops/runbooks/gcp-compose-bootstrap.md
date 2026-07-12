@@ -34,13 +34,34 @@
 
    Keep GHCR packages public for the simplest deployment. For private packages, authenticate Docker on the VM before running the deploy playbook; never put registry tokens in the Compose file.
 
-4. Deploy the Compose stack.
+4. Build the Docker images locally (replaces slow inside-container builds):
 
    ```bash
-   bash devops/scripts/deploy-compose-stack.sh
+   # Build API and Web
+   ./devops/scripts/build-local-images.sh
+   
+   # Or build only one component (api / web)
+   ./devops/scripts/build-local-images.sh api
    ```
 
-   The playbook validates the configuration, starts the API and Nginx, waits for `http://127.0.0.1:8080/`, then removes the legacy K3s runtime. Use `-e remove_legacy_k3s=false` for a rehearsal.
+5. Export the built images to tarballs:
+
+   ```bash
+   docker save lfrs-api:go-live | gzip > devops/compose/lfrs-api-go-live.tar.gz
+   docker save lfrs-web:go-live | gzip > devops/compose/lfrs-web-go-live.tar.gz
+   ```
+
+6. Deploy the Compose stack (supports selective targets `all`, `api`, or `web` for fast updates):
+
+   ```bash
+   # Deploy both services
+   bash devops/scripts/deploy-compose-stack.sh prod all
+   
+   # Deploy ONLY the API backend
+   bash devops/scripts/deploy-compose-stack.sh prod api
+   ```
+
+   The playbook validates the configuration, starts the API and Nginx, waits for `http://127.0.0.1:8080/`, then removes the legacy K3s runtime. Use `-e remove_legacy_k3s=false` for a rehearsal. If `use_registry: true` is enabled in variables, it pulls from the registry directly instead of loading local tarball files.
 
 5. Retrieve the current temporary public URL.
 
@@ -78,6 +99,6 @@ sudo docker compose --project-directory /opt/lfrs --env-file /opt/lfrs/.env -f /
 
 ## Roll back
 
-For an application-image rollback, change only `LFRS_API_IMAGE` and/or `LFRS_WEB_IMAGE` in the local untracked `.env.production` to the last known-good immutable SHA tag, then rerun `deploy-compose-stack.sh`.
+For an application-image rollback, change only `LFRS_API_IMAGE` and/or `LFRS_WEB_IMAGE` in the local untracked `.env.production` to the last known-good immutable SHA tag, then rerun `deploy-compose-stack.sh prod`.
 
 This does not roll back database schema or data. Take a managed PostgreSQL backup before any schema migration, and keep database migration rollout separate from the container rollback.
