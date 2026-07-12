@@ -29,6 +29,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    env_file:
+      - ${LFRS_RUNTIME_ENV_FILE:-.env}
     environment:
       SPRING_PROFILES_ACTIVE: dev
       LFRS_SERVER_MODE: "true"
@@ -56,9 +58,13 @@ services:
     restart: unless-stopped
     depends_on:
       api:
-        condition: service_started
+        condition: service_healthy
     ports:
-      - "8080:80"
+      - "127.0.0.1:${LFRS_WEB_PORT:-8080}:8080"
+    mem_limit: ${LFRS_WEB_MEMORY_LIMIT:-96m}
+    cpus: ${LFRS_WEB_CPU_LIMIT:-0.20}
+    security_opt:
+      - no-new-privileges:true
     networks:
       - lfrs
 
