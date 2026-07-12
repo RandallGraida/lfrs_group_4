@@ -23,7 +23,7 @@ services:
   api:
     image: lfrs-api:local
     build:
-      context: ../../../
+      context: ../../../../
       dockerfile: Dockerfile
     restart: unless-stopped
     depends_on:
@@ -40,6 +40,9 @@ services:
       LFRS_ADMIN_EMAIL: ${LFRS_ADMIN_EMAIL:-randall.graida@gmail.com}
       LFRS_ADMIN_NAME: ${LFRS_ADMIN_NAME:-Randall Graida}
       LFRS_WEB_ALLOWED_ORIGINS: ${LFRS_WEB_ALLOWED_ORIGINS:-*}
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash}
+      GEMINI_API_BASE_URL: ${GEMINI_API_BASE_URL:-https://generativelanguage.googleapis.com/v1beta/models}
     ports:
       - "8081:8080"
     networks:
@@ -48,7 +51,7 @@ services:
   web:
     image: lfrs-web:local
     build:
-      context: ../../../web
+      context: ../../../../web
       dockerfile: Dockerfile
     restart: unless-stopped
     depends_on:
