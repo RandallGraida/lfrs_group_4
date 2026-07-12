@@ -90,6 +90,9 @@
         owner: root
         group: root
         mode: "0644"
+      when: 
+        - not (use_registry | default(false) | bool)
+        - deploy_service | default('all') in ['all', 'api']
 
     - name: Copy compressed local Web image to VM
       ansible.builtin.copy:
@@ -98,24 +101,50 @@
         owner: root
         group: root
         mode: "0644"
+      when: 
+        - not (use_registry | default(false) | bool)
+        - deploy_service | default('all') in ['all', 'web']
 
     - name: Load local API image into VM Docker
       ansible.builtin.command:
         cmd: "docker load -i /tmp/lfrs-api-go-live.tar.gz"
       changed_when: true
+      when: 
+        - not (use_registry | default(false) | bool)
+        - deploy_service | default('all') in ['all', 'api']
 
     - name: Load local Web image into VM Docker
       ansible.builtin.command:
         cmd: "docker load -i /tmp/lfrs-web-go-live.tar.gz"
       changed_when: true
+      when: 
+        - not (use_registry | default(false) | bool)
+        - deploy_service | default('all') in ['all', 'web']
 
     - name: Remove temporary image tar files
       ansible.builtin.file:
-        path: "{{ item }}"
+        path: "{{ item.path }}"
         state: absent
       loop:
-        - "/tmp/lfrs-api-go-live.tar.gz"
-        - "/tmp/lfrs-web-go-live.tar.gz"
+        - { path: "/tmp/lfrs-api-go-live.tar.gz", service: "api" }
+        - { path: "/tmp/lfrs-web-go-live.tar.gz", service: "web" }
+      when: 
+        - not (use_registry | default(false) | bool)
+        - deploy_service | default('all') in ['all', item.service]
+
+    - name: Pull latest images from registry
+      ansible.builtin.command:
+        argv:
+          - docker
+          - compose
+          - --project-directory
+          - "{{ lfrs_remote_dir }}"
+          - --env-file
+          - "{{ lfrs_remote_env_file }}"
+          - -f
+          - "{{ lfrs_remote_compose_file }}"
+          - pull
+      when: use_registry | default(false) | bool
 
 
 

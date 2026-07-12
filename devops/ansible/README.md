@@ -18,7 +18,14 @@ ansible-playbook -i inventories/prod/hosts.ini playbooks/bootstrap-compose.yml
 Create `devops/compose/environments/prod/.env` from the tracked example, then run:
 
 ```bash
-bash ../scripts/deploy-compose-stack.sh prod
+# Deploy both services
+bash ../scripts/deploy-compose-stack.sh prod all
+
+# Deploy ONLY the API backend
+bash ../scripts/deploy-compose-stack.sh prod api
+
+# Deploy ONLY the Web frontend
+bash ../scripts/deploy-compose-stack.sh prod web
 ```
 
 The deploy playbook copies the Compose definition and secret environment file to `/opt/lfrs`, validates it without logging secrets, pulls the API and web images, and waits for Nginx to respond on loopback. It then executes `/usr/local/bin/k3s-uninstall.sh` only when that legacy script exists and `remove_legacy_k3s=true`.
